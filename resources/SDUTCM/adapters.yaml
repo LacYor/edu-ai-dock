@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SDUTCM_01"
+    adapter_name: "山东中医药大学SDUTCM"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "sdutcm.js"
+    import_url: "https://yalvpn.sdutcm.edu.cn/http/webvpn36d820089a10c48829953715147f2f147626336de045310139e2308acc5be769/jwglxt/xtgl/login_slogin.html"
+    maintainer: "Nexio课程表"
+    description: "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。"

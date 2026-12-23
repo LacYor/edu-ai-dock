@@ -1,0 +1,308 @@
+{
+  "protocol_version": 2,
+  "id": "glut",
+  "name": "桂林理工大学教务",
+  "description": "桂林理工大学综合教务（优慕课）：统一身份认证自动登录，同步当前学期课表，查询全学期成绩与考试安排。默认按雁山校区作息显示，可在配置中改为屏风校区。",
+  "version": "1.0.2",
+  "maintainer": "ttt129",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "campus",
+      "label": "校区（雁山/屏风）",
+      "kind": "text",
+      "required": true,
+      "default": "雁山",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "cas": "'https://cas.glut.edu.cn'",
+    "jw": "'https://jw.glut.edu.cn'",
+    "academic": "jw + '/academic'",
+    "termId": "currentTermId",
+    "reqYearId": "str(int(substring(termId, 0, 4)) - 1980)",
+    "reqTermId": "substring(termId, 4, 5) == '春' ? 1 : 2",
+    "clean": "fn(s) { trim(regexReplace(s, '\\\\s+', ' ')) }",
+    "secNum": "fn(t) { let s = replace(replace(trim(t), '第', ''), '节', ''); contains(s, '中午') ? (contains(s, '2') ? 6 : 5) : (regexFirst(s, '^[0-9]+$', 0) != '' ? (int(s) <= 4 ? int(s) : int(s) + 2) : 0) }",
+    "arrSections": "fn(a) { let t0 = replace(replace(replace(replace(replace(replace(trim(a), ' ', ''), '、', '-'), '，', '-'), ',', '-'), '第', ''), '节', ''); let t = replace(replace(replace(replace(t0, '—', '-'), '~', '-'), '至', '-'), '到', '-'); let parts = split(t, '-'); let startTok = parts[0]; let endTok = len(parts) > 1 ? parts[len(parts) - 1] : parts[0]; t == '' ? [] : (t == '中午' ? [5, 6] : (len(startTok) == 0 || len(endTok) == 0 ? [] : [secNum(startTok), secNum(endTok)])) }",
+    "dayNumber": "fn(d) { let y = int(substring(d,0,4)); let m = int(substring(d,5,7)); let day = int(substring(d,8,10)); let cum = [0,31,59,90,120,151,181,212,243,273,304,334]; let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0; let yy = y - 1; yy*365 + int(yy/4) - int(yy/100) + int(yy/400) + cum[m-1] + day + (leap && m > 2 ? 1 : 0) }",
+    "previousTerm": "fn(t) { let y = int(substring(t,0,4)); let s = substring(t,4,5); s == '春' ? str(y-1) + '秋' : str(y) + '春' }",
+    "nextTerm": "fn(t) { let y = int(substring(t,0,4)); let s = substring(t,4,5); s == '春' ? str(y) + '秋' : str(y+1) + '春' }",
+    "timeSlotsYanshan": "[\"08:30-09:15\", \"09:20-10:05\", \"10:25-11:10\", \"11:15-12:00\", \"12:30-13:15\", \"13:20-14:05\", \"14:30-15:15\", \"15:20-16:05\", \"16:25-17:10\", \"17:15-18:00\", \"18:30-19:15\", \"19:20-20:05\", \"20:15-21:00\", \"21:05-21:50\"]",
+    "timeSlotsPingfeng": "[\"08:20-09:05\", \"09:15-10:00\", \"10:20-11:05\", \"11:15-12:00\", \"12:30-13:15\", \"13:20-14:05\", \"14:30-15:15\", \"15:25-16:10\", \"16:20-17:05\", \"17:15-18:00\", \"18:30-19:15\", \"19:25-20:10\", \"20:20-21:05\", \"21:15-22:00\"]",
+    "sessionExpired": "contains(str(finalUrl), 'affairLogin') || contains(str(finalUrl), 'cas.glut.edu.cn') || contains(str(body), '欢迎登录')"
+  },
+  "login": {
+    "attempts": 1,
+    "sessionTtlMinutes": 30,
+    "sessionExpired": "sessionExpired",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "cas + '/portal/login.html?reload=true'",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true
+        },
+        "check": "contains(body, 'loginForm')",
+        "error": "统一身份认证登录页加载失败，请检查网络后重试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "cas + '/authModule/authenticate?t=' + randomString('0123456789', 10)",
+          "headers": {
+            "X-Requested-With": "'XMLHttpRequest'",
+            "Referer": "cas + '/portal/login.html'",
+            "Origin": "cas",
+            "Accept": "'application/json, text/javascript, */*; q=0.01'"
+          },
+          "body": [
+            [
+              "username",
+              "trim(username)"
+            ],
+            [
+              "password",
+              "password"
+            ],
+            [
+              "reamId",
+              "'1002'"
+            ]
+          ]
+        },
+        "check": "str(body['code']) == '100000001'",
+        "message": "str(body['code']) == '100000011' ? '用户名或密码错误，请检查统一身份认证密码' : (str(body['code']) == '100000008' ? '该账号启用了双因素认证，暂不支持自动登录' : '')",
+        "error": "统一身份认证提交失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "cas + '/sso/request?client_id=APP007&url=/academic/preGotoAffairFrame.do'",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true
+        },
+        "check": "contains(body, 'ssoUrl')",
+        "outputs": [
+          [
+            "ssoUrl",
+            "replace(regexFirst(body, 'id=\\\"ssoUrl\\\"\\\\s+value=\\\"([^\\\"]+)\\\"', 1), '&amp;', '&')"
+          ]
+        ],
+        "error": "教务单点登录跳转地址获取失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "replace(ssoUrl, 'http://jw.glut.edu.cn', 'https://jw.glut.edu.cn')",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true,
+          "manualRedirect": true
+        },
+        "check": "contains(finalUrl, '/academic/') && regexFirst(body, 'id\\s*=\\s*[\"\\']app[\"\\']', 0) != ''",
+        "error": "教务单点登录失败，请稍后重试"
+      }
+    ],
+    "success": "contains(finalUrl, '/academic/') && regexFirst(body, 'id\\s*=\\s*[\"\\']app[\"\\']', 0) != ''",
+    "message": "str(body['code']) == '100000011' ? '用户名或密码错误，请检查统一身份认证密码' : (str(body['code']) == '100000008' ? '该账号启用了双因素认证，暂不支持自动登录' : '')",
+    "stop": "has(['100000011', '100000008'], str(body['code']))",
+    "error": "登录失败：请检查学号与统一身份认证密码，或稍后重试"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "academic + '/personal/framePage.do'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "academic + '/preGotoAffairFrame.do'",
+          "Origin": "jw"
+        },
+        "body": [
+          [
+            "_",
+            "'1'"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '1' && len(str(body['data']['schoolCalendarAlias'])) > 0 && len(str(body['data']['schoolCalendarStartDate'])) > 0",
+      "message": "str(body['msg'])",
+      "error": "无法读取当前学期与校历信息，请确认统一身份认证账号可访问教务系统",
+      "outputs": {
+        "currentTermId": "str(body['data']['schoolCalendarAlias'])",
+        "currentTermName": "str(body['data']['term'])",
+        "currentTermYear": "str(body['data']['year'])",
+        "currentStartDate": "str(body['data']['schoolCalendarStartDate'])",
+        "currentEndDate": "str(body['data']['schoolCalendarEndDate'])",
+        "currentWeek": "int(body['data']['whichweek'])",
+        "currentTotalWeeks": "int((dayNumber(str(body['data']['schoolCalendarEndDate'])) - dayNumber(str(body['data']['schoolCalendarStartDate']))) / 7) + 1"
+      }
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "academic + '/student/currcourse/currcourse.jsdo?year=' + reqYearId + '&term=' + str(reqTermId)",
+        "headers": {
+          "Referer": "academic + '/preGotoAffairFrame.do'"
+        },
+        "raw": true,
+        "charset": "gbk"
+      },
+      "once": true,
+      "totalWeeks": "currentTotalWeeks",
+      "term": "termId",
+      "startDate": "termId == currentTermId ? currentStartDate : ''",
+      "maxSections": "14",
+      "timeSlots": "trim(campus) == '屏风' ? timeSlotsPingfeng : timeSlotsYanshan",
+      "fallback": {
+        "candidates": "let cur = str(currentTermId); let prev = previousTerm(cur); let prev2 = previousTerm(prev); let next = nextTerm(cur); [{termId: prev}, {termId: prev2}, {termId: next}]",
+        "maxTries": 3
+      },
+      "rows": "let chunks = split(body, '<tr class=\"infolist_common\"');\nflatMap(chunks, fn(chunk) {\n  let cells = regexAll(chunk, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1);\n  let courseNo = len(cells) > 0 ? clean(stripTags(cells[0])) : '';\n  let seq = len(cells) > 1 ? clean(stripTags(cells[1])) : '';\n  let name = len(cells) > 2 ? clean(stripTags(cells[2])) : '';\n  let teacher = len(cells) > 3 ? clean(stripTags(cells[3])) : '';\n  len(cells) >= 10 && len(name) > 0 ? flatMap(regexAll(chunk, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(mr) {\n    let mc = regexAll(mr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1);\n    let weekText = len(mc) > 0 ? clean(stripTags(mc[0])) : '';\n    let dayText = len(mc) > 1 ? clean(stripTags(mc[1])) : '';\n    let arrText = len(mc) > 2 ? clean(stripTags(mc[2])) : '';\n    let room = len(mc) > 3 ? clean(stripTags(mc[3])) : '';\n    let day = indexOf('一二三四五六日', replace(regexFirst(dayText, '星期([一二三四五六日天])', 1), '天', '日')) + 1;\n    let weeks = weekRanges(regexReplace(weekText, '第', ''));\n    let secs = arrSections(arrText);\n    len(mc) == 4 && len(weeks) > 0 && day >= 1 && day <= 7 && len(secs) >= 2 && int(secs[0]) >= 1 && int(secs[1]) >= int(secs[0]) ? [{name: name, code: courseNo, group: seq, teacher: teacher, room: room, day: day, start: int(secs[0]), end: int(secs[1]), weeks: weeks}] : []\n  }) : []\n})",
+      "row": {
+        "name": "str(row['name'])",
+        "code": "str(row['code'])",
+        "group": "str(row['group'])",
+        "teacher": "str(row['teacher'])",
+        "room": "str(row['room'])",
+        "sections": "[int(row['start']), int(row['end'])]",
+        "note": "''",
+        "day": "int(row['day'])",
+        "weeks": "row['weeks']"
+      },
+      "mergeAdjacent": true
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "academic + '/manager/score/studentOwnScore.do?year=&term=&para=0&sortColumn=&Submit=%E6%9F%A5%E8%AF%A2'",
+        "headers": {
+          "Referer": "academic + '/preGotoAffairFrame.do'"
+        },
+        "raw": true,
+        "charset": "utf-8"
+      },
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  contains(str(g['attrs']), 'datalist') && len(filter(cells, fn(c) { trim(c['text']) == '课程名' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '总评' })) > 0\n});\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nflatMap(rows, fn(rc) {\n  let year = len(rc) > 0 ? trim(rc[0]['text']) : '';\n  let termName = len(rc) > 1 ? trim(rc[1]['text']) : '';\n  let name = len(rc) > 4 ? trim(rc[4]['text']) : '';\n  let score = len(rc) > 7 ? trim(rc[7]['text']) : '';\n  let gpa = len(rc) > 8 ? trim(rc[8]['text']) : '';\n  let credits = len(rc) > 9 ? trim(rc[9]['text']) : '';\n  let examMethod = len(rc) > 11 ? trim(rc[11]['text']) : '';\n  let type = len(rc) > 12 ? trim(rc[12]['text']) : '';\n  len(year) == 4 && len(name) > 0 && name != '课程名' ? [{title: name, score: score, credits: credits, gpa: gpa, term: year + termName, type: type, note: examMethod}] : []\n})",
+      "rowTitle": "str(row['title'])",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "str(row['term'])",
+          "key": "term"
+        },
+        {
+          "label": "课程",
+          "expr": "str(row['title'])"
+        },
+        {
+          "label": "成绩",
+          "expr": "str(row['score'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "str(row['credits'])",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "str(row['gpa'])"
+        },
+        {
+          "label": "性质",
+          "expr": "str(row['type'])",
+          "key": "type"
+        },
+        {
+          "label": "考核",
+          "expr": "str(row['note'])"
+        }
+      ],
+      "check": "contains(body, '个人成绩查询')",
+      "error": "成绩查询失败，请稍后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "GET",
+        "url": "academic + '/manager/examstu/studentQueryAllExam.do?pagingNumberPerVLID=1000'",
+        "headers": {
+          "Referer": "academic + '/preGotoAffairFrame.do'"
+        },
+        "raw": true,
+        "charset": "utf-8"
+      },
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(cells) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '考试时间' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '考试地点' })) > 0\n});\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nflatMap(rows, fn(rc) {\n  let code = len(rc) > 0 ? trim(rc[0]['text']) : '';\n  let name = len(rc) > 1 ? trim(rc[1]['text']) : '';\n  let time = len(rc) > 2 ? trim(rc[2]['text']) : '';\n  let location = len(rc) > 3 ? trim(rc[3]['text']) : '';\n  let examType = len(rc) > 4 ? trim(rc[4]['text']) : '';\n  len(name) > 0 && name != '课程名称' ? [{title: name, code: code, time: regexReplace(time, '\\\\s*--\\\\s*', '-'), location: location, seat: '', examName: examType, note: ''}] : []\n})",
+      "rowTitle": "str(row['title'])",
+      "columns": [
+        {
+          "label": "课程",
+          "expr": "str(row['title'])"
+        },
+        {
+          "label": "课程号",
+          "expr": "str(row['code'])"
+        },
+        {
+          "label": "时间",
+          "expr": "str(row['time'])",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "str(row['location'])",
+          "key": "location"
+        },
+        {
+          "label": "座位",
+          "expr": "str(row['seat'])",
+          "key": "seat"
+        },
+        {
+          "label": "性质",
+          "expr": "str(row['examName'])",
+          "key": "examName"
+        }
+      ],
+      "check": "contains(body, '考试安排')",
+      "error": "考试安排查询失败，请稍后重试"
+    }
+  ]
+}

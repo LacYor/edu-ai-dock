@@ -4,7 +4,7 @@
   "name": "江西中医药大学教务",
   "description": "江西中医药大学乘方教务：统一身份认证自动登录，支持学期课表同步、全学期成绩查询与考试安排查询。",
   "version": "1.0.0",
-  "maintainer": "NexioSchedule",
+  "maintainer": "AwakeningIce",
   "category": "school",
   "fields": [
     {

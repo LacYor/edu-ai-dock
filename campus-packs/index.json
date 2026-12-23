@@ -54,8 +54,8 @@
     {
       "id": "zfsoft",
       "name": "正方教务（jwglxt 网页版）",
-      "description": "正方新版教务（jwglxt）适配：登录教务网页后复制 Cookie 填入，可同步课表、查询成绩与考试安排。",
-      "version": "1.0.1",
+      "description": "正方新版教务（jwglxt）通用适配：登录教务网页后复制完整 Cookie 填入，自动推断当前学年学期并按校历同步课表，查询全学期成绩与考试安排。",
+      "version": "1.0.4",
       "maintainer": "NexioSchedule",
       "category": "tool",
       "capabilities": [
@@ -266,6 +266,29 @@
       "path": "packs/swu.json"
     },
     {
+      "id": "hueb",
+      "name": "河北经贸大学教务（WebVPN）",
+      "description": "河北经贸大学正方教务（WebVPN）：自动识别统一身份认证验证码并完成 WebVPN 与正方教务登录，自动推断当前学年学期并按校历同步课表，查询全学期成绩与考试安排。",
+      "version": "1.1.0",
+      "maintainer": "NexioSchedule",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/hueb.json"
+    },
+    {
       "id": "lyu",
       "name": "临沂大学教务（WebVPN）",
       "description": "临沂大学正方教务 V9：学号密码自动登录，自动推断当前学年学期，支持学期课表、全学期成绩查询与学分汇总、当前学期考试安排。",
@@ -465,7 +488,7 @@
       "name": "江西中医药大学教务",
       "description": "江西中医药大学乘方教务：统一身份认证自动登录，支持学期课表同步、全学期成绩查询与考试安排查询。",
       "version": "1.0.0",
-      "maintainer": "NexioSchedule",
+      "maintainer": "AwakeningIce",
       "category": "school",
       "capabilities": [
         {
@@ -510,7 +533,7 @@
       "id": "hnkjzy",
       "name": "湖南科技职业学院",
       "description": "湖南科技职业学院教务一体化（强智 jsxsd）适配：学号 + 密码自动登录（内置验证码识别），同步学期课表、查询课程成绩与考试安排。",
-      "version": "1.0.1",
+      "version": "1.0.3",
       "maintainer": "KKK1002",
       "category": "school",
       "capabilities": [
@@ -603,7 +626,7 @@
       "name": "烟台大学综合教务（URP）",
       "description": "烟台大学综合教务（清元优软 URP）：导入教务 Cookie 后同步当前学期课表，查询全部学期成绩与考试安排。",
       "version": "1.0.2",
-      "maintainer": "NexioSchedule",
+      "maintainer": "Rz080402",
       "category": "school",
       "capabilities": [
         {
@@ -620,6 +643,163 @@
         }
       ],
       "path": "packs/ytu.json"
+    },
+    {
+      "id": "gzjd",
+      "name": "贵州机电职业技术学院教务（正方 V9）",
+      "description": "贵州机电职业技术学院正方 V9 教务：自动登录学号密码，自动推断当前学年学期并按校历同步课表，查询成绩与考试安排。",
+      "version": "1.0.1",
+      "maintainer": "NexioSchedule",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gzjd.json"
+    },
+    {
+      "id": "glut",
+      "name": "桂林理工大学教务",
+      "description": "桂林理工大学综合教务（优慕课）：统一身份认证自动登录，同步当前学期课表，查询全学期成绩与考试安排。默认按雁山校区作息显示，可在配置中改为屏风校区。",
+      "version": "1.0.2",
+      "maintainer": "ttt129",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/glut.json"
+    },
+    {
+      "id": "qdu",
+      "name": "青岛大学教务",
+      "description": "青岛大学强智教务（xjw.qdu.edu.cn）：学号密码自动登录，按校历同步学期课表，支持课程成绩与考试安排查询。",
+      "version": "1.0.1",
+      "maintainer": "silen-xr",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "课程成绩"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/qdu.json"
+    },
+    {
+      "id": "hnie",
+      "name": "湖南工程学院教务系统",
+      "description": "湖南工程学院（强智教务）：导入信息门户中「教务系统」的 Cookie 后同步学期课表，查询成绩与考试安排。",
+      "version": "1.0.1",
+      "maintainer": "AmiyaAA",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/hnie.json"
+    },
+    {
+      "id": "zua",
+      "name": "郑州航空工业管理学院教务",
+      "description": "郑州航空工业管理学院教务系统（树维 EAMS）：在教务网页登录后导入 Cookie（点“前往获取”自动读取），自动推断当前学年学期，支持整学期课表、全学期成绩查询与考试安排查询。教务站点仅支持 http 访问。",
+      "version": "2.0.0",
+      "maintainer": "luoye255",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/zua.json"
+    },
+    {
+      "id": "xisu",
+      "name": "西安外国语大学",
+      "description": "西安外国语大学教务系统（树维 EAMS）适配：内嵌浏览器完成统一身份认证跳转登录后导入 Cookie，同步整学期课表与考试安排。",
+      "version": "1.1.1",
+      "maintainer": "dkgangge",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/xisu.json"
+    },
+    {
+      "id": "hbpu",
+      "name": "湖北理工学院教务",
+      "description": "湖北理工学院正方 V9 教务系统：学号密码自动登录，自动推断当前学年学期并按校历与节次作息同步整学期课表，支持全学期成绩与考试安排查询。",
+      "version": "1.0.0",
+      "maintainer": "Cralemon",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/hbpu.json"
     }
   ]
 }

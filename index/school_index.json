@@ -1,6 +1,6 @@
 {
   "protocol_version": 1,
-  "version_id": "2026-12-20T06:09:52Z",
+  "version_id": "2026-12-23T06:29:18Z",
   "schools": [
     {
       "id": "AHCME",
@@ -61,6 +61,22 @@
           "category": 2,
           "asset_js_path": "resources/BUCEA/bucea.js",
           "import_url": "https://ems.bucea.edu.cn/eams/homeExt.action",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "BUCT",
+      "name": "北京化工大学",
+      "initial": "B",
+      "adapters": [
+        {
+          "adapter_id": "BUCT_01",
+          "adapter_name": "北京化工大学BUCT",
+          "category": 2,
+          "asset_js_path": "resources/BUCT/buct.js",
+          "import_url": "https://jwglxt.buct.edu.cn/",
           "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
           "maintainer": "Nexio课程表"
         }
@@ -407,6 +423,22 @@
           "asset_js_path": "resources/FSPT/fspt.js",
           "import_url": "https://jwgl.fspt.edu.cn",
           "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "FVTI",
+      "name": "福州职业技术大学",
+      "initial": "F",
+      "adapters": [
+        {
+          "adapter_id": "FVTI_01",
+          "adapter_name": "福州职业技术大学FVTI",
+          "category": 2,
+          "asset_js_path": "resources/FVTI/fvti.js",
+          "import_url": "http://jw.fvti.cn/studentportal.php/Main/",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
           "maintainer": "Nexio课程表"
         }
       ]
@@ -1240,6 +1272,70 @@
           "import_url": "http://jwxt.imtcme.edu.cn/jwapp/sys/kcbcx/*default/index.do",
           "description": "登录教务系统并打开班级课表页面后点击导入，可自动识别班级代码并读取整学期课表与 12 节作息。",
           "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "NDNU",
+      "name": "宁德师范学院",
+      "initial": "N",
+      "adapters": [
+        {
+          "adapter_id": "NDNU_01",
+          "adapter_name": "宁德师范学院NDNU",
+          "category": 2,
+          "asset_js_path": "resources/NDNU/ndnu.js",
+          "import_url": "https://jwgl.ndnu.edu.cn/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "NJTECH",
+      "name": "南京工业大学",
+      "initial": "N",
+      "adapters": [
+        {
+          "adapter_id": "NJTECH_01",
+          "adapter_name": "南京工业大学NJTECH",
+          "category": 2,
+          "asset_js_path": "resources/NJTECH/njtech.js",
+          "import_url": "https://jwgl.njtech.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "NCVT",
+      "name": "南宁职业技术学院",
+      "initial": "N",
+      "adapters": [
+        {
+          "adapter_id": "NCVT_01",
+          "adapter_name": "南宁职业技术学院NCVT",
+          "category": 2,
+          "asset_js_path": "resources/NCVT/ncvt.js",
+          "import_url": "http://jwxt.ncvt.net:8088/jwglxt/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "UNN",
+      "name": "南宁学院",
+      "initial": "N",
+      "adapters": [
+        {
+          "adapter_id": "UNN_01",
+          "adapter_name": "南宁学院UNN",
+          "category": 2,
+          "asset_js_path": "resources/UNN/unn.js",
+          "import_url": "https://jw.unn.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
         }
       ]
     },
@@ -2351,6 +2447,22 @@
           "category": 2,
           "asset_js_path": "resources/SCTBC/sctbc.js",
           "import_url": "http://jw.sctbc.edu.cn/xtgl/login_slogin.html",
+          "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
+          "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "SDUTCM",
+      "name": "山东中医药大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SDUTCM_01",
+          "adapter_name": "山东中医药大学SDUTCM",
+          "category": 2,
+          "asset_js_path": "resources/SDUTCM/sdutcm.js",
+          "import_url": "https://yalvpn.sdutcm.edu.cn/http/webvpn36d820089a10c48829953715147f2f147626336de045310139e2308acc5be769/jwglxt/xtgl/login_slogin.html",
           "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
           "maintainer": "Nexio课程表"
         }

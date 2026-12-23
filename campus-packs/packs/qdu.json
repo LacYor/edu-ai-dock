@@ -1,0 +1,351 @@
+{
+  "protocol_version": 2,
+  "id": "qdu",
+  "name": "青岛大学教务",
+  "description": "青岛大学强智教务（xjw.qdu.edu.cn）：学号密码自动登录，按校历同步学期课表，支持课程成绩与考试安排查询。",
+  "version": "1.0.1",
+  "maintainer": "silen-xr",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "教务密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址（含 /jsxsd）",
+      "kind": "url",
+      "required": true,
+      "default": "https://xjw.qdu.edu.cn/jsxsd",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "origin": "let u = trim(str(baseUrl));let j = indexOf(u, '/jsxsd');let s = indexOf(u, '://');let rest = substring(u, s + 3);let slash = indexOf(rest, '/');j > 0 ? substring(u, 0, j) : (slash >= 0 ? substring(u, 0, s + 3 + slash) : u)",
+    "base": "origin + '/jsxsd'",
+    "termId": "let y = substring(today(), 0, 4);let yi = int(y);let m = int(substring(today(), 5, 7));let by = m >= 8 ? y : str(yi - 1);let tn = (m >= 8 || m == 1) ? '1' : '2';by + '-' + str(int(by) + 1) + '-' + tn",
+    "termCandidates": "let p = split(termId, '-');let y1 = int(p[0]);let y2 = int(p[1]);let n = p[2];let prev = n == '1' ? str(y1 - 1) + '-' + str(y1) + '-2' : p[0] + '-' + p[1] + '-1';let prev2 = n == '1' ? str(y1 - 1) + '-' + str(y1) + '-1' : str(y1 - 1) + '-' + str(y1) + '-2';let next = n == '1' ? p[0] + '-' + p[1] + '-2' : str(y1 + 1) + '-' + str(y2 + 1) + '-1';[{'termId': prev}, {'termId': prev2}, {'termId': next}]",
+    "fallbackWeeks": "20",
+    "isLoginForm": "fn(b) { regexFirst(b, '(?i)<title>\\s*登录\\s*</title>', 0) != '' || regexFirst(b, '(?i)id\\s*=\\s*[\"\\']loginForm[\"\\']', 0) != '' || contains(b, '请先登录系统') || contains(b, '用户没有登录') }",
+    "extractShowMsg": "fn(b) { let m = regexFirst(b, '(?is)id\\s*=\\s*[\"\\']showMsg[\"\\'][^>]*>([\\s\\S]*?)</font>', 1); trim(stripTags(m)) }",
+    "parseCalendarWeeks": "fn(html) { len(regexAll(html, '(?i)<tr[^>]*>\\s*<td[^>]*>\\s*(?:[1-9]|[12][0-9]|30)\\s*</td>', 0)) }",
+    "parseCalendarStartDate": "fn(html) { let row = regexFirst(html, '(?i)<tr[^>]*>\\s*<td[^>]*>\\s*1\\s*</td>[\\s\\S]*?</tr>', 0); let raw = regexFirst(row, 'title\\s*=\\s*[\"\\'](20[0-9]{2})[年-]([0-9]{1,2})[月-]([0-9]{1,2})日?[\"\\']', 0); let y = regexFirst(raw, '(20[0-9]{2})[年-]', 1); let m = regexFirst(raw, '[年-]([0-9]{1,2})[月-]', 1); let d = regexFirst(raw, '[月-]([0-9]{1,2})日?[\"\\']', 1); len(y) > 0 && len(m) > 0 && len(d) > 0 ? y + '-' + padStart(m, 2, '0') + '-' + padStart(d, 2, '0') : '' }"
+  },
+  "login": {
+    "attempts": 3,
+    "sessionTtlMinutes": 30,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "base + '/'",
+          "raw": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "check": "httpStatus == 200 && isLoginForm(body)",
+        "error": "教务系统登录页加载失败，请检查网络或教务地址"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "base + '/xk/LoginToXkLdap'",
+          "raw": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Referer": "base + '/'",
+            "Origin": "origin"
+          },
+          "body": [
+            [
+              "loginMethod",
+              "'LoginToXkLdap'"
+            ],
+            [
+              "userAccount",
+              "trim(str(username))"
+            ],
+            [
+              "userPassword",
+              "''"
+            ],
+            [
+              "encoded",
+              "base64Encode(trim(str(username))) + '%%%' + base64Encode(str(password))"
+            ]
+          ]
+        },
+        "check": "httpStatus == 200 && !isLoginForm(body) && contains(str(finalUrl), '/framework/')",
+        "message": "extractShowMsg(body)",
+        "error": "登录失败：请检查学号与密码，或稍后重试"
+      }
+    ],
+    "success": "httpStatus == 200 && !isLoginForm(body) && contains(str(finalUrl), '/framework/')",
+    "message": "extractShowMsg(body)",
+    "stop": "let m = extractShowMsg(body); contains(m, '密码错误') || contains(m, '密码不正确') || contains(m, '账号不存在') || contains(m, '帐号不存在') || contains(m, '用户不存在') || contains(m, '账号已锁定') || contains(m, '账户已锁定') || contains(m, '锁定')",
+    "error": "登录失败：请检查学号与密码，或稍后重试",
+    "sessionExpired": "isLoginForm(body) || contains(body, '用户没有登录')"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "base + '/jxzl/jxzl_query'",
+        "raw": true,
+        "headers": {
+          "Referer": "base + '/framework/xsMainV.htmlx'"
+        },
+        "body": [
+          [
+            "xnxq01id",
+            "termId"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "outputs": [
+        [
+          "calendarWeeks",
+          "parseCalendarWeeks(body)"
+        ],
+        [
+          "calendarStartDate",
+          "parseCalendarStartDate(body)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "GET",
+        "url": "base + '/xskb/xskb_list.do?xnxq01id=' + urlEncode(termId) + '&zc=&wkbkc=1'",
+        "raw": true,
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/framework/xsMainV.htmlx'"
+        }
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "let n = int(calendarWeeks); n > 0 ? min(max(n, 1), 30) : fallbackWeeks",
+      "term": "termId",
+      "maxSections": "12",
+      "startDate": "trim(str(calendarStartDate))",
+      "rows": "let cells = htmlGrid(regexReplace(body, '(?is)<div[^>]*class\\s*=\\s*[\"\\']item-box[\"\\'][^>]*>[\\s\\S]*?</div>', ''), 'timetable');\nlet dayMap = {'一': 1, '二': 2, '三': 3, '四': 4, '五': 5, '六': 6, '日': 7, '天': 7};\nlet dayCells = flatMap(cells, fn(c) {\n  let d = regexFirst(trim(c['text']), '^(?:星期|周)([一二三四五六日天])$', 1);\n  len(d) > 0 ? [{'row': c['row'], 'col': c['col'], 'day': dayMap[d]}] : []\n});\nlet headerRow = len(dayCells) > 0 ? dayCells[0]['row'] : -1;\nlet dayCols = filter(dayCells, fn(d) { d['row'] == headerRow });\nlet courseCells = filter(cells, fn(c) { c['row'] > headerRow && len(filter(dayCols, fn(d) { d['col'] == c['col'] })) > 0 });\nflatMap(courseCells, fn(c) {\n  let day = filter(dayCols, fn(d) { d['col'] == c['col'] })[0]['day'];\n  let head = filter(cells, fn(x) { x['row'] == c['row'] && x['col'] == 0 });\n  let hnums = regexAll(len(head) > 0 ? head[0]['text'] : '', '[0-9]{1,2}', 0);\n  let rowSec = len(hnums) >= 2 ? [int(hnums[0]), int(hnums[1])] : (len(hnums) == 1 ? [int(hnums[0]), int(hnums[0])] : []);\n  let detail = regexFirst(c['html'], '(?is)<div(?=[^>]*class\\s*=\\s*[\"\\']kbcontent[\"\\'])(?=[^>]*id\\s*=\\s*[\"\\'][^\"\\']*-2[\"\\'])[^>]*>([\\s\\S]*?)</div>', 1);\n  let blocks = split(regexReplace(detail, '-{5,}', '@@E@@'), '@@E@@');\n  flatMap(blocks, fn(block) {\n    let b = trim(block);\n    let lines = filter(map(split(regexReplace(b, '(?i)<br\\s*/?>', '@@BR@@'), '@@BR@@'), fn(l) { trim(stripTags(l)) }), fn(l) { len(l) > 0 });\n    let name = len(lines) > 0 ? lines[0] : '';\n    let teacher = trim(stripTags(regexFirst(b, '(?is)<font[^>]*title\\s*=\\s*[\"\\']教师[\"\\'][^>]*>([\\s\\S]*?)</font>', 1)));\n    let room = trim(stripTags(regexFirst(b, '(?is)<font[^>]*title\\s*=\\s*[\"\\']教室[\"\\'][^>]*>([\\s\\S]*?)</font>', 1)));\n    let zc = trim(stripTags(regexFirst(b, '(?is)<font[^>]*title\\s*=\\s*[\"\\']周次\\(节次\\)[\"\\'][^>]*>([\\s\\S]*?)</font>', 1)));\n    let weekText = regexFirst(zc, '^([^\\[【]*)', 1);\n    let secText = regexFirst(zc, '[\\[【]([^\\]】]*)[\\]】]', 1);\n    let nums = regexAll(secText, '[0-9]{1,2}', 0);\n    let spans = len(nums) >= 2 ? [int(nums[0]), int(nums[len(nums) - 1])] : rowSec;\n    let weeks = weekRanges(weekText);\n    len(name) > 0 && len(weeks) > 0 && len(spans) >= 2 ? [{\n      'name': name, 'teacher': teacher, 'room': room, 'day': day,\n      'startSection': int(spans[0]), 'endSection': int(spans[1]), 'weeks': weeks\n    }] : []\n  })\n})",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      },
+      "fallback": {
+        "candidates": "termCandidates",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "课程成绩",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "base + '/kscj/cjcx_list'",
+        "raw": true,
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/kscj/cjcx_frm'"
+        },
+        "body": [
+          [
+            "kksj",
+            "''"
+          ],
+          [
+            "kcxz",
+            "''"
+          ],
+          [
+            "kcmc",
+            "''"
+          ],
+          [
+            "xsfs",
+            "'all'"
+          ]
+        ]
+      },
+      "rows": "let rows = flatMap(htmlGrids(body), fn(g) { g['rows'] });\nlet header = filter(rows, fn(rc) { len(filter(rc, fn(c) { contains(trim(c['text']), '课程名称') })) > 0 && len(filter(rc, fn(c) { contains(trim(c['text']), '成绩') || contains(trim(c['text']), '考试时间') })) > 0 });\nlet hrow = len(header) > 0 ? header[0] : [];\nlet hnum = len(hrow) > 0 ? hrow[0]['row'] : -1;\nlet hmap = toMap(map(hrow, fn(c) { [str(c['col']), trim(c['text'])] }));\nflatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let obj = toMap(map(rc, fn(c) { [str(hmap[str(c['col'])]), trim(c['text'])] }));\n  let nm = str(pick(obj, ['课程名称']));\n  len(nm) > 0 && !contains(nm, '未查询到') && !contains(nm, '序号') && r > hnum ? [obj] : []\n})",
+      "rowTitle": "pick(row, ['课程名称'])",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['成绩'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['学分'])",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['绩点'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['开课学期'])",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['课程性质'])",
+          "key": "type"
+        },
+        {
+          "label": "通选课类别",
+          "expr": "pick(row, ['通选课类别'])",
+          "key": "category"
+        },
+        {
+          "label": "课程属性",
+          "expr": "pick(row, ['课程属性'])"
+        },
+        {
+          "label": "考核方式",
+          "expr": "pick(row, ['考核方式'])"
+        },
+        {
+          "label": "考试性质",
+          "expr": "pick(row, ['考试性质'])"
+        },
+        {
+          "label": "成绩标识",
+          "expr": "pick(row, ['成绩标识'])"
+        },
+        {
+          "label": "总学时",
+          "expr": "pick(row, ['总学时'])"
+        },
+        {
+          "label": "补重学期",
+          "expr": "pick(row, ['补重学期'])"
+        },
+        {
+          "label": "课程编号",
+          "expr": "pick(row, ['课程编号'])"
+        }
+      ],
+      "check": "contains(body, '课程名称') && (contains(body, '开课学期') || contains(body, '学生个人考试成绩'))",
+      "message": "extractShowMsg(body)",
+      "error": "查询成绩失败，请稍后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "base + '/xsks/xsksap_list'",
+        "raw": true,
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/xsks/xsksap_query'"
+        },
+        "body": [
+          [
+            "xnxqid",
+            "termId"
+          ],
+          [
+            "xqlb",
+            "''"
+          ],
+          [
+            "xqlbmc",
+            "''"
+          ]
+        ]
+      },
+      "rows": "let rows = flatMap(htmlGrids(body), fn(g) { g['rows'] });\nlet header = filter(rows, fn(rc) { len(filter(rc, fn(c) { contains(trim(c['text']), '课程名称') })) > 0 && len(filter(rc, fn(c) { contains(trim(c['text']), '成绩') || contains(trim(c['text']), '考试时间') })) > 0 });\nlet hrow = len(header) > 0 ? header[0] : [];\nlet hnum = len(hrow) > 0 ? hrow[0]['row'] : -1;\nlet hmap = toMap(map(hrow, fn(c) { [str(c['col']), trim(c['text'])] }));\nflatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let obj = toMap(map(rc, fn(c) { [str(hmap[str(c['col'])]), trim(c['text'])] }));\n  let nm = str(pick(obj, ['课程名称']));\n  len(nm) > 0 && !contains(nm, '未查询到') && !contains(nm, '序号') && r > hnum ? [obj] : []\n})",
+      "rowTitle": "pick(row, ['课程名称'])",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "pick(row, ['考试时间'])",
+          "key": "time"
+        },
+        {
+          "label": "考场",
+          "expr": "pick(row, ['考场'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['座位号'])",
+          "key": "seat"
+        },
+        {
+          "label": "考试场次",
+          "expr": "pick(row, ['考试场次'])",
+          "key": "examName"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, ['备注'])",
+          "key": "note"
+        },
+        {
+          "label": "校区",
+          "expr": "pick(row, ['校区'])"
+        },
+        {
+          "label": "考试校区",
+          "expr": "pick(row, ['考试校区'])"
+        },
+        {
+          "label": "授课教师",
+          "expr": "pick(row, ['授课教师'])"
+        },
+        {
+          "label": "准考证号",
+          "expr": "pick(row, ['准考证号'])"
+        },
+        {
+          "label": "课程编号",
+          "expr": "pick(row, ['课程编号'])"
+        }
+      ],
+      "check": "contains(body, '我的考试') || contains(body, '考试安排') || contains(body, '未查询到')",
+      "message": "extractShowMsg(body)",
+      "error": "查询考试安排失败，请稍后重试"
+    }
+  ]
+}

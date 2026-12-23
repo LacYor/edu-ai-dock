@@ -3,7 +3,7 @@
   "id": "ytu",
   "name": "烟台大学综合教务（URP）",
   "version": "1.0.2",
-  "maintainer": "NexioSchedule",
+  "maintainer": "Rz080402",
   "category": "school",
   "description": "烟台大学综合教务（清元优软 URP）：在浏览器登录统一身份认证后导入教务 Cookie，可同步当前学期课表，查询全部学期成绩与考试安排。",
   "fields": [

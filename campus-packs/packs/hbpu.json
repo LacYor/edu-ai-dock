@@ -1,0 +1,457 @@
+{
+  "protocol_version": 2,
+  "id": "hbpu",
+  "name": "湖北理工学院教务",
+  "description": "湖北理工学院正方 V9 教务系统：学号密码自动登录，自动推断当前学年学期并按校历与节次作息同步整学期课表，支持全学期成绩与考试安排查询。",
+  "version": "1.0.0",
+  "maintainer": "Cralemon",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwglnew.hbpu.edu.cn",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "year": "let y = substring(today(), 0, 4); let m = int(substring(today(), 5, 7)); m >= 8 ? y : str(int(y) - 1)",
+    "termNo": "let m = int(substring(today(), 5, 7)); m >= 8 ? '3' : '12'",
+    "xnmValue": "year",
+    "xqmValue": "termNo",
+    "termName": "xnmValue + '-' + xqmValue",
+    "jwBase": "let u = trim(baseUrl); let i = indexOf(u, '/xtgl'); let v = i > 0 ? substring(u, 0, i) : u; regexReplace(v, '/+$', '')",
+    "jwLoginUrl": "jwBase + '/xtgl/login_slogin.html'",
+    "jwKbIndexUrl": "jwBase + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N253508&layout=default'",
+    "selectOptions": "fn(html, id) { let block = regexFirst(html, \"<select[^>]*id\\\\s*=\\\\s*[\\\"']\" + id + \"[\\\"'][\\\\s\\\\S]*?</select>\", 0); filter(map(regexAll(block, \"<option[^>]*value\\\\s*=\\\\s*[\\\"']?([^\\\"'>\\\\s]*)[\\\"']?\", 1), fn(v) { trim(v) }), fn(v) { len(v) > 0 }) }",
+    "fallbackTerms": "flatMap(xqmOptions, fn(q) { trim(str(q)) == xqmValue ? [] : [{'xnmValue': year, 'xqmValue': trim(str(q))}] })",
+    "rsaPwd": "fn(pwd, modulus, exponent) { let m = hexEncode(base64DecodeBytes(modulus)); let e = hexEncode(base64DecodeBytes(exponent)); let hi = indexOf('89abcdef', charAt(m, 0)) >= 0; let n = len(m) == 258 ? m : (hi ? '00' + m : m); let prefix = len(n) == 258 ? '30819f300d06092a864886f70d010101050003818d00308189028181' : '30819e300d06092a864886f70d010101050003818c00308188028180'; rsaEncrypt(pwd, hexDecodeBytes(prefix + n + '0203' + e)) }"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwKbIndexUrl",
+        "headers": {},
+        "raw": true
+      },
+      "check": "contains(body, 'xnm') && contains(body, 'xqm')",
+      "error": "教务课表页面加载失败：请检查登录状态后重试",
+      "outputs": [
+        [
+          "xqmOptions",
+          "selectOptions(body, 'xqm')"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/kbcx/xskbcxZccx_cxZcByXnxq.html?gnmkdm=N2154'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwKbIndexUrl"
+        },
+        "body": [
+          [
+            "xnm",
+            "xnmValue"
+          ],
+          [
+            "xqm",
+            "xqmValue"
+          ]
+        ]
+      },
+      "check": "len(body) > 0",
+      "error": "校历信息获取失败：请检查教务登录状态后重试",
+      "outputs": [
+        [
+          "semesterStartDate",
+          "let list = body; let hit = filter(list, fn(x) { str(pick(x, ['zs'])) == '1' || str(pick(x, ['zsmc'])) == '1' }); let first = len(hit) > 0 ? hit[0] : (len(list) > 0 ? list[0] : toMap([])); let rq = str(pick(first, ['rq'])); let d = regexFirst(rq, '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0); len(d) > 0 ? d : regexFirst(str(pick(first, ['zcrq'])), '(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)"
+        ],
+        [
+          "weekCount",
+          "let n = len(body); n > 0 ? n : 20"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/kbcx/xskbcx_cxRjc.html?gnmkdm=N253508'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwKbIndexUrl"
+        },
+        "body": [
+          [
+            "xnm",
+            "xnmValue"
+          ],
+          [
+            "xqm",
+            "xqmValue"
+          ],
+          [
+            "xqh_id",
+            "'1'"
+          ]
+        ]
+      },
+      "outputs": [
+        [
+          "timeSlotList",
+          "len(body) > 0 && str(pick(body[0], ['jcmc'])) != '' ? map(filter(body, fn(x) { int(pick(x, ['jcmc'])) >= 1 && regexFirst(substring(trim(str(pick(x, ['qssj']))), 0, 5), '^\\\\d{2}:\\\\d{2}$', 0) != '' && regexFirst(substring(trim(str(pick(x, ['jssj']))), 0, 5), '^\\\\d{2}:\\\\d{2}$', 0) != '' }), fn(x) { toMap([['number', int(pick(x, ['jcmc']))], ['start', substring(trim(str(pick(x, ['qssj']))), 0, 5)], ['end', substring(trim(str(pick(x, ['jssj']))), 0, 5)]]) }) : []"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N253508'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwKbIndexUrl"
+        },
+        "body": [
+          [
+            "xnm",
+            "xnmValue"
+          ],
+          [
+            "xqm",
+            "xqmValue"
+          ],
+          [
+            "kzlx",
+            "'ck'"
+          ],
+          [
+            "xsdm",
+            "''"
+          ],
+          [
+            "kclbdm",
+            "''"
+          ],
+          [
+            "kclxdm",
+            "''"
+          ]
+        ]
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "int(weekCount)",
+      "term": "termName",
+      "maxSections": "len(timeSlotList) > 12 ? str(len(timeSlotList)) : '12'",
+      "startDate": "trim(str(semesterStartDate))",
+      "timeSlots": "timeSlotList",
+      "rows": "let list = body['kbList']; filter(list != null ? list : [], fn(r) { len(trim(str(r['kcmc']))) > 0 && int(r['xqj']) >= 1 && int(r['xqj']) <= 7 && len(trim(str(pick(r, ['jcor', 'jcs', 'jc'])))) > 0 && len(weekRanges(replace(str(pick(r, ['zcd'])), '第', ''))) > 0 })",
+      "row": {
+        "name": "trim(str(pick(row, ['kcmc'])))",
+        "code": "''",
+        "group": "''",
+        "teacher": "trim(str(pick(row, ['xm', 'jsxm'])))",
+        "room": "trim(str(pick(row, ['cdmc', 'cdbh'])))",
+        "sections": "sections(replace(str(pick(row, ['jcor', 'jcs', 'jc'])), '节', ''), '')",
+        "note": "trim(str(pick(row, ['xqmc'])))",
+        "day": "int(pick(row, ['xqj']))",
+        "weeks": "weekRanges(replace(str(pick(row, ['zcd'])), '第', ''))"
+      },
+      "fallback": {
+        "candidates": "fallbackTerms",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/cjcx/cjcx_cxDgXscj.html?doType=query&gnmkdm=N305005'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwBase + '/cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005&layout=default'"
+        },
+        "body": [
+          [
+            "xnm",
+            "''"
+          ],
+          [
+            "xqm",
+            "''"
+          ],
+          [
+            "queryModel.showCount",
+            "str(pageSize)"
+          ],
+          [
+            "queryModel.currentPage",
+            "str(page)"
+          ],
+          [
+            "queryModel.sortName",
+            "''"
+          ],
+          [
+            "queryModel.sortOrder",
+            "'asc'"
+          ]
+        ]
+      },
+      "rows": "largestRows(body)",
+      "rowTitle": "pick(row, ['kcmc', 'kch'])",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['cj', 'bfzcj', 'zpcj'])",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['jd'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['xf'])",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "let xn = trim(str(pick(row, ['xnmmc']))); let xq = trim(str(pick(row, ['xqmmc', 'xqm']))); len(xn) > 0 ? xn + ' ' + xq : xq",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['kcxzmc', 'kcxz'])",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['kclbmc'])",
+          "key": "category"
+        }
+      ],
+      "pagination": {
+        "size": 100,
+        "total": "let t = pick(body, ['totalResult']); len(trim(t)) > 0 ? int(t) : 0",
+        "maxPages": 20
+      }
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwBase + '/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105&layout=default'"
+        },
+        "body": [
+          [
+            "xnm",
+            "xnmValue"
+          ],
+          [
+            "xqm",
+            "xqmValue"
+          ],
+          [
+            "queryModel.showCount",
+            "str(pageSize)"
+          ],
+          [
+            "queryModel.currentPage",
+            "str(page)"
+          ],
+          [
+            "queryModel.sortName",
+            "''"
+          ],
+          [
+            "queryModel.sortOrder",
+            "'asc'"
+          ]
+        ]
+      },
+      "rows": "largestRows(body)",
+      "rowTitle": "pick(row, ['kcmc', 'ksmc'])",
+      "columns": [
+        {
+          "label": "考试",
+          "expr": "pick(row, ['ksmc', 'ksxz'])",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "regexReplace(trim(str(pick(row, ['kssj', 'ksqssj']))), '\\\\(([^)]+)\\\\)', ' $1')",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "pick(row, ['cdmc', 'cdxqmc'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['zwh', 'zwxh'])",
+          "key": "seat"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, ['sksj'])",
+          "key": "note"
+        }
+      ],
+      "pagination": {
+        "size": 100,
+        "total": "let t = pick(body, ['totalResult', 'totalresult']); len(trim(t)) > 0 ? int(t) : 0",
+        "maxPages": 5
+      }
+    }
+  ],
+  "login": {
+    "attempts": 1,
+    "success": "contains(finalUrl, 'index_initMenu') || contains(body, 'index_initMenu')",
+    "message": "let m = regexFirst(body, 'id=\"tips\"[^>]*>([^<]+)', 1); len(trim(m)) > 0 ? trim(m) : (contains(body, '密码错误') ? '密码错误' : (contains(body, '验证码') ? '验证码错误' : ''))",
+    "stop": "contains(body, '用户名或密码错误') || contains(body, '密码错误') || contains(body, '锁定') || contains(body, '冻结')",
+    "error": "湖北理工学院教务登录失败：请检查学号与密码是否正确，或稍后重试",
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "httpStatus == 401 || contains(finalUrl, 'login_slogin') || contains(body, 'id=\"csrftoken\"')",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "jwLoginUrl",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "check": "contains(body, 'id=\"csrftoken\"') && contains(body, 'id=\"yhm\"')",
+        "message": "let m = regexFirst(body, 'id=\"tips\"[^>]*>([^<]+)', 1); trim(m)",
+        "error": "教务登录页加载失败，请检查网络后重试",
+        "outputs": [
+          [
+            "jwCsrf",
+            "regexFirst(regexFirst(body, '<input[^>]*id=\"csrftoken\"[^>]*>', 0), 'value=\"([^\"]*)\"', 1)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "jwBase + '/xtgl/login_getPublicKey.html?time=' + randomString('0123456789', 13)",
+          "headers": {
+            "Accept": "'application/json, text/javascript, */*; q=0.01'",
+            "X-Requested-With": "'XMLHttpRequest'",
+            "Referer": "jwLoginUrl"
+          }
+        },
+        "check": "len(str(body['modulus'])) > 0 && len(str(body['exponent'])) > 0",
+        "error": "获取教务登录公钥失败",
+        "outputs": [
+          [
+            "modulus",
+            "str(body['modulus'])"
+          ],
+          [
+            "exponent",
+            "str(body['exponent'])"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "jwLoginUrl + '?time=' + randomString('0123456789', 13)",
+          "contentType": "application/x-www-form-urlencoded",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "jwBase",
+            "Referer": "jwLoginUrl"
+          },
+          "vars": [
+            [
+              "jwPwd",
+              "rsaPwd(password, modulus, exponent)"
+            ]
+          ],
+          "body": [
+            [
+              "csrftoken",
+              "jwCsrf"
+            ],
+            [
+              "language",
+              "'zh_CN'"
+            ],
+            [
+              "yhm",
+              "trim(username)"
+            ],
+            [
+              "mm",
+              "jwPwd"
+            ],
+            [
+              "mm",
+              "jwPwd"
+            ],
+            [
+              "mmsfjm",
+              "'1'"
+            ]
+          ]
+        },
+        "check": "contains(finalUrl, 'index_initMenu') || contains(body, 'index_initMenu')",
+        "message": "let m = regexFirst(body, 'id=\"tips\"[^>]*>([^<]+)', 1); len(trim(m)) > 0 ? trim(m) : (contains(body, '密码错误') ? '密码错误' : (contains(body, '验证码') ? '验证码错误' : ''))",
+        "error": "教务登录失败：请检查学号与密码是否正确"
+      }
+    ]
+  }
+}

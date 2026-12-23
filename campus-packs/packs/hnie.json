@@ -1,0 +1,295 @@
+{
+  "protocol_version": 2,
+  "id": "hnie",
+  "name": "湖南工程学院教务系统",
+  "description": "湖南工程学院（强智教务一体化系统）。学校门户走统一身份认证（密码 SM4 加密，无法自动登录），请先在 https://my.hnie.edu.cn 登录 → 点击首页「教务系统」→ 在新打开的教务页面按 F12 → Application/应用 → Cookies → https://jwcmis.hnie.edu.cn → 复制 JSESSIONID 与 SERVERID，拼成「JSESSIONID=…; SERVERID=…」填入。教务会话较短，提示失效时重新打开教务系统再取一次即可。",
+  "version": "1.0.1",
+  "maintainer": "AmiyaAA",
+  "category": "school",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "教务系统 Cookie",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwcmis.hnie.edu.cn",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "isLoginPage": "contains(body, '请先登录系统') || contains(body, '用户登录') || contains(body, 'Logon.do?method=logon')",
+    "weekDates": "regexAll(body, '(\\d{4}-\\d{2}-\\d{2})\"[^>]*>\\s*第[一二三四五六七八九十\\d]+周', 1)",
+    "termFromCalendar": "let t = regexFirst(body, '(?s)学年学期[\\\\s\\\\S]{0,800}?<option value\\\\s*=\\\\s*\"\"[^>]*>\\\\s*(\\\\d{4}-\\\\d{4}-[12])\\\\s*</option>', 1); len(trim(t)) > 0 ? trim(t) : regexFirst(body, '(\\\\d{4}-\\\\d{4}-[12])', 1)",
+    "startDateFromCalendar": "let ds = weekDates; len(ds) > 0 ? str(ds[0]) : ''",
+    "weeksFromCalendar": "len(weekDates)",
+    "kbClean": "regexReplace(body, '(?is)<div[^>]*class\\\\s*=\\\\s*[\\'\"]item-box[\\'\"][\\\\s\\\\S]*?</div>', '')",
+    "kbDays": "regexAll(kbClean, '(?is)<div(?=[^>]*id\\s*=\\s*[\"\\']([^\"\\']*-(\\d)-2)[\"\\'])(?=[^>]*class\\s*=\\s*[\"\\']kbcontent[\"\\'])[^>]*>([\\s\\S]*?)</div>', 2)",
+    "kbContents": "regexAll(kbClean, '(?is)<div(?=[^>]*id\\s*=\\s*[\"\\']([^\"\\']*-(\\d)-2)[\"\\'])(?=[^>]*class\\s*=\\s*[\"\\']kbcontent[\"\\'])[^>]*>([\\s\\S]*?)</div>', 3)",
+    "gridRows": "let rows = flatMap(htmlGrids(body), fn(g) { g['rows'] });\nlet header = filter(rows, fn(rc) { len(filter(rc, fn(c) { contains(trim(c['text']), '课程名称') })) > 0 });\nlet hrow = len(header) > 0 ? header[0] : [];\nlet hnum = len(hrow) > 0 ? hrow[0]['row'] : -1;\nlet hmap = toMap(map(hrow, fn(c) { [str(c['col']), trim(c['text'])] }));\nflatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let obj = toMap(map(rc, fn(c) { [str(hmap[str(c['col'])]), trim(c['text'])] }));\n  let nm = str(pick(obj, ['课程名称']));\n  len(nm) > 0 && !contains(nm, '未查询到') && !contains(nm, '序号') && r > hnum ? [obj] : []\n})"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/jsxsd/framework/xsMainV_new.htmlx'",
+        "raw": true,
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Referer": "trim(baseUrl) + '/jsxsd/framework/xsMainV.htmlx'"
+        }
+      },
+      "check": "!(contains(body, '请先登录系统') || contains(body, '用户登录') || contains(body, 'Logon.do?method=logon')) && len(weekDates) > 0 && termFromCalendar != ''",
+      "error": "教务登录状态已失效：请在信息门户重新打开「教务系统」，复制新的 JSESSIONID / SERVERID 填入 Cookie",
+      "outputs": [
+        [
+          "termId",
+          "termFromCalendar"
+        ],
+        [
+          "semesterStartDate",
+          "startDateFromCalendar"
+        ],
+        [
+          "totalWeeks",
+          "weeksFromCalendar"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/jsxsd/xskb/xskb_list.do'",
+        "raw": true,
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "trim(baseUrl) + '/jsxsd/framework/xsMainV.htmlx'"
+        },
+        "body": [
+          [
+            "zc",
+            "''"
+          ],
+          [
+            "xnxq01id",
+            "termId"
+          ],
+          [
+            "sfFD",
+            "'1'"
+          ]
+        ]
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "max(int(totalWeeks), 1)",
+      "term": "termId",
+      "maxSections": "11",
+      "startDate": "trim(semesterStartDate)",
+      "rows": "let days = kbDays;\nlet contents = kbContents;\nflatMap(range(len(days)), fn(i) {\n  let day = int(days[i]);\n  let entries = split(regexReplace(str(contents[i]), '-{5,}', '@@E@@'), '@@E@@');\n  flatMap(entries, fn(c) {\n    let name = trim(regexReplace(stripTags(regexFirst(c, '(?is)<font(?![^>]*title)[^>]*>([\\s\\S]*?)</font>', 1)), '\\s+', ' '));\n    let teacher = trim(stripTags(regexFirst(c, '(?is)<font[^>]*title\\s*=\\s*[\"\\'](?:老师|教师)[\"\\'][^>]*>([^<]*)</font>', 1)));\n    let wt = trim(stripTags(regexFirst(c, '(?is)<font[^>]*title\\s*=\\s*[\"\\']周次\\(节次\\)[\"\\'][^>]*>([^<]*)</font>', 1)));\n    let room = trim(stripTags(regexFirst(c, '(?is)<font[^>]*title\\s*=\\s*[\"\\'](?:教室|地点|上课地点)[\"\\'][^>]*>([^<]*)</font>', 1)));\n    let secText = regexFirst(wt, '[\\[【]([^\\]】]*)[\\]】]', 1);\n    let nums = map(regexAll(secText, '(\\d{1,2})', 1), fn(x) { int(x) });\n    let wk = weekRanges(regexReplace(regexReplace(wt, '\\[[^\\]]*\\]', ''), '【[^】]*】', ''));\n    let ok = len(name) > 0 && len(wk) > 0 && len(nums) >= 1 && day >= 1 && day <= 7;\n    ok ? [{ 'day': day, 'name': name, 'teacher': teacher, 'room': room, 'weeks': wk, 'startSection': nums[0], 'endSection': nums[len(nums) - 1] }] : []\n  })\n})",
+      "row": {
+        "day": "int(pick(row, ['day']))",
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "weeks": "row['weeks']",
+        "note": "''"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/jsxsd/kscj/cjcx_list'",
+        "raw": true,
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "trim(baseUrl) + '/jsxsd/kscj/cjcx_frm'"
+        },
+        "body": [
+          [
+            "kksj",
+            "''"
+          ],
+          [
+            "kcxz",
+            "''"
+          ],
+          [
+            "kcmc",
+            "''"
+          ],
+          [
+            "xsfs",
+            "'all'"
+          ],
+          [
+            "zylx",
+            "'0'"
+          ]
+        ]
+      },
+      "rows": "gridRows",
+      "rowTitle": "pick(row, ['课程名称'])",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['成绩'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['学分'])",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['绩点'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['开课学期'])",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['课程性质'])",
+          "key": "type"
+        },
+        {
+          "label": "课程属性",
+          "expr": "pick(row, ['课程属性'])"
+        },
+        {
+          "label": "通选课类别",
+          "expr": "pick(row, ['通选课类别'])"
+        },
+        {
+          "label": "考核方式",
+          "expr": "pick(row, ['考核方式'])"
+        },
+        {
+          "label": "考试性质",
+          "expr": "pick(row, ['考试性质'])"
+        },
+        {
+          "label": "成绩标识",
+          "expr": "pick(row, ['成绩标识'])"
+        },
+        {
+          "label": "总学时",
+          "expr": "pick(row, ['总学时'])"
+        },
+        {
+          "label": "课程编号",
+          "expr": "pick(row, ['课程编号'])"
+        }
+      ],
+      "check": "(contains(body, '课程名称') && contains(body, '开课学期')) || contains(body, '未查询到数据')",
+      "error": "查询成绩失败：请检查 Cookie 是否失效后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/jsxsd/xsks/xsksap_list'",
+        "raw": true,
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "trim(baseUrl) + '/jsxsd/xsks/xsksap_query'"
+        },
+        "body": [
+          [
+            "xnxqid",
+            "termId"
+          ],
+          [
+            "xqlb",
+            "''"
+          ],
+          [
+            "xqlbmc",
+            "''"
+          ]
+        ]
+      },
+      "rows": "gridRows",
+      "rowTitle": "pick(row, ['课程名称'])",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "pick(row, ['考试时间'])",
+          "key": "time"
+        },
+        {
+          "label": "考场",
+          "expr": "pick(row, ['考场'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['座位号'])",
+          "key": "seat"
+        },
+        {
+          "label": "考试场次",
+          "expr": "pick(row, ['考试场次'])",
+          "key": "examName"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, ['备注'])",
+          "key": "note"
+        },
+        {
+          "label": "校区",
+          "expr": "pick(row, ['校区'])"
+        },
+        {
+          "label": "考试校区",
+          "expr": "pick(row, ['考试校区'])"
+        },
+        {
+          "label": "授课教师",
+          "expr": "pick(row, ['授课教师'])"
+        },
+        {
+          "label": "准考证号",
+          "expr": "pick(row, ['准考证号'])"
+        },
+        {
+          "label": "课程编号",
+          "expr": "pick(row, ['课程编号'])"
+        }
+      ],
+      "check": "(contains(body, '课程名称') && contains(body, '考试时间')) || contains(body, '未查询到数据')",
+      "error": "查询考试安排失败：请检查 Cookie 是否失效后重试"
+    }
+  ]
+}

@@ -21,6 +21,10 @@ schools:
     name: "北京建筑大学"
     initial: "B"
 
+  - id: "BUCT"
+    name: "北京化工大学"
+    initial: "B"
+
   - id: "CDUT"
     name: "成都理工大学"
     initial: "C"
@@ -103,6 +107,10 @@ schools:
 
   - id: "FSPT"
     name: "佛山职业技术学院"
+    initial: "F"
+
+  - id: "FVTI"
+    name: "福州职业技术大学"
     initial: "F"
 
   - id: "NUIT"
@@ -311,6 +319,22 @@ schools:
 
   - id: "IMTCME"
     name: "内蒙古机电职业技术学院"
+    initial: "N"
+
+  - id: "NDNU"
+    name: "宁德师范学院"
+    initial: "N"
+
+  - id: "NJTECH"
+    name: "南京工业大学"
+    initial: "N"
+
+  - id: "NCVT"
+    name: "南宁职业技术学院"
+    initial: "N"
+
+  - id: "UNN"
+    name: "南宁学院"
     initial: "N"
 
   - id: "QDGC"
@@ -587,6 +611,10 @@ schools:
 
   - id: "SCTBC"
     name: "四川工商职业技术学院"
+    initial: "S"
+
+  - id: "SDUTCM"
+    name: "山东中医药大学"
     initial: "S"
 
   - id: "CPPU"
