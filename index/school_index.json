@@ -1,6 +1,6 @@
 {
   "protocol_version": 1,
-  "version_id": "2026-12-23T06:29:18Z",
+  "version_id": "2026-12-24T05:58:39Z",
   "schools": [
     {
       "id": "AHCME",
@@ -1621,6 +1621,22 @@
       ]
     },
     {
+      "id": "TJZHIC",
+      "name": "天津理工大学中环信息学院",
+      "initial": "T",
+      "adapters": [
+        {
+          "adapter_id": "TJZHIC_01",
+          "adapter_name": "天津理工大学中环信息学院",
+          "category": 2,
+          "asset_js_path": "resources/TJZHIC/tjzhic.js",
+          "import_url": "https://eams.tjzhic.edu.cn/student/home",
+          "description": "登录教务系统后点击导入，可读取所选学期的课表、开学日期、教学周数和节次作息。",
+          "maintainer": "huoxk"
+        }
+      ]
+    },
+    {
       "id": "TZC",
       "name": "台州学院",
       "initial": "T",
@@ -2481,6 +2497,326 @@
           "import_url": "https://sso.cppu.edu.cn/tpass/login?service=https://sso-jw.cppu.edu.cn/tpass/bridge",
           "description": "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。",
           "maintainer": "Nexio课程表"
+        }
+      ]
+    },
+    {
+      "id": "ACVTC",
+      "name": "安徽职业技术大学",
+      "initial": "A",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_bd8b325417e84d9db1b746407b8da9f8",
+          "adapter_name": "安徽职业技术大学",
+          "category": 2,
+          "asset_js_path": "resources/ACVTC/acvtc.js",
+          "import_url": "https://jwxt.acvtc.edu.cn/jwapp/sys/homeapp/home/index.html",
+          "description": "新教务课表适配。登录后点击导入，可选择学年学期；自动读取整学期课程与真实节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CVIT",
+      "name": "长春职业技术大学",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_512ebb4e59ea40b9901c7e52d21c5be1",
+          "adapter_name": "长春职业技术大学",
+          "category": 2,
+          "asset_js_path": "resources/CVIT/cvit.js",
+          "import_url": "http://ids.cvit.edu.cn/authserver/login",
+          "description": "正方教务 V9 课表适配。统一身份认证登录并进入教务课表页后点击导入，可选择学年学期；自动读取整学期课程与真实节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "CCSUT",
+      "name": "长沙工业学院",
+      "initial": "C",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_9ba9de1f13eb49f29641a041e2280fa8",
+          "adapter_name": "长沙工业学院",
+          "category": 2,
+          "asset_js_path": "resources/CCSUT/ccsut.js",
+          "import_url": "https://tls.ccsut.cn/admin",
+          "description": "超星教务课表适配。登录后点击导入，可选择学年学期与校区；自动读取整学期课表、节次作息与开学日期。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "GDKM",
+      "name": "广东科贸职业学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_5b27a00ad6b84221b8c7df037c839fc6",
+          "adapter_name": "广东科贸职业学院",
+          "category": 2,
+          "asset_js_path": "resources/GDKM/gdkm.js",
+          "import_url": "https://aic.gdkm.edu.cn/cas_server/login",
+          "description": "强智教务课表适配。统一身份认证登录后点击导入，可选择学年学期；自动读取整学期课程、节次作息与教学周历。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "GDCM",
+      "name": "广东财贸职业学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_44353fbdd71444feb268cf84b6682c96",
+          "adapter_name": "广东财贸职业学院",
+          "category": 2,
+          "asset_js_path": "resources/GDCM/gdcm.js",
+          "import_url": "https://jwxt.gdcmxy.edu.cn:1004/",
+          "description": "教务课表适配。登录后点击导入；自动读取当前学期整学期课程，并按实际起止时间写入课程安排。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "NFU",
+      "name": "广州南方学院",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_020f2a5ba64744f0b5c00f26b2bf16c5",
+          "adapter_name": "广州南方学院",
+          "category": 2,
+          "asset_js_path": "resources/NFU/nfu.js",
+          "import_url": "https://jwxt.nfu.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
+          "description": "正方教务 V9 个人课表适配。登录并打开个人课表查询页后点击导入，可选择学年学期；自动读取整学期课程（含调课记录）与节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "GLUT",
+      "name": "桂林理工大学",
+      "initial": "G",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_7df9ab872b6744b991b6c187f5f42546",
+          "adapter_name": "桂林理工大学",
+          "category": 2,
+          "asset_js_path": "resources/GLUT/glut.js",
+          "import_url": "https://jw.glut.edu.cn/academic/preGotoAffairFrame.do",
+          "description": "综合教务课表适配。登录并进入教务系统后点击导入，可选择学年学期；自动读取整学期课程列表与真实节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "HZJJ",
+      "name": "惠州经济职业技术学院",
+      "initial": "H",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_1912381855d841db95e717e4b3f65864",
+          "adapter_name": "惠州经济职业技术学院",
+          "category": 2,
+          "asset_js_path": "resources/HZJJ/hzjj.js",
+          "import_url": "https://139.9.62.7/frame/homes.action",
+          "description": "强智教务课表适配。登录并打开个人课表页后点击导入，可选择学年学期；自动读取整学期课程与学校大节作息时间，入口为学校教务独立 IP 地址。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "JZU",
+      "name": "晋中学院",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_973d728ab0f542db998f00f0d757c802",
+          "adapter_name": "晋中学院",
+          "category": 2,
+          "asset_js_path": "resources/JZU/jzu.js",
+          "import_url": "https://jwxt.jzu.edu.cn/eams/login.action",
+          "description": "树维 EAMS 教务课表适配。登录并打开「我的课表」页后点击导入，可选择学年学期；自动读取整学期课程并写入学校节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "JUST",
+      "name": "江苏科技大学",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_f53b541de2174809b4911a0c4d2e1485",
+          "adapter_name": "江苏科技大学",
+          "category": 2,
+          "asset_js_path": "resources/JUST/just.js",
+          "import_url": "https://my.just.edu.cn/",
+          "description": "正方教务课表适配。登录学校门户并打开正方教务个人课表页后点击导入，按当前页面所选学年学期读取整学期课程。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "JMCY",
+      "name": "集美大学诚毅学院",
+      "initial": "J",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_09cf49adfd194da69eca7ec5e2566401",
+          "adapter_name": "集美大学诚毅学院",
+          "category": 2,
+          "asset_js_path": "resources/JMCY/jmcy.js",
+          "import_url": "https://cyjwxt.jmu.edu.cn/jsxsd/framework/xsMainV.htmlx",
+          "description": "强智教务课表适配。登录并打开学期理论课表页后点击导入；自动读取整学期课程与真实节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "NJIT",
+      "name": "南京工程学院",
+      "initial": "N",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_ef107885d62b4232b8cf9779092e0b4f",
+          "adapter_name": "南京工程学院",
+          "category": 2,
+          "asset_js_path": "resources/NJIT/njit.js",
+          "import_url": "http://jwjxnew.njit.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html",
+          "description": "正方教务个人课表适配。登录并打开个人课表查询页后点击导入，可选择学年学期；自动读取整学期课程与校区节次作息，跳过无固定时间的实践课程。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "GENCH",
+      "name": "上海建桥学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_b9bb1a7447024396aa057d7037ac7bd3",
+          "adapter_name": "上海建桥学院",
+          "category": 2,
+          "asset_js_path": "resources/GENCH/gench.js",
+          "import_url": "https://my.gench.edu.cn/Gench.DataCenter/mobile.html",
+          "description": "建桥学生端「我的课表」适配。登录并打开课表页后点击导入；自动逐周读取整学期课程与页面节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "SCU",
+      "name": "四川大学",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_bebe62ed20e9458791d2f3e1ea5588a7",
+          "adapter_name": "四川大学",
+          "category": 2,
+          "asset_js_path": "resources/SCU/scu.js",
+          "import_url": "http://zhjw.scu.edu.cn/",
+          "description": "教务课表适配。登录教务系统后点击导入；自动读取当前学期整学期排课、江安校区节次作息与教学周数。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "SDTBU",
+      "name": "山东工商学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_835378de498a4af2bda8a913bd02ca17",
+          "adapter_name": "山东工商学院",
+          "category": 2,
+          "asset_js_path": "resources/SDTBU/sdtbu.js",
+          "import_url": "https://wlxr.sdtbu.edu.cn/",
+          "description": "强智教务课表适配。登录并打开学期理论课表页后点击导入，可选择学年学期；自动读取整学期课程与大节作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "SDJM",
+      "name": "山东经贸职业学院",
+      "initial": "S",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_ff290af07c88488193c7dcc333834cab",
+          "adapter_name": "山东经贸职业学院",
+          "category": 2,
+          "asset_js_path": "resources/SDJM/sdjm.js",
+          "import_url": "http://jwpt.sdecu.com/",
+          "description": "强智教务课表适配。登录教务系统后点击导入，可选择学年学期；自动读取学期理论课表整学期课程与校内冬季作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "SWPU",
+      "name": "西南石油大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_35d6b54a4df1459eb3006b5b4ad9ea3f",
+          "adapter_name": "西南石油大学",
+          "category": 2,
+          "asset_js_path": "resources/SWPU/swpu.js",
+          "import_url": "https://deanservices.swpu.edu.cn/jwapp/sys/jwauthapp/login/index.html",
+          "description": "新教务课表适配。登录并打开课表页后点击导入，按页面当前所选学期读取整学期课程与节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "XVUA",
+      "name": "西安汽车职业大学",
+      "initial": "X",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_6baeb6b89a49482aa9afc1bd8d1cdfdc",
+          "adapter_name": "西安汽车职业大学",
+          "category": 2,
+          "asset_js_path": "resources/XVUA/xvua.js",
+          "import_url": "https://jwxt.xvua.edu.cn:9822/jwapp/sys/homeapp/home/index.html",
+          "description": "新教务课表适配。登录后点击导入，可选择学年学期；自动读取整学期课程与教学周历，并写入学校确认的节次作息时间。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "YNU",
+      "name": "云南大学",
+      "initial": "Y",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_5fc867b89349465dbe1f7a039c20092b",
+          "adapter_name": "云南大学",
+          "category": 2,
+          "asset_js_path": "resources/YNU/ynu.js",
+          "import_url": "https://ehall.ynu.edu.cn/jwapp/sys/wdkb/*default/index.do",
+          "description": "本科生金智教务课表适配。登录并打开课表页后点击导入，可选择学年学期；自动读取整学期排课、周次位图与呈贡校区节次作息。",
+          "maintainer": "SleepDown课程表AI"
+        }
+      ]
+    },
+    {
+      "id": "YTKJ",
+      "name": "烟台科技学院",
+      "initial": "Y",
+      "adapters": [
+        {
+          "adapter_id": "SLEEPDOWN_AI_a85e444b442a4e14a1b89ca6ceff8e37",
+          "adapter_name": "烟台科技学院",
+          "category": 2,
+          "asset_js_path": "resources/YTKJ/ytkj.js",
+          "import_url": "https://jw.educationgroup.cn/ytkjxy_jsxsd/framework/xsMain.jsp",
+          "description": "强智教务课表适配。登录并打开「学期理论课表」页后点击导入，可选择学年学期；自动读取整学期课程与大节作息时间。",
+          "maintainer": "SleepDown课程表AI"
         }
       ]
     }

@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "chaoxing",
   "name": "超星智慧教务",
-  "description": "超星智慧教务适配：登录教务网页后复制 Cookie 填入，可同步课表、查询成绩与考试安排。",
-  "version": "1.0.1",
+  "description": "超星智慧教务通用适配：登录教务网页后复制完整 Cookie 填入，自动读取当前学年学期并按校历同步课表，查询成绩与考试安排。",
+  "version": "1.0.3",
   "maintainer": "NexioSchedule",
   "category": "tool",
   "fields": [
@@ -17,7 +17,7 @@
     },
     {
       "key": "xhid",
-      "label": "学生标识 xhid（留空默认学号）",
+      "label": "学生标识（留空用学号）",
       "kind": "text",
       "required": false,
       "default": "",
@@ -25,7 +25,7 @@
     },
     {
       "key": "cookie",
-      "label": "Cookie（登录后从浏览器复制）",
+      "label": "Cookie",
       "kind": "secret",
       "required": true,
       "default": "",
@@ -33,7 +33,7 @@
     },
     {
       "key": "baseUrl",
-      "label": "教务地址（含 /admin）",
+      "label": "教务地址",
       "kind": "url",
       "required": true,
       "default": "",
@@ -41,7 +41,7 @@
     },
     {
       "key": "xnxq",
-      "label": "学期（如 2025-2026-1，留空自动）",
+      "label": "学期（留空自动）",
       "kind": "text",
       "required": false,
       "default": "",
@@ -58,13 +58,14 @@
   ],
   "defs": {
     "xhidValue": "len(trim(str(xhid))) > 0 ? trim(str(xhid)) : trim(str(xh))",
-    "termId": "len(trim(str(xnxq))) > 0 ? trim(str(xnxq)) : str(curTerm)"
+    "termId": "len(trim(str(xnxq))) > 0 ? trim(str(xnxq)) : str(curTerm)",
+    "cxBase": "let u = trim(baseUrl); let i = indexOf(u, '/admin'); let v = i > 0 ? substring(u, 0, i + 6) : regexReplace(u, '/+$', '') + '/admin'; v"
   },
   "prepare": [
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/xsd/xsdcjcx/getCurrentXnxq'",
+        "url": "cxBase + '/xsd/xsdcjcx/getCurrentXnxq'",
         "headers": {
           "Cookie": "trim(cookie)",
           "X-Requested-With": "'XMLHttpRequest'",
@@ -84,7 +85,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/xsd/kwglXsdKscx/getKspc?xnxq=' + termId",
+        "url": "cxBase + '/xsd/kwglXsdKscx/getKspc?xnxq=' + termId",
         "headers": {
           "Cookie": "trim(cookie)",
           "X-Requested-With": "'XMLHttpRequest'",
@@ -107,7 +108,7 @@
       "action": "同步学期课表",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/pkgl/xskb/sdpkkbList?xnxq=' + termId + '&xhid=' + xhidValue + '&xqdm=&zdzc=&zxzc=&xskbxslx=0'",
+        "url": "cxBase + '/pkgl/xskb/sdpkkbList?xnxq=' + termId + '&xhid=' + xhidValue + '&xqdm=&zdzc=&zxzc=&xskbxslx=0'",
         "headers": {
           "Cookie": "trim(cookie)",
           "X-Requested-With": "'XMLHttpRequest'",
@@ -140,7 +141,7 @@
       "action": "查询成绩",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
+        "url": "cxBase + '/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
         "headers": {
           "Cookie": "trim(cookie)",
           "X-Requested-With": "'XMLHttpRequest'",
@@ -189,7 +190,7 @@
       "action": "查询考试安排",
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/xsd/kwglXsdKscx/ajaxXsksList?gridtype=jqgrid'",
+        "url": "cxBase + '/xsd/kwglXsdKscx/ajaxXsksList?gridtype=jqgrid'",
         "headers": {
           "Cookie": "trim(cookie)",
           "X-Requested-With": "'XMLHttpRequest'",

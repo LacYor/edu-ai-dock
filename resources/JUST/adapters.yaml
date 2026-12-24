@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_f53b541de2174809b4911a0c4d2e1485"
+    adapter_name: "江苏科技大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "just.js"
+    import_url: "https://my.just.edu.cn/"
+    maintainer: "SleepDown课程表AI"
+    description: "正方教务课表适配。登录学校门户并打开正方教务个人课表页后点击导入，按当前页面所选学年学期读取整学期课程。"

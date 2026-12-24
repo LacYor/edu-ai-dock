@@ -1,0 +1,365 @@
+{
+  "protocol_version": 2,
+  "id": "tyut",
+  "name": "太原理工大学教学管理服务平台",
+  "description": "太原理工大学教学管理服务平台（UTSP）适配：学号密码经统一身份认证（CAS）自动登录，自动推断当前学年学期并同步整学期课表（空课表按候选学期回退），查询考试安排。校外需先连接学校 VPN 或使用校园网。",
+  "version": "1.0.1",
+  "maintainer": "Hoshino-tyut",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "http://192.168.200.7",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "base": "regexReplace(trim(baseUrl), '/+$', '')",
+    "apiUrl": "base + '/api/Kaster/ConsulAuthService/Account/NeuSoftCas'",
+    "casHost": "'https://cas.tyut.edu.cn'",
+    "hex4": "fn(n) { let d = '0123456789ABCDEF'; charAt(d, int(n / 4096) % 16) + charAt(d, int(n / 256) % 16) + charAt(d, int(n / 16) % 16) + charAt(d, n % 16) }",
+    "u16hex": "fn(s) { join(map(chunk(s, 1), fn(c) { hex4(charCodeAt(c, 0)) }), '') }",
+    "pad4": "fn(s) { s + substring('\\u0000\\u0000\\u0000', 0, 4 - len(s)) }",
+    "encChunk": "fn(blk) { let k1 = hexDecodeBytes('0020000000020000'); let k2 = hexDecodeBytes('0030000000020000'); let h1 = substring(hexEncode(base64DecodeBytes(desEcbEncrypt(hexDecodeBytes(u16hex(blk)), k1))), 0, 16); let h2 = substring(hexEncode(base64DecodeBytes(desEcbEncrypt(hexDecodeBytes(h1), k2))), 0, 16); substring(hexEncode(base64DecodeBytes(desEcbEncrypt(hexDecodeBytes(h2), k2))), 0, 16) }",
+    "strEnc": "fn(s) { join(map(chunk(s, 4), fn(blk) { encChunk(pad4(blk)) }), '') }",
+    "daysFromCivil": "fn(y, m, d) { let yy = m <= 2 ? y - 1 : y; let era = int(yy / 400); let yoe = yy - era * 400; let mp = (m + 9) % 12; let doy = int((153 * mp + 2) / 5) + d - 1; let doe = yoe * 365 + int(yoe / 4) - int(yoe / 100) + doy; era * 146097 + doe - 719468 }",
+    "civilFromDays": "fn(z) { let zz = z + 719468; let era = int(zz / 146097); let doe = zz - era * 146097; let yoe = int((doe - int(doe / 1460) + int(doe / 36524) - int(doe / 146096)) / 365); let y = yoe + era * 400; let doy = doe - (365 * yoe + int(yoe / 4) - int(yoe / 100)); let mp = int((5 * doy + 2) / 153); let d = doy - int((153 * mp + 2) / 5) + 1; let m = mp < 10 ? mp + 3 : mp - 9; (m <= 2 ? y + 1 : y) + '-' + padStart(str(m), 2, '0') + '-' + padStart(str(d), 2, '0') }",
+    "weekdayNum": "curWeekday == '一' ? 1 : curWeekday == '二' ? 2 : curWeekday == '三' ? 3 : curWeekday == '四' ? 4 : curWeekday == '五' ? 5 : curWeekday == '六' ? 6 : (curWeekday == '日' || curWeekday == '天') ? 7 : 0",
+    "startDate": "let w = int(curWeek); let wd = weekdayNum; w > 0 && wd > 0 && termId == inferredTermId ? civilFromDays(daysFromCivil(int(substring(today(), 0, 4)), int(substring(today(), 5, 7)), int(substring(today(), 8, 10))) - (w - 1) * 7 - (wd - 1)) : ''",
+    "academicYear": "let y = int(substring(today(), 0, 4)); let m = int(substring(today(), 5, 7)); m >= 8 ? y : y - 1",
+    "termSeason": "let m = int(substring(today(), 5, 7)); (m >= 8 || m == 1) ? 1 : 2",
+    "inferredTermId": "str(academicYear) + '-' + str(academicYear + 1) + '-' + str(termSeason) + '-1'",
+    "termId": "inferredTermId",
+    "fallbackTerms": "let y = academicYear; let s = termSeason; let t = fn(a, b) { str(a) + '-' + str(a + 1) + '-' + str(b) + '-1' }; s == 1 ? [{'termId': t(y - 1, 2)}, {'termId': t(y, 2)}, {'termId': t(y - 1, 1)}] : [{'termId': t(y, 1)}, {'termId': t(y + 1, 1)}, {'termId': t(y - 1, 2)}, {'termId': t(y - 1, 1)}]",
+    "numOrZero": "fn(v) { let t = trim(str(v)); let p = indexOf(t, '.'); let u = p >= 0 ? substring(t, 0, p) : t; len(regexFirst(u, '^[0-9]+$', 0)) > 0 ? int(u) : 0 }",
+    "validRows": "let rs = body['rows']; rs == null ? [] : filter(rs, fn(r) { r != null && len(trim(str(r['Kcm']))) > 0 && numOrZero(r['Skxq']) >= 1 && numOrZero(r['Skxq']) <= 7 && numOrZero(r['Skjc']) > 0 && numOrZero(r['Cxjc']) > 0 && numOrZero(r['Skjc']) + numOrZero(r['Cxjc']) - 1 <= 11 })",
+    "totalWeeks": "let w = flatMap(validRows, fn(r) { weekRanges(str(r['Zcsm'])) }); let n = len(filter(range(1, 31), fn(k) { len(filter(w, fn(x) { x >= k })) > 0 })); n > 0 ? n : 20"
+  },
+  "login": {
+    "attempts": 1,
+    "success": "contains(body, '教学管理服务平台')",
+    "error": "太原理工大学教学管理服务平台登录失败：请检查学号与密码是否正确；校外访问请先连接学校 VPN",
+    "sessionTtlMinutes": 30,
+    "sessionExpired": "httpStatus == 401 || contains(str(finalUrl), 'cas.tyut.edu.cn') || contains(str(body), 'loginForm') || contains(str(body), '统一身份认证')",
+    "steps": [
+      {
+        "request": {
+          "method": "POST",
+          "url": "apiUrl",
+          "contentType": "application/json",
+          "bodyJson": "{'tkt': null, 'Rurl': null, 'Parameter': 'UtspXsd1'}",
+          "headers": {
+            "Accept": "'application/json, text/plain, */*'"
+          }
+        },
+        "check": "body['success'] == true && len(str(body['data']['url'])) > 0",
+        "message": "str(pick(body, ['message']))",
+        "error": "太原理工大学统一身份认证入口获取失败：请检查网络（校园网或学校 VPN）后重试",
+        "outputs": [
+          [
+            "casUrl",
+            "str(body['data']['url'])"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "casUrl",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "check": "contains(body, 'loginForm') && contains(body, 'tpass/login')",
+        "error": "统一身份认证登录页加载失败，请稍后重试",
+        "outputs": [
+          [
+            "casAction",
+            "regexFirst(body, \"id\\s*=\\s*[\\\"']loginForm[\\\"'][^>]*action\\s*=\\s*[\\\"']([^\\\"']+)[\\\"']\", 1)"
+          ],
+          [
+            "casLt",
+            "regexFirst(body, \"name\\s*=\\s*[\\\"']lt[\\\"'][^>]*value\\s*=\\s*[\\\"']([^\\\"']+)[\\\"']\", 1)"
+          ],
+          [
+            "casExecution",
+            "regexFirst(body, \"name\\s*=\\s*[\\\"']execution[\\\"'][^>]*value\\s*=\\s*[\\\"']([^\\\"']+)[\\\"']\", 1)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "len(regexFirst(casAction, '^https?://', 0)) > 0 ? casAction : casHost + casAction",
+          "contentType": "application/x-www-form-urlencoded",
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "raw": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "casHost",
+            "Referer": "casUrl"
+          },
+          "body": [
+            [
+              "rsa",
+              "strEnc(username + password + casLt)"
+            ],
+            [
+              "ul",
+              "str(len(username))"
+            ],
+            [
+              "pl",
+              "str(len(password))"
+            ],
+            [
+              "lt",
+              "casLt"
+            ],
+            [
+              "execution",
+              "casExecution"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ]
+          ]
+        },
+        "check": "contains(finalUrl, 'ticket=')",
+        "error": "统一身份认证失败：请检查学号与密码是否正确",
+        "outputs": [
+          [
+            "ticket",
+            "regexFirst(finalUrl, '[?&]ticket=([^&#]+)', 1)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "apiUrl",
+          "contentType": "application/json",
+          "bodyJson": "{'tkt': ticket, 'Rurl': null, 'Parameter': 'UtspXsd1'}",
+          "headers": {
+            "Accept": "'application/json, text/plain, */*'"
+          }
+        },
+        "check": "body['success'] == true && body['data']['loginSuccess'] == true && len(str(body['data']['username'])) > 0",
+        "message": "str(pick(body, ['message']))",
+        "error": "统一身份认证票据校验失败，请稍后重试",
+        "outputs": [
+          [
+            "casUser",
+            "str(body['data']['username'])"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "base + '/Login/CasLogin'",
+          "headers": {
+            "X-Requested-With": "'XMLHttpRequest'",
+            "Origin": "base",
+            "Referer": "base + '/Login/NeuSoftCas'"
+          },
+          "body": [
+            [
+              "username",
+              "casUser"
+            ],
+            [
+              "redirectUrl",
+              "''"
+            ]
+          ]
+        },
+        "check": "str(body['type']) == '1'",
+        "message": "str(pick(body, ['message']))",
+        "error": "教学管理服务平台登录失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "base + '/Home/Default'",
+          "raw": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "check": "contains(body, '教学管理服务平台')",
+        "error": "教学管理服务平台首页加载失败，请稍后重试",
+        "outputs": [
+          [
+            "curWeek",
+            "let m = regexFirst(body, '第\\s*(\\d+)\\s*周', 1); len(m) > 0 ? int(m) : 0"
+          ],
+          [
+            "curWeekday",
+            "regexFirst(body, '星期([一二三四五六日天])', 1)"
+          ]
+        ]
+      }
+    ]
+  },
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "base + '/Tresources/A1Xskb/GetXsKb'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "base + '/Tresources/A1Xskb/XsKbIndex'",
+          "Origin": "base"
+        },
+        "body": [
+          [
+            "pagination[conditionJson]",
+            "\"{\\\"zxjxjhh\\\":\\\"\" + termId + \"\\\",\\\"isshowllkb\\\":\\\"1\\\",\\\"isshowsykb\\\":\\\"1\\\"}\""
+          ],
+          [
+            "pagination[sort]",
+            "'kch,kxh,skzc desc,skxq,skjc'"
+          ],
+          [
+            "pagination[order]",
+            "'desc'"
+          ]
+        ]
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": false,
+      "totalWeeks": "totalWeeks",
+      "term": "termId",
+      "maxSections": "11",
+      "startDate": "startDate",
+      "rows": "validRows",
+      "row": {
+        "name": "trim(str(row['Kcm']))",
+        "code": "trim(str(row['Kch']))",
+        "group": "trim(str(row['Kxh']))",
+        "teacher": "trim(str(row['Jsm']))",
+        "room": "trim(str(row['Dd']))",
+        "sections": "let s = numOrZero(row['Skjc']); let n = numOrZero(row['Cxjc']); s > 0 && n > 0 ? [s, s + n - 1] : null",
+        "note": "trim(str(row['Lx'])) == 'SY' ? '实验课' : ''",
+        "day": "numOrZero(row['Skxq'])",
+        "weeks": "weekRanges(str(row['Zcsm']))"
+      },
+      "fallback": {
+        "candidates": "fallbackTerms",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "base + '/Tschedule/C5KwBkks/GetKsxxByXhListPage'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "base + '/Tschedule/C5KwBkks/SearchKssjddByXsIndex'",
+          "Origin": "base"
+        },
+        "body": [
+          [
+            "limit",
+            "pageSize"
+          ],
+          [
+            "offset",
+            "(page - 1) * pageSize"
+          ],
+          [
+            "sort",
+            "'ksrq'"
+          ],
+          [
+            "order",
+            "'desc'"
+          ],
+          [
+            "conditionJson",
+            "'{\"zxjxjhh\":\"' + termId + '\"}'"
+          ]
+        ]
+      },
+      "pagination": {
+        "size": 100,
+        "total": "let t = pick(body, ['total']); len(regexFirst(trim(t), '^[0-9]+$', 0)) > 0 ? int(trim(t)) : 0",
+        "maxPages": 5
+      },
+      "rows": "body['rows']",
+      "rowTitle": "str(row['Bmkcm'])",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "trim(str(row['Ksrq']) + ' ' + str(pick(row, ['Kssj'])))",
+          "key": "time"
+        },
+        {
+          "label": "考试地点",
+          "expr": "str(row['Ksdd'])",
+          "key": "location"
+        },
+        {
+          "label": "考场",
+          "expr": "str(row['Kach'])"
+        },
+        {
+          "label": "座位号",
+          "expr": "str(row['Zw'])",
+          "key": "seat"
+        },
+        {
+          "label": "考试批次",
+          "expr": "str(row['Lx'])",
+          "key": "examName"
+        },
+        {
+          "label": "课程号",
+          "expr": "str(row['Bmkch'])"
+        },
+        {
+          "label": "学年学期",
+          "expr": "str(row['Zxjxjhm1'])"
+        }
+      ],
+      "check": "body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && body['rows'] != null && pick(body, ['total']) != ''",
+      "error": "考试安排查询失败：登录状态可能已失效，请稍后重试"
+    }
+  ]
+}

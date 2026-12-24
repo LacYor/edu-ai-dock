@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_6baeb6b89a49482aa9afc1bd8d1cdfdc"
+    adapter_name: "西安汽车职业大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "xvua.js"
+    import_url: "https://jwxt.xvua.edu.cn:9822/jwapp/sys/homeapp/home/index.html"
+    maintainer: "SleepDown课程表AI"
+    description: "新教务课表适配。登录后点击导入，可选择学年学期；自动读取整学期课程与教学周历，并写入学校确认的节次作息时间。"

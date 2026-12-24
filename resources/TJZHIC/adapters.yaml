@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "TJZHIC_01"
+    adapter_name: "天津理工大学中环信息学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "tjzhic.js"
+    import_url: "https://eams.tjzhic.edu.cn/student/home"
+    maintainer: "huoxk"
+    description: "登录教务系统后点击导入，可读取所选学期的课表、开学日期、教学周数和节次作息。"

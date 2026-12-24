@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_b9bb1a7447024396aa057d7037ac7bd3"
+    adapter_name: "上海建桥学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "gench.js"
+    import_url: "https://my.gench.edu.cn/Gench.DataCenter/mobile.html"
+    maintainer: "SleepDown课程表AI"
+    description: "建桥学生端「我的课表」适配。登录并打开课表页后点击导入；自动逐周读取整学期课程与页面节次作息时间。"

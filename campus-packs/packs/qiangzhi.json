@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "qiangzhi",
   "name": "强智教务（智校园接口）",
-  "description": "强智教务（智校园）适配：填写学号、密码和接口地址后，可同步课表、查询成绩、考试安排与空教室。",
-  "version": "1.2.1",
+  "description": "强智教务（智校园）通用适配：填写学号、密码和教务接口地址（app.do 或 app/app.ashx）后，可同步课表、查询成绩、考试安排与空教室。",
+  "version": "1.2.3",
   "maintainer": "NexioSchedule",
   "category": "tool",
   "fields": [
@@ -25,7 +25,7 @@
       "key": "baseUrl",
       "kind": "url",
       "required": true,
-      "label": "接口地址（…/app.do 或 …/app/app.ashx）",
+      "label": "教务接口地址",
       "group": "教务设置"
     },
     {
@@ -33,7 +33,7 @@
       "kind": "text",
       "required": false,
       "default": "20",
-      "label": "总周数（默认 20）",
+      "label": "总周数",
       "group": "教务设置"
     }
   ],
@@ -41,7 +41,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl)",
+        "url": "qzApi",
         "body": [
           [
             "method",
@@ -70,7 +70,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl)",
+        "url": "qzApi",
         "headers": {
           "token": "str(token)"
         },
@@ -105,7 +105,7 @@
       "action": "同步课表",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl)",
+        "url": "qzApi",
         "headers": {
           "token": "str(token)"
         },
@@ -152,7 +152,7 @@
       "action": "查询成绩",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl)",
+        "url": "qzApi",
         "headers": {
           "token": "str(token)"
         },
@@ -208,7 +208,7 @@
       "action": "查询考试",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl)",
+        "url": "qzApi",
         "headers": {
           "token": "str(token)"
         },
@@ -260,7 +260,7 @@
       "action": "查询空教室",
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl)",
+        "url": "qzApi",
         "headers": {
           "token": "str(token)"
         },
@@ -298,5 +298,8 @@
         }
       ]
     }
-  ]
+  ],
+  "defs": {
+    "qzApi": "regexReplace(trim(baseUrl), '/+$', '')"
+  }
 }

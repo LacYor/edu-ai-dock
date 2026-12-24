@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "kingosoft",
   "name": "青果 / 喜鹊儿",
-  "description": "青果教务（喜鹊儿）适配：填写账号和教务地址后，可同步课表、查询成绩与考试安排。",
-  "version": "2.0.1",
+  "description": "青果教务（喜鹊儿）通用适配：填写学号、加密密钥和教务地址后，可同步课表、查询成绩与考试安排。",
+  "version": "2.0.3",
   "maintainer": "NexioSchedule",
   "category": "tool",
   "fields": [
@@ -33,7 +33,7 @@
       "key": "baseUrl",
       "kind": "url",
       "required": true,
-      "label": "教务系统地址",
+      "label": "教务地址",
       "group": "教务设置"
     }
   ],
@@ -54,7 +54,7 @@
         "vars": [
           [
             "rootUrl",
-            "let b = trim(baseUrl); let last = charAt(b, len(b) - 1); last == \"/\" ? substring(b, 0, len(b) - 1) : b"
+            "let b = trim(baseUrl); let i = indexOf(b, \"/wap/\"); let v = i > 0 ? substring(b, 0, i) : b; regexReplace(v, \"/+$\", \"\")"
           ],
           [
             "plain",
@@ -103,7 +103,7 @@
         "vars": [
           [
             "rootUrl",
-            "let b = trim(baseUrl); let last = charAt(b, len(b) - 1); last == \"/\" ? substring(b, 0, len(b) - 1) : b"
+            "let b = trim(baseUrl); let i = indexOf(b, \"/wap/\"); let v = i > 0 ? substring(b, 0, i) : b; regexReplace(v, \"/+$\", \"\")"
           ],
           [
             "plain",
@@ -152,7 +152,7 @@
         "vars": [
           [
             "rootUrl",
-            "let b = trim(baseUrl); let last = charAt(b, len(b) - 1); last == \"/\" ? substring(b, 0, len(b) - 1) : b"
+            "let b = trim(baseUrl); let i = indexOf(b, \"/wap/\"); let v = i > 0 ? substring(b, 0, i) : b; regexReplace(v, \"/+$\", \"\")"
           ],
           [
             "plain",

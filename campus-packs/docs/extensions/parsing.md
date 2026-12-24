@@ -57,3 +57,13 @@
 - 课表为空：检查 `maxSections` 是否过滤掉全部节次、`row.sections` 是否返回 `[起, 止]`、`once` 模式是否同时提供 `rows` 与 `row.weeks`。
 - 记录页显示「暂无数据」但网页有内容：加 `check` 确认响应正常，并检查 `rows` 是否取到正确的行数组（常用 `largestRows(body)`）。
 - 登录反复失败：确认验证码/跳转/cookie 罐/路径会话（`outputs` 的 `sBase`）处理。
+
+## 审核高频坑（解析自查）
+
+- **过滤表达式必须对坏行安全**：`filter(rows, fn(r) { int(pick(r, ['xqj'])) >= 1 && ... })` 遇到缺失/空串会先抛 `ExprError`，整表同步失败而不是跳过坏行。先用 `regexFirst(trim(str(...)), '^[0-9]+$', 0) != ''` 或惰性三元校验再 `int`；`sections` 还要确认 `end >= start`。
+- **`timeSlots` 槽位必须完整**：每项需 `number` + `start` + `end`（或 `startTime`/`endTime`），`HH:mm` 且 `end > start`；只输出 `start` / 缺 `end` 会被客户端整条丢弃。`HHmm`、`HH:mm:ss` 先规范化；`maxSections` 与实际节次列表保持一致。
+- **fallback 与输出遮蔽**：候选学期按最近优先排序，不要依赖接口原始顺序（`maxTries` 会截断）；`prepare` 输出不要与 `defs` 同名，fallback 重跑时环境优先会沿用上一候选旧值。若 `prepare` 的 `check: len(body) > 0` 会让空数组直接中止，后面的 20 周/空表兜底实际不可达。
+- **`check` 要验证数据节点与类型**：只 `contains(str(body), '"datas"')` 或判断字段名存在不够，`datas:null`、错误 JSON、`items:null` 都会通过并静默返回空数据。`rows`/`pagination.total` 对 `body['x']`、`int(...)` 的下钻也要防空值/非数组/字符串。
+- **分页语义**：`pagination.total` 兼容学校真实字段（如 `totalCount`/`totalResult`）及字符串/数字/null；运行时某页 `rows` 为空会提前停止，用“每页换一个学期”的技巧遇到空学期会漏掉后续学期，需用真实多学期响应验证或改用真实分页。
+- **时间格式完整**：考试 `time` 必须能组成完整 `YYYY-MM-DD HH:MM-HH:MM`；有日期但未排时间不要输出半截时间，应置空或标记未排考。`HH:mm` 归一化后再输出。
+- **接口与数据源**：EAMS 考试列表 `stdExamTable!examTable.action` 只返回已排考，含未排考占位的完整数据用 `stdExamTable!print.action` + `project.id`（见速查）；考试 `seat` 等语义键不要无故删空。成绩/考试非空解析未实测时，在交接中明确标注。

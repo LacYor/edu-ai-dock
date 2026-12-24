@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_a85e444b442a4e14a1b89ca6ceff8e37"
+    adapter_name: "烟台科技学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "ytkj.js"
+    import_url: "https://jw.educationgroup.cn/ytkjxy_jsxsd/framework/xsMain.jsp"
+    maintainer: "SleepDown课程表AI"
+    description: "强智教务课表适配。登录并打开「学期理论课表」页后点击导入，可选择学年学期；自动读取整学期课程与大节作息时间。"

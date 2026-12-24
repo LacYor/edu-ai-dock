@@ -152,7 +152,7 @@
 | `stop` | 否 | 失败后是否立即停止重试（如密码错误、账号锁定） |
 | `error` | 否 | 最终失败文案 |
 | `sessionTtlMinutes` | 否 | 登录会话内存缓存时长（分钟），默认 `15`，范围 1–120；仅引擎进程内存，不落盘 |
-| `sessionExpired` | 否 | 表达式：判断能力响应是否已掉登录，环境有 `httpStatus`、`finalUrl`、`body`（原始响应文本）；为真则清缓存、重登一次并重试 |
+| `sessionExpired` | 否 | 表达式：判断能力响应是否已掉登录，环境有 `httpStatus`、`finalUrl`、`body`（原始响应文本）；为真则清缓存、重登一次并重试。**只能写在 `login` 内**；Cookie 模式无 `login` 时不会生效，应改用 `acceptHttpError` + `check`/`message` |
 
 - 任一步骤的 `check` 为假时，本轮提前中止并重试下一轮。
 - 登录成功后，步骤 `outputs` 会保留给 `prepare` 与所有能力请求。
@@ -306,13 +306,13 @@
 | `once` | 否 | 默认 `false`；`true` 为整学期一次返回，按 `row.weeks` 展开，忽略 `probe`，且必须同时声明 `rows` 和 `row.weeks` |
 | `probe` | 否 | 默认 `true`；按周模式下先不带 `week` 探测总周数；接口不依赖 `week` 时设 `false` |
 | `mergeAdjacent` | 否 | 默认 `false`；把同一天同一课程首尾相接的节次合并（如单节返回接口的 1、2 节 → 1-2 节），并对同课程/教师/教室/星期/起止节次的行合并周次并集 |
-| `fallback` | 否 | 仅 `once: true`；主请求解析不到课程时按候选学期重试：`{ "candidates": 表达式(返回变量对象数组), "maxTries": 4 }`，每项覆盖 `prepare` 输出/账号变量后重新执行 `prepare` 与课表请求，取首个非空结果 |
+| `fallback` | 否 | 仅 `once: true`；主请求解析不到课程时按候选学期顺序重试：`{ "candidates": 表达式(返回变量对象数组), "maxTries": 4 }`，每项覆盖 `prepare` 输出/账号变量后重新执行 `prepare` 与课表请求，取首个非空结果。候选建议最近学期优先；`prepare` 输出不要与 `defs` 同名，避免重跑时环境优先沿用上一候选旧值 |
 | `totalWeeks` | 否 | 总周数；按周模式必填，`once` 模式可省略并按课程周次推断最大周次 |
 | `weekNumber` | 否 | 响应周次回显校验，可省略 |
 | `term` | 是 | 学期标识（用于课程归组） |
 | `maxSections` | 是 | 节次上限（1–30）；运行时过滤超限课程，并暴露为 `maxSections` 变量 |
 | `startDate` | 否 | 开学日期 `YYYY-MM-DD`，同步后写入目标课表 |
-| `timeSlots` | 否 | 作息列表，支持 `["08:00-08:45", ...]` 或 `{number, start, end}` / `{number, startTime, endTime}` |
+| `timeSlots` | 否 | 作息列表，支持 `["08:00-08:45", ...]` 或 `{number, start, end}` / `{number, startTime, endTime}`；每项需为 `HH:mm` 且 `end > start`，否则该节次会被客户端丢弃 |
 | `days` | 二选一 | 7 个天桶在响应里的键名数组（周一到周日，可少于 7 项）；与 `rows` 互斥 |
 | `rows` | 二选一 | 表达式：响应体 → 平铺行数组；与 `days` 互斥 |
 | `row` | 是 | 行字段映射，见 3.2 |

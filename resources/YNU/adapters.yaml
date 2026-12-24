@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_5fc867b89349465dbe1f7a039c20092b"
+    adapter_name: "云南大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "ynu.js"
+    import_url: "https://ehall.ynu.edu.cn/jwapp/sys/wdkb/*default/index.do"
+    maintainer: "SleepDown课程表AI"
+    description: "本科生金智教务课表适配。登录并打开课表页后点击导入，可选择学年学期；自动读取整学期排课、周次位图与呈贡校区节次作息。"

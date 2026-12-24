@@ -5,7 +5,8 @@
 的逐语义镜像，真实可跑），用真实解析器判定语法、用真实求值判定 row.weeks / row.sections
 是否产出列表、用作用域自由变量分析检查各阶段表达式引用的变量是否在运行时环境中可用、
 用 AST 核对 captcha() 引用的模型是否已声明，并校验 linear_char 权重数量/编码与 index.json
-分类字段。campus_expr.py 为镜像文件，由维护者随客户端引擎同步，功能包作者不可修改。
+分类字段；同时对审核高频误用给出提示/报错（顶层 sessionExpired、prepare 输出与 defs 同名遮蔽、
+timeSlots 槽位缺 end、sessionExpired 仅凭 csrftoken 判断等）。campus_expr.py 为镜像文件，由维护者随客户端引擎同步，功能包作者不可修改。
 
 用法：
     python3 validate_pack.py                 # 校验 index.json 与 packs/ 下所有包
@@ -29,6 +30,10 @@ DEF_NAME_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,63}$")
 METHODS = {"GET", "POST", "PUT", "DELETE"}
 CATEGORIES = {"school", "tool"}
 ACTIVATIONS = {"linear", "relu", "leaky_relu", "sigmoid", "tanh"}
+TOP_LEVEL_KEYS = {
+    "protocol_version", "id", "name", "description", "version", "maintainer",
+    "category", "fields", "prepare", "login", "defs", "captcha_models", "capabilities",
+}
 
 # 运行时注入的变量（与 CampusPackRuntime stepEnv 一致）：响应体/最终地址/状态码
 RUNTIME_VARS = {"body", "finalUrl", "httpStatus"}
@@ -112,6 +117,29 @@ def _collect_declared_names(node, outputs, vars_):
             _collect_declared_names(item, outputs, vars_)
 
 
+def _collect_output_sources(node, sources):
+    """收集 outputs 变量名 -> 表达式源码，供 timeSlots 等静态依赖分析使用。"""
+    if isinstance(node, dict):
+        out = node.get("outputs")
+        if isinstance(out, dict):
+            items = out.items()
+        elif isinstance(out, list):
+            items = [
+                (p[0], p[1]) for p in out
+                if isinstance(p, list) and len(p) == 2 and isinstance(p[0], str) and isinstance(p[1], str)
+            ]
+        else:
+            items = []
+        for name, src in items:
+            if isinstance(name, str) and isinstance(src, str):
+                sources.setdefault(name, []).append(src)
+        for value in node.values():
+            _collect_output_sources(value, sources)
+    elif isinstance(node, list):
+        for item in node:
+            _collect_output_sources(item, sources)
+
+
 def _walk_ast(node):
     """遍历 campus_expr.parse 返回的 AST（node 为 (kind, ...) 元组）。"""
     if not isinstance(node, tuple) or not node:
@@ -156,6 +184,8 @@ class Checker:
         self.all_output_names = set()
         self._parsed_exprs = []
         self._html_warned = set()
+        self._shadow_warned = set()
+        self.output_sources = {}
 
     def err(self, msg):
         self.errors.append(f"{self.path}: {msg}")
@@ -350,6 +380,17 @@ class Checker:
             out_so_far = set()
             for name, src, label in out_items:
                 self.expr(src, label, step_env | out_so_far)
+                if "prepare" in where and name in self.def_names and is_nonempty_str(src):
+                    try:
+                        free = campus_expr.free_variables(src)
+                    except Exception:
+                        free = set()
+                    if name in free and name not in self._shadow_warned:
+                        self._shadow_warned.add(name)
+                        self.warn(
+                            f"{label} 输出变量 {name} 与 defs 同名且在表达式中引用自身；"
+                            f"fallback 重跑 prepare 时环境优先可能沿用上一候选旧值，建议改用不同变量名或直接展开表达式"
+                        )
                 out_so_far.add(name)
             has_outputs = bool(outputs)
             has_check = is_nonempty_str(step.get("check"))
@@ -375,6 +416,42 @@ class Checker:
                     self.err(f"{w}.check 引用了本步 outputs 变量 {name}：check 先于 outputs 求值，此时取不到该值")
             env |= out_names
         return env
+
+    def check_time_slots_schema(self, expr, where):
+        """沿 timeSlots 表达式引用的 defs / prepare outputs 查找作息对象字面量，
+        确认没有只写 start/startTime 而漏掉 end/endTime（客户端会整条丢弃）。"""
+        if not is_nonempty_str(expr):
+            return
+        queue = [expr]
+        seen = set()
+        while queue:
+            src = queue.pop()
+            if src in seen:
+                continue
+            seen.add(src)
+            try:
+                root = campus_expr.parse(src)
+            except Exception:
+                continue
+            for node in _walk_ast(root):
+                if isinstance(node, tuple) and node and node[0] == "object":
+                    keys = {k for k, _ in node[1] if isinstance(k, str)}
+                    has_start = bool(keys & {"start", "startTime"})
+                    has_end = bool(keys & {"end", "endTime"})
+                    if has_start and not has_end and (keys & {"number", "indexNo", "start", "startTime"}):
+                        self.err(
+                            f"{where} 的作息槽位对象只有 start 缺少 end："
+                            f"客户端 parseTimeSlots 会丢弃该节次，请输出 {{number, start, end}} 且为 HH:mm、end > start"
+                        )
+            try:
+                free = campus_expr.free_variables(src)
+            except Exception:
+                free = set()
+            for var in free:
+                if var in self.defs_src:
+                    queue.append(self.defs_src[var])
+                for dep in self.output_sources.get(var, []):
+                    queue.append(dep)
 
     def check_timetable(self, cap, where, base_env):
         once = bool(cap.get("once", False))
@@ -422,6 +499,7 @@ class Checker:
         }
         for k, scope in cap_scopes.items():
             self.expr(cap.get(k), f"{where}.{k}", scope)
+        self.check_time_slots_schema(cap.get("timeSlots"), f"{where}.timeSlots")
         for k in ("name", "code", "group", "teacher", "room", "note", "day", "weeks", "sections"):
             self.expr(row.get(k), f"{where}.row.{k}", row_env)
         sections_expr = row.get("sections")
@@ -732,6 +810,12 @@ class Checker:
             pass
         for problem in json_file_hygiene(self.path):
             self.err(problem)
+        if "sessionExpired" in d:
+            self.err("sessionExpired 不能写在顶层：客户端只读取 login.sessionExpired；Cookie 模式无 login 时请用 prepare/能力请求的 acceptHttpError + check/message 处理登录失效")
+        for key in sorted(set(d) - TOP_LEVEL_KEYS - {"sessionExpired"}):
+            self.warn(f"未知顶层字段会被客户端忽略：{key}")
+        self.output_sources.clear()
+        _collect_output_sources(d, self.output_sources)
         pv = d.get("protocol_version", 2)
         if not isinstance(pv, int) or pv != 2:
             self.err(f"protocol_version 必须为 2（当前 {pv!r}）")
@@ -875,6 +959,12 @@ class Checker:
                     elif k in login:
                         allowed = session_expired_env if k == "sessionExpired" else login_result_env
                         self.expr(login[k], f"login.{k}", allowed)
+                se = login.get("sessionExpired")
+                if is_nonempty_str(se) and "csrftoken" in se.lower() and "yhm" not in se.lower():
+                    self.warn(
+                        "login.sessionExpired 含 csrftoken 但没有同时限定登录表单特征（如 id=\"yhm\"）；"
+                        "已登录页面也可能包含全站 csrftoken，可能误判会话失效并清空缓存"
+                    )
                 if "sessionTtlMinutes" in login:
                     ttl = login["sessionTtlMinutes"]
                     if isinstance(ttl, bool) or not isinstance(ttl, int) or not 1 <= ttl <= 120:

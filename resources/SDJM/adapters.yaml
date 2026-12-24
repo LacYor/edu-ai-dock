@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_ff290af07c88488193c7dcc333834cab"
+    adapter_name: "山东经贸职业学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "sdjm.js"
+    import_url: "http://jwpt.sdecu.com/"
+    maintainer: "SleepDown课程表AI"
+    description: "强智教务课表适配。登录教务系统后点击导入，可选择学年学期；自动读取学期理论课表整学期课程与校内冬季作息时间。"

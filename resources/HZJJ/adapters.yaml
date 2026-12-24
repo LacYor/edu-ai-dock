@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_1912381855d841db95e717e4b3f65864"
+    adapter_name: "惠州经济职业技术学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "hzjj.js"
+    import_url: "https://139.9.62.7/frame/homes.action"
+    maintainer: "SleepDown课程表AI"
+    description: "强智教务课表适配。登录并打开个人课表页后点击导入，可选择学年学期；自动读取整学期课程与学校大节作息时间，入口为学校教务独立 IP 地址。"

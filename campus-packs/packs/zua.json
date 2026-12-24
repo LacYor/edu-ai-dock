@@ -3,7 +3,7 @@
   "id": "zua",
   "name": "郑州航空工业管理学院教务",
   "description": "郑州航空工业管理学院教务系统（树维 EAMS）：在教务网页登录后导入 Cookie（点“前往获取”自动读取），自动推断当前学年学期，支持整学期课表、全学期成绩查询与考试安排查询。教务站点仅支持 http 访问。",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "maintainer": "luoye255",
   "category": "school",
   "fields": [
@@ -28,7 +28,7 @@
     "targetSchoolYear": "let y = int(substring(today(), 0, 4)); let mo = int(substring(today(), 5, 7)); let sy = mo >= 8 ? y : y - 1; str(sy) + '-' + str(sy + 1)",
     "targetTermName": "let mo = int(substring(today(), 5, 7)); (mo >= 3 && mo <= 7) ? '2' : '1'",
     "preferredSemesterId": "''",
-    "semesterEntries": "map(regexAll(body, '\\\\{id:\\\\s*(\\\\d+)\\\\s*,\\\\s*schoolYear:\\\\s*\"([^\"]+)\"\\\\s*,\\\\s*name:\\\\s*\"([^\"]+)\"', 0), fn(m) { {'id': regexFirst(m, 'id:\\\\s*(\\\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\\\\s*\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\\\\s*\"([^\"]+)\"', 1)} })",
+    "semesterEntriesParsed": "map(regexAll(body, '\\\\{id:\\\\s*(\\\\d+)\\\\s*,\\\\s*schoolYear:\\\\s*\"([^\"]+)\"\\\\s*,\\\\s*name:\\\\s*\"([^\"]+)\"', 0), fn(m) { {'id': regexFirst(m, 'id:\\\\s*(\\\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\\\\s*\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\\\\s*\"([^\"]+)\"', 1)} })",
     "pickedSemester": "let pref = trim(str(preferredSemesterId)); len(pref) > 0 ? filter(semesterEntries, fn(x) { str(x['id']) == pref }) : filter(semesterEntries, fn(x) { str(x['schoolYear']) == targetSchoolYear && str(x['name']) == targetTermName })",
     "fallbackSemesters": "let cur = filter(semesterEntries, fn(x) { str(x['id']) == str(semesterId) });\nlet cy = len(cur) > 0 ? str(cur[0]['schoolYear']) : targetSchoolYear;\nlet cn = len(cur) > 0 ? str(cur[0]['name']) : targetTermName;\nlet sy = int(substring(cy, 0, 4));\nlet prevY = str(sy - 1) + '-' + str(sy);\nlet nextY = str(sy + 1) + '-' + str(sy + 2);\nlet wants = cn == '1' ? [{'schoolYear': cy, 'name': '2'}, {'schoolYear': prevY, 'name': '2'}, {'schoolYear': nextY, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}] : [{'schoolYear': cy, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}, {'schoolYear': nextY, 'name': '2'}, {'schoolYear': prevY, 'name': '2'}];\nflatMap(wants, fn(w) { map(filter(semesterEntries, fn(x) { str(x['schoolYear']) == w['schoolYear'] && str(x['name']) == w['name'] }), fn(x) { {'preferredSemesterId': str(x['id'])} }) })"
   },
@@ -100,7 +100,7 @@
       "outputs": [
         [
           "semesterEntries",
-          "semesterEntries"
+          "semesterEntriesParsed"
         ],
         [
           "semesterId",

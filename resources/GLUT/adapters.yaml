@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_7df9ab872b6744b991b6c187f5f42546"
+    adapter_name: "桂林理工大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "glut.js"
+    import_url: "https://jw.glut.edu.cn/academic/preGotoAffairFrame.do"
+    maintainer: "SleepDown课程表AI"
+    description: "综合教务课表适配。登录并进入教务系统后点击导入，可选择学年学期；自动读取整学期课程列表与真实节次作息时间。"

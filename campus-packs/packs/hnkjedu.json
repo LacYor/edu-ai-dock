@@ -1,0 +1,228 @@
+{
+  "protocol_version": 2,
+  "id": "hnkjedu",
+  "name": "海南科技职业大学",
+  "description": "青果教务：在内嵌网页登录并导入 Cookie，按校历同步整学期课表，查询入学以来的主修成绩。",
+  "version": "1.0.1",
+  "maintainer": "hi-mitya",
+  "category": "school",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "教务 Cookie",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务登录入口",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwxt.hnkjedu.cn/cas/login.action",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "root": "'https://jwxt.hnkjedu.cn'",
+    "sessionHeader": "let c = trim(cookie); len(regexFirst(c, '^[A-Fa-f0-9]{32}$', 0)) == 32 ? 'JSESSIONID=' + c : c",
+    "homePage": "root + '/frame/homes.action'",
+    "termOverride": "''",
+    "target": "let y = int(substring(today(),0,4)); let m = int(substring(today(),5,7)); termOverride != '' ? termOverride : str(m >= 8 ? y : y - 1) + (m >= 3 && m <= 7 ? '-1' : '-0')",
+    "year": "substring(target,0,4)",
+    "half": "substring(target,5)",
+    "hidden": "fn(html, key) { regexFirst(html, '<input[^>]*id\\\\s*=\\\\s*\"' + key + '\"[^>]*value\\\\s*=\\\\s*\"([^\"]*)\"', 1) }",
+    "ordinal": "fn(date) { let y = int(substring(date,0,4)); let m = int(substring(date,5,7)); let a = m < 3 ? y - 1 : y; let b = m < 3 ? m + 9 : m - 3; 365*a + int(a/4) - int(a/100) + int(a/400) + int((153*b+2)/5) + int(substring(date,8)) }",
+    "tableRows": "fn(html) { map(regexAll(html, '<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { map(regexAll(tr, '<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }) }) }",
+    "noCode": "fn(text) { trim(regexReplace(text, '^\\\\[[^\\\\]]*\\\\]', '')) }"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "root + '/student/xkjg.wdkb.jsp?menucode=S20301'",
+        "acceptHttpError": true,
+        "headers": {
+          "Cookie": "sessionHeader",
+          "Referer": "homePage"
+        },
+        "charset": "gbk",
+        "raw": true
+      },
+      "check": "hidden(body, 'xh') != ''",
+      "error": "未能读取个人课表，请点「前往获取」，登录到教务首页后再导入 Cookie",
+      "outputs": [
+        [
+          "studentId",
+          "hidden(body, 'xh')"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "root + '/public/SchoolCalendar.show.jsp'",
+        "headers": {
+          "Cookie": "sessionHeader",
+          "Referer": "root + '/public/SchoolCalendar.jsp'"
+        },
+        "charset": "gbk",
+        "raw": true,
+        "contentType": "application/x-www-form-urlencoded",
+        "body": {
+          "xn": "year",
+          "xq_m": "half",
+          "rad": "'2'"
+        }
+      },
+      "outputs": [
+        [
+          "firstDay",
+          "regexFirst(body, '学期开始日期[：:]\\\\s*(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)"
+        ],
+        [
+          "lastDay",
+          "regexFirst(body, '学期结束日期[：:]\\\\s*(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "once": true,
+      "request": {
+        "method": "GET",
+        "url": "root + '/wsxk/xkjg.ckdgxsxdkchj_data10319.jsp?params=' + urlEncode(base64Encode('xn=' + year + '&xq=' + half + '&xh=' + studentId))",
+        "headers": {
+          "Cookie": "sessionHeader",
+          "Referer": "root + '/student/xkjg.wdkb.jsp?menucode=S20301'"
+        },
+        "charset": "gbk",
+        "raw": true
+      },
+      "fallback": {
+        "candidates": "let y = int(year); half == '0' ? [{'termOverride': str(y-1)+'-1'}, {'termOverride': year+'-1'}] : [{'termOverride': year+'-0'}, {'termOverride': str(y+1)+'-0'}]",
+        "maxTries": 2
+      },
+      "term": "year + '-' + str(int(year)+1) + (half == '0' ? '-1' : '-2')",
+      "startDate": "firstDay",
+      "totalWeeks": "firstDay != '' && lastDay != '' ? int((ordinal(lastDay)-ordinal(firstDay))/7)+1 : null",
+      "maxSections": "12",
+      "rows": "let classes = filter(tableRows(body), fn(c) { len(c) >= 11 && contains(c[2], ']') && noCode(c[2]) != '' });\nflatMap(classes, fn(c) {\n  let slots = regexAll(c[10], '([^；;]+)', 1);\n  flatMap(slots, fn(slot) {\n    let day = regexFirst(slot, '([一二三四五六日天])\\\\s*\\\\[', 1);\n    let period = regexFirst(slot, '\\\\[([0-9,-]+)\\\\]', 1);\n    let weeks = regexFirst(slot, '^(.*?)\\\\s*[一二三四五六日天]\\\\s*\\\\[', 1);\n    let place = regexFirst(slot, '\\\\]\\\\s*(.*)$', 1);\n    day == '' || period == '' || len(weekRanges(weeks)) == 0 ? [] : [{'course':c[2], 'teacher':c[6], 'room':trim(regexReplace(place, '\\\\(\\\\d+\\\\)$', '')), 'day':indexOf('一二三四五六日', replace(day,'天','日'))+1, 'period':period, 'weeks':weeks}]\n  })\n})",
+      "row": {
+        "name": "noCode(row['course'])",
+        "code": "regexFirst(row['course'], '^\\\\[([^\\\\]]+)\\\\]', 1)",
+        "teacher": "noCode(row['teacher'])",
+        "room": "row['room']",
+        "day": "row['day']",
+        "sections": "sections(row['period'], '')",
+        "weeks": "weekRanges(row['weeks'])"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "root + '/student/xscj.stuckcj.jsp?menucode=S40303'",
+            "acceptHttpError": true,
+            "headers": {
+              "Cookie": "sessionHeader",
+              "Referer": "homePage"
+            },
+            "charset": "gbk",
+            "raw": true
+          },
+          "check": "hidden(body,'rxnj') != ''",
+          "error": "未能读取成绩查询页，请重新登录并导入 Cookie",
+          "outputs": [
+            [
+              "entryYear",
+              "hidden(body,'rxnj')"
+            ],
+            [
+              "gradeYear",
+              "hidden(body,'nj')"
+            ]
+          ]
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "root + '/student/xscj.stuckcj_data.jsp'",
+        "acceptHttpError": true,
+        "headers": {
+          "Cookie": "sessionHeader",
+          "Referer": "root + '/student/xscj.stuckcj.jsp?menucode=S40303'"
+        },
+        "charset": "gbk",
+        "raw": true,
+        "contentType": "application/x-www-form-urlencoded",
+        "body": {
+          "sjxz": "'sjxz3'",
+          "ysyx": "'yscj'",
+          "zx": "'1'",
+          "fx": "'0'",
+          "wz": "'0'",
+          "rxnj": "entryYear",
+          "nj": "gradeYear",
+          "xn": "year",
+          "xn1": "str(int(year)+1)",
+          "xq": "half",
+          "ysyxS": "'on'",
+          "sjxzS": "'on'",
+          "zxC": "'on'",
+          "xsjd": "'1'",
+          "menucode_current": "'S40303'"
+        }
+      },
+      "check": "contains(body, '课程/环节') && contains(body, '成绩')",
+      "error": "无法读取成绩表，请确认教务登录状态和成绩开放情况",
+      "rows": "flatMap(split(body, '学年学期：'), fn(block) {\n  let term = regexFirst(block, '^\\\\s*([^<]+)', 1);\n  let records = filter(tableRows(block), fn(c) { len(c) >= 10 && regexFirst(c[0], '^\\\\d+$', 0) != '' && c[1] != '' });\n  map(records, fn(c) { {'term':trim(term), 'cells':c} })\n})",
+      "rowTitle": "noCode(row['cells'][1])",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "row['term']",
+          "key": "term"
+        },
+        {
+          "label": "成绩",
+          "expr": "row['cells'][8]",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "row['cells'][2]",
+          "key": "credits"
+        },
+        {
+          "label": "类别",
+          "expr": "row['cells'][4]",
+          "key": "category"
+        },
+        {
+          "label": "修读性质",
+          "expr": "row['cells'][5]",
+          "key": "type"
+        },
+        {
+          "label": "考核方式",
+          "expr": "row['cells'][6]"
+        },
+        {
+          "label": "备注",
+          "expr": "row['cells'][9]"
+        }
+      ]
+    }
+  ]
+}

@@ -3,7 +3,7 @@
   "id": "haust",
   "name": "河南科技大学教务（WebVPN）",
   "description": "河南科技大学树维教务：学号密码自动登录，自动推断当前学年学期，支持学期课表、全学期成绩查询与考试安排查询。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "maintainer": "NexioSchedule",
   "category": "school",
   "fields": [
@@ -45,7 +45,7 @@
     "targetSchoolYear": "let y = int(substring(today(), 0, 4)); let mo = int(substring(today(), 5, 7)); mo >= 8 ? str(y) + '-' + str(y + 1) : str(y - 1) + '-' + str(y)",
     "targetTermName": "let mo = int(substring(today(), 5, 7)); mo >= 8 ? '1' : '2'",
     "preferredSemesterId": "''",
-    "semesterEntries": "map(regexAll(body, '\\{id:(\\d+),schoolYear:\"([^\"]+)\",name:\"([^\"]+)\"\\}', 0), fn(m) { {'id': regexFirst(m, 'id:(\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\"([^\"]+)\"', 1)} })",
+    "semesterEntriesParsed": "map(regexAll(body, '\\{id:(\\d+),schoolYear:\"([^\"]+)\",name:\"([^\"]+)\"\\}', 0), fn(m) { {'id': regexFirst(m, 'id:(\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\"([^\"]+)\"', 1)} })",
     "pickedSemester": "let pref = trim(str(preferredSemesterId)); len(pref) > 0 ? filter(semesterEntries, fn(x) { str(x['id']) == pref }) : filter(semesterEntries, fn(x) { str(x['schoolYear']) == targetSchoolYear && str(x['name']) == targetTermName })",
     "fallbackSemesters": "let cur = filter(semesterEntries, fn(x) { str(x['id']) == str(semesterId) });\nlet cy = len(cur) > 0 ? str(cur[0]['schoolYear']) : targetSchoolYear;\nlet cn = len(cur) > 0 ? str(cur[0]['name']) : targetTermName;\nlet sy = int(substring(cy, 0, 4));\nlet prevY = str(sy - 1) + '-' + str(sy);\nlet nextY = str(sy + 1) + '-' + str(sy + 2);\nlet wants = cn == '1' ? [{'schoolYear': cy, 'name': '2'}, {'schoolYear': prevY, 'name': '2'}, {'schoolYear': nextY, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}] : [{'schoolYear': cy, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}, {'schoolYear': prevY, 'name': '2'}, {'schoolYear': nextY, 'name': '2'}];\nflatMap(wants, fn(w) { map(filter(semesterEntries, fn(x) { str(x['schoolYear']) == w['schoolYear'] && str(x['name']) == w['name'] }), fn(x) { {'preferredSemesterId': str(x['id'])} }) })",
     "sessionExpired": "httpStatus == 401 || httpStatus == 403 || contains(body, 'id=\"fm1\"') || contains(body, '/cas/login') || contains(body, 'name=\"execution\"') || contains(body, 'loginExt.action')"
@@ -252,7 +252,7 @@
       "outputs": [
         [
           "semesterEntries",
-          "semesterEntries"
+          "semesterEntriesParsed"
         ],
         [
           "semesterId",

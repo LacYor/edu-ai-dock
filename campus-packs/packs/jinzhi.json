@@ -2,23 +2,23 @@
   "protocol_version": 2,
   "id": "jinzhi",
   "name": "金智新教务（neweas）",
-  "version": "1.0.2",
+  "version": "1.0.4",
   "maintainer": "NexioSchedule",
   "category": "tool",
-  "description": "金智新教务（neweas）适配：登录教务网页后复制请求头中的 X-Token 填入，可同步课表、查询成绩与考试安排。",
+  "description": "金智新教务（neweas）通用适配：登录教务网页后复制请求头中的完整 X-Token 填入，自动读取当前学期并按校历同步课表，查询成绩与考试安排。",
   "fields": [
     {
       "key": "token",
       "kind": "secret",
       "required": true,
-      "label": "X-Token（登录后浏览器请求头中的 X-Token）",
+      "label": "X-Token",
       "group": "账号配置"
     },
     {
       "key": "baseUrl",
       "kind": "url",
       "required": true,
-      "label": "教务地址（如 https://neweas.example.edu.cn）",
+      "label": "教务地址",
       "group": "教务设置"
     },
     {
@@ -33,7 +33,7 @@
     {
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/api/exam/selectById'",
+        "url": "jzBase + '/api/exam/selectById'",
         "contentType": "application/json",
         "headers": {
           "Content-Type": "'application/json'",
@@ -63,7 +63,7 @@
     {
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/api/semester/list'",
+        "url": "jzBase + '/api/semester/list'",
         "contentType": "application/json",
         "headers": {
           "Content-Type": "'application/json'",
@@ -92,7 +92,7 @@
       "action": "同步课表",
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/api/teachTask/list'",
+        "url": "jzBase + '/api/teachTask/list'",
         "contentType": "application/json",
         "headers": {
           "Content-Type": "'application/json'",
@@ -138,7 +138,7 @@
       "action": "查询成绩",
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/api/grade/select'",
+        "url": "jzBase + '/api/grade/select'",
         "contentType": "application/json",
         "headers": {
           "Content-Type": "'application/json'",
@@ -204,7 +204,7 @@
       "action": "查询考试",
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/api/exam/list'",
+        "url": "jzBase + '/api/exam/list'",
         "contentType": "application/json",
         "headers": {
           "Content-Type": "'application/json'",
@@ -258,5 +258,8 @@
         }
       ]
     }
-  ]
+  ],
+  "defs": {
+    "jzBase": "let u = trim(baseUrl); let i = indexOf(u, '/api'); let v = i > 0 ? substring(u, 0, i) : regexReplace(u, '/+$', ''); v"
+  }
 }

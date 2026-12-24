@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_44353fbdd71444feb268cf84b6682c96"
+    adapter_name: "广东财贸职业学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "gdcm.js"
+    import_url: "https://jwxt.gdcmxy.edu.cn:1004/"
+    maintainer: "SleepDown课程表AI"
+    description: "教务课表适配。登录后点击导入；自动读取当前学期整学期课程，并按实际起止时间写入课程安排。"

@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_020f2a5ba64744f0b5c00f26b2bf16c5"
+    adapter_name: "广州南方学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "nfu.js"
+    import_url: "https://jwxt.nfu.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html"
+    maintainer: "SleepDown课程表AI"
+    description: "正方教务 V9 个人课表适配。登录并打开个人课表查询页后点击导入，可选择学年学期；自动读取整学期课程（含调课记录）与节次作息。"

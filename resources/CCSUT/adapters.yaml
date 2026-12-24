@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_9ba9de1f13eb49f29641a041e2280fa8"
+    adapter_name: "长沙工业学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "ccsut.js"
+    import_url: "https://tls.ccsut.cn/admin"
+    maintainer: "SleepDown课程表AI"
+    description: "超星教务课表适配。登录后点击导入，可选择学年学期与校区；自动读取整学期课表、节次作息与开学日期。"

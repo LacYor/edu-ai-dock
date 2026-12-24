@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_512ebb4e59ea40b9901c7e52d21c5be1"
+    adapter_name: "长春职业技术大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "cvit.js"
+    import_url: "http://ids.cvit.edu.cn/authserver/login"
+    maintainer: "SleepDown课程表AI"
+    description: "正方教务 V9 课表适配。统一身份认证登录并进入教务课表页后点击导入，可选择学年学期；自动读取整学期课程与真实节次作息。"

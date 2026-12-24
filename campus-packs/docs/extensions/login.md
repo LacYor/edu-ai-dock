@@ -46,3 +46,14 @@
 - `prepare` 先请求页面校验登录特征，失败时提示用户重新登录并导入 Cookie；
 - 仍可交付 `timetable`；回复中说明需要手动获取 Cookie 的步骤与限制。
 - 滑块/点选/短信、SM2/SM4、多轮混淆 JS 不反复尝试，直接降级 Cookie。
+
+## 审核高频坑（提交前自查）
+
+- **`sessionExpired` 只在 `login` 下**：顶层写 `sessionExpired` 会被客户端忽略；Cookie 模式没有 `login`，无法用它重登。Cookie 模式的失效提示用 `acceptHttpError: true` + `check`/`message`，且 `check` 必须验证真实数据节点/类型，不能只 `contains` 一个字段名（`{"datas":null}` 也会通过）。
+- **不要只凭全站隐藏域判断掉登录**：`contains(body, 'id="csrftoken"')` 在已登录页面也可能成立，曾导致 HBPU 登录后 sync 被误判失效并清缓存重登。应结合 `httpStatus == 401`、`finalUrl` 跳登录页，或同时出现登录表单专属特征（如 `id="yhm"` + `id="csrftoken"`）。
+- **`manualRedirect` 的 `finalUrl` 是最终落点**：CAS/SSO 中间跳 `Location` 里的 `ticket=` 可能被后续 302 消费后不再出现在 `finalUrl`；不要把票据提取只押在最终 URL 上，并且登录链每一跳（尤其密码 POST）都要用真实账号实测。
+- **跨协议 302 与 Secure Cookie**：OkHttp 不会把 `Secure` Cookie 发往 `http://`；避免 `https` 页面 302 到 `http://` 的统一认证域。若必须跨跳，先用客户端引擎实测，或把 `service`/入口改成 https。
+- **显式 Cookie 多跳要实测**：只给首跳写 `Cookie: trim(cookie)` 时，跨域 CAS 仍依赖 `manualRedirect` 吸收 `Set-Cookie`；后续能力步骤重复显式发送原始 Cookie 可能覆盖已建立的教务会话，需按实际链路确认。
+- **输出变量不要与 `defs` 同名**：fallback 会基于已带上一候选输出的环境重跑 `prepare`，同名输出引用自身时环境变量优先，会沿用旧值。改用不同变量名或直接展开表达式。
+- **默认 `baseUrl` 必须是实测可用入口**：WebVPN 常是路径前缀（如 `/https/<token>/...`），不存在或只写子域默认值会让「前往获取」与 `prepare` 全部不可用；必要时改为必填并说明获取方式。
+- **HTML 匹配容空格/引号**：`contains(body, 'id="..."')` 对空格、属性顺序、单双引号敏感，优先 `regexFirst`/`regexReplace` 容空格写法。

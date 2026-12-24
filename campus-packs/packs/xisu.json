@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "xisu",
   "name": "西安外国语大学",
-  "description": "西安外国语大学教务系统（树维 EAMS）适配：在 App 内嵌浏览器完成统一身份认证 CAS 跳转登录后导入教务 Cookie，可同步整学期课表与考试安排。",
-  "version": "1.1.1",
+  "description": "西安外国语大学教务系统（树维 EAMS）适配：点「前往获取」打开教务 SSO 入口，服务器自动跳转带 service 的统一身份认证，登录成功后直接回到教务首页；点「导入」回填教务 Cookie，即可同步整学期课表，并查询成绩、考试安排与学分完成情况。",
+  "version": "1.3.1",
   "maintainer": "dkgangge",
   "category": "school",
   "fields": [
@@ -16,7 +16,7 @@
     },
     {
       "key": "baseUrl",
-      "label": "跳转登录入口（保持默认即可）",
+      "label": "跳转登录入口（保持默认，勿用师生服务中心）",
       "kind": "url",
       "required": true,
       "default": "https://jwxt.xisu.edu.cn/eams/sso/login.action",
@@ -27,11 +27,12 @@
     "eamsBase": "let u = trim(baseUrl); let i = indexOf(u, '/sso/login.action'); i > 0 ? substring(u, 0, i) : regexReplace(u, '/+$', '')",
     "targetSchoolYear": "let y = int(substring(today(), 0, 4)); let mo = int(substring(today(), 5, 7)); let sy = mo >= 8 ? y : y - 1; str(sy) + '-' + str(sy + 1)",
     "targetTermName": "let mo = int(substring(today(), 5, 7)); (mo >= 3 && mo <= 7) ? '2' : '1'",
-    "semesterEntries": "map(regexAll(body, '\\\\{id:\\\\s*(\\\\d+)\\\\s*,\\\\s*schoolYear:\\\\s*\"([^\"]+)\"\\\\s*,\\\\s*name:\\\\s*\"([^\"]+)\"', 0), fn(m) { {'id': regexFirst(m, 'id:\\\\s*(\\\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\\\\s*\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\\\\s*\"([^\"]+)\"', 1)} })",
+    "semesterEntriesParsed": "map(regexAll(body, '\\\\{id:\\\\s*(\\\\d+)\\\\s*,\\\\s*schoolYear:\\\\s*\"([^\"]+)\"\\\\s*,\\\\s*name:\\\\s*\"([^\"]+)\"', 0), fn(m) { {'id': regexFirst(m, 'id:\\\\s*(\\\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\\\\s*\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\\\\s*\"([^\"]+)\"', 1)} })",
     "pickedSemester": "let pref = trim(str(preferredSemesterId)); len(pref) > 0 ? filter(semesterEntries, fn(x) { str(x['id']) == pref }) : filter(semesterEntries, fn(x) { str(x['schoolYear']) == targetSchoolYear && str(x['name']) == targetTermName })",
     "fallbackSemesters": "let cur = filter(semesterEntries, fn(x) { str(x['id']) == str(semesterId) });\nlet cy = len(cur) > 0 ? str(cur[0]['schoolYear']) : targetSchoolYear;\nlet cn = len(cur) > 0 ? str(cur[0]['name']) : targetTermName;\nlet sy = int(substring(cy, 0, 4));\nlet prevY = str(sy - 1) + '-' + str(sy);\nlet nextY = str(sy + 1) + '-' + str(sy + 2);\nlet wants = cn == '1' ? [{'schoolYear': cy, 'name': '2'}, {'schoolYear': prevY, 'name': '2'}, {'schoolYear': nextY, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}] : [{'schoolYear': cy, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}, {'schoolYear': nextY, 'name': '2'}, {'schoolYear': prevY, 'name': '2'}];\nflatMap(wants, fn(w) { map(filter(semesterEntries, fn(x) { str(x['schoolYear']) == w['schoolYear'] && str(x['name']) == w['name'] }), fn(x) { {'preferredSemesterId': str(x['id'])} }) })",
-    "examRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '课程序号' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '考试日期' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '课程序号' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cSeq = colOf('课程序号');\nlet cName = colOf('课程名称');\nlet cKind = colOf('考试类别');\nlet cDate = colOf('考试日期');\nlet cRoom = colOf('考试地点');\nlet cSeat = colOf('考场座位号');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nlet fmtTime = fn(raw) {\n  let norm = trim(regexReplace(raw, '\\\\s+', ' '));\n  let ds = regexAll(norm, '\\\\d{4}-\\\\d{1,2}-\\\\d{1,2} \\\\d{1,2}:\\\\d{2}', 0);\n  len(ds) == 0 ? (contains(raw, '未安排') ? '' : trim(raw)) : {\n    let start = ds[0];\n    let idx = indexOf(norm, start);\n    let rest = idx >= 0 ? substring(norm, idx + len(start), len(norm)) : '';\n    let endTime = len(ds) >= 2 ? regexFirst(ds[1], '\\\\d{1,2}:\\\\d{2}', 0) : regexFirst(rest, '[-~至]\\\\s*(\\\\d{1,2}:\\\\d{2})', 1);\n    let d1 = regexFirst(start, '\\\\d{4}-\\\\d{1,2}-\\\\d{1,2}', 0);\n    let d2 = len(ds) >= 2 ? regexFirst(ds[1], '\\\\d{4}-\\\\d{1,2}-\\\\d{1,2}', 0) : d1;\n    len(endTime) == 0 ? start : (len(ds) >= 2 && d1 != d2 ? start + '-' + ds[1] : start + '-' + endTime)\n  }\n};\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 200\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  let dateRaw = cellAt(rc, cDate);\n  let roomRaw = cellAt(rc, cRoom);\n  let seatRaw = cellAt(rc, cSeat);\n  let time = fmtTime(dateRaw);\n  let unscheduled = contains(dateRaw, '未安排') || contains(roomRaw, '未安排');\n  len(name) > 0 ? [{\n    'title': name, 'code': cellAt(rc, cSeq), 'examName': cellAt(rc, cKind),\n    'time': time,\n    'location': contains(roomRaw, '未安排') ? '' : roomRaw,\n    'seat': contains(seatRaw, '未安排') ? '' : seatRaw,\n    'note': unscheduled ? '考试时间地点尚未安排' : ''\n  }] : []\n})",
-    "preferredSemesterId": "''"
+    "examRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '课程序号' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '考试日期' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '课程序号' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cSeq = colOf('课程序号');\nlet cName = colOf('课程名称');\nlet cKind = colOf('考试类别');\nlet cDate = colOf('考试日期');\nlet cArrange = colOf('考试安排');\nlet cRoom = colOf('考试地点');\nlet cSeat = colOf('考场座位号');\nlet cStatus = colOf('考试情况');\nlet cOther = colOf('其它说明');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nlet clean = fn(s) { contains(s, '未安排') || contains(s, '待定') ? '' : trim(s) };\nlet fmtTime = fn(dateRaw, arrangeRaw) {\n  let d = clean(dateRaw);\n  let a = clean(arrangeRaw);\n  let range = regexFirst(a, '(\\\\d{1,2}:\\\\d{2})\\\\s*[-~至]\\\\s*(\\\\d{1,2}:\\\\d{2})', 0);\n  let span = len(range) > 0 ? regexReplace(range, '[~至]', '-') : '';\n  len(d) > 0 && len(span) > 0 ? d + ' ' + span : ''\n};\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 200\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  let dateRaw = cellAt(rc, cDate);\n  let arrangeRaw = cellAt(rc, cArrange);\n  let roomRaw = cellAt(rc, cRoom);\n  let time = fmtTime(dateRaw, arrangeRaw);\n  let location = clean(roomRaw);\n  let d = clean(dateRaw);\n  let status = cellAt(rc, cStatus);\n  let other = cellAt(rc, cOther);\n  let notes = join(filter([\n    len(time) == 0 ? (len(d) > 0 ? '考试日期 ' + d + '，起止时间未安排' : '考试时间未安排') : '',\n    len(location) == 0 ? '考试地点未安排' : '',\n    len(other) > 0 ? other : (len(status) > 0 && status != '正常' ? status : '')\n  ], fn(s) { len(s) > 0 }), '；');\n  len(name) > 0 ? [{\n    'title': name, 'code': cellAt(rc, cSeq), 'examName': cellAt(rc, cKind),\n    'time': time, 'location': location, 'seat': clean(cellAt(rc, cSeat)),\n    'note': notes\n  }] : []\n})",
+    "preferredSemesterId": "''",
+    "creditsRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '课程序号' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '要求学分' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '要求学分' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cSeq = colOf('序号');\nlet cName = colOf('课程名称');\nlet cReq = colOf('要求学分');\nlet cDone = colOf('实修学分');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nlet gapOf = fn(rc) {\n  let hits = filter(rc, fn(c) { c['col'] >= cReq && contains(c['text'], '缺') });\n  join(map(hits, fn(c) { trim(c['text']) }), ' ')\n};\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let raw = cellAt(rc, cSeq >= 0 ? cSeq : 0);\n  let req = cellAt(rc, cReq);\n  let done = cellAt(rc, cDone);\n  let name = trim(regexReplace(raw, '^[一二三四五六七八九十百]+[\\\\s.、]*', ''));\n  r > headerRow && len(raw) > 0 && len(cellAt(rc, cName)) == 0 && len(req) > 0 && len(done) > 0 &&\n  !contains(name, '合计') && !contains(name, '总计') && !contains(name, '小计')\n}), fn(rc) {\n  let name = trim(regexReplace(cellAt(rc, cSeq >= 0 ? cSeq : 0), '^[一二三四五六七八九十百]+[\\\\s.、]*', ''));\n  [{\n    'title': name, 'required': cellAt(rc, cReq), 'group': '毕业学分要求',\n    'done': cellAt(rc, cDone), 'gap': gapOf(rc)\n  }]\n})"
   },
   "prepare": [
     {
@@ -96,7 +97,7 @@
       "outputs": [
         [
           "semesterEntries",
-          "semesterEntries"
+          "semesterEntriesParsed"
         ],
         [
           "semesterId",
@@ -172,6 +173,74 @@
       }
     },
     {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/teach/grade/course/person!historyCourseGrade.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'text/html, */*; q=0.01'",
+          "Referer": "eamsBase + '/teach/grade/course/person.action'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'",
+          "Cookie": "trim(cookie)"
+        },
+        "body": [
+          [
+            "projectType",
+            "'MAJOR'"
+          ]
+        ],
+        "raw": true
+      },
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '学年学期' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '课程名称' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '学年学期' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cTerm = colOf('学年学期');\nlet cCode = colOf('课程代码');\nlet cSeq = colOf('课程序号');\nlet cName = colOf('课程名称');\nlet cCategory = colOf('课程类别');\nlet cNature = colOf('课程性质');\nlet cCredit = colOf('学分');\nlet cTotal = colOf('总评成绩');\nlet cFinal = colOf('最终');\nlet cGpa = colOf('绩点');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 500\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  let term = cellAt(rc, cTerm);\n  let finalScore = cellAt(rc, cFinal);\n  let totalScore = cellAt(rc, cTotal);\n  len(name) > 0 && len(term) > 0 ? [{\n    'title': name, 'term': term, 'score': len(finalScore) > 0 ? finalScore : totalScore, 'total': totalScore,\n    'credits': cellAt(rc, cCredit), 'gpa': cellAt(rc, cGpa), 'category': cellAt(rc, cCategory),\n    'nature': cellAt(rc, cNature), 'code': cellAt(rc, cCode), 'seq': cellAt(rc, cSeq)\n  }] : []\n})",
+      "rowTitle": "row['title']",
+      "columns": [
+        {
+          "key": "score",
+          "label": "成绩",
+          "expr": "row['score']"
+        },
+        {
+          "key": "credits",
+          "label": "学分",
+          "expr": "row['credits']"
+        },
+        {
+          "key": "term",
+          "label": "学期",
+          "expr": "row['term']"
+        },
+        {
+          "key": "category",
+          "label": "课程类别",
+          "expr": "row['category']"
+        },
+        {
+          "label": "绩点",
+          "expr": "row['gpa']"
+        },
+        {
+          "label": "总评成绩",
+          "expr": "row['total']"
+        },
+        {
+          "label": "课程代码",
+          "expr": "row['code']"
+        },
+        {
+          "label": "课程序号",
+          "expr": "row['seq']"
+        }
+      ],
+      "check": "contains(body, '学年学期') && contains(body, '课程名称')",
+      "error": "成绩查询失败：登录状态可能已失效，或学校要求先完成评教",
+      "message": "contains(body, '评教') || contains(body, '请先完成所有评教内容') ? '学校教务要求先完成所有评教内容才能查看成绩，请先在教务系统完成评教' : (contains(body, 'loginForm') ? '教务登录已失效，请重新点「前往获取」并导入 Cookie' : '')"
+    },
+    {
       "id": "exams",
       "kind": "records",
       "title": "考试安排",
@@ -219,7 +288,53 @@
         }
       ],
       "check": "contains(body, '课程序号') && contains(body, '考试日期')",
-      "error": "考试安排查询失败：登录状态可能已失效，请稍后重试"
+      "error": "考试安排查询失败：登录状态可能已失效，请稍后重试",
+      "message": "contains(body, 'loginForm') ? '教务登录已失效，请重新点「前往获取」并导入 Cookie' : ''"
+    },
+    {
+      "id": "credits",
+      "kind": "records",
+      "title": "学分查询",
+      "action": "查询学分要求",
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/myPlanCompl.action'",
+        "headers": {
+          "Referer": "eamsBase + '/home.action'",
+          "Cookie": "trim(cookie)"
+        },
+        "raw": true
+      },
+      "rows": "creditsRows",
+      "rowTitle": "row['title']",
+      "columns": [
+        {
+          "key": "required",
+          "label": "要求学分",
+          "expr": "row['required']"
+        },
+        {
+          "key": "group",
+          "label": "类别",
+          "expr": "row['group']"
+        },
+        {
+          "key": "match",
+          "label": "匹配成绩列",
+          "expr": "'category'"
+        },
+        {
+          "label": "实修学分",
+          "expr": "row['done']"
+        },
+        {
+          "label": "缺口",
+          "expr": "row['gap']"
+        }
+      ],
+      "check": "contains(body, '要求学分') && contains(body, '实修学分')",
+      "message": "contains(body, 'loginForm') ? '教务登录已失效，请重新点「前往获取」并导入 Cookie' : ''",
+      "error": "学分查询失败：登录状态可能已失效，请重新导入 Cookie"
     }
   ]
 }

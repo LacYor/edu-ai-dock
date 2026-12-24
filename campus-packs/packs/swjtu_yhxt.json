@@ -1,0 +1,387 @@
+{
+  "protocol_version": 2,
+  "id": "swjtu_yhxt",
+  "name": "西南交通大学扬华学堂",
+  "version": "1.2.0",
+  "maintainer": "boshihaer",
+  "category": "school",
+  "description": "支持课表、成绩和考试安排查询。点「前往获取」登录，再点「导入」。",
+  "fields": [
+    {
+      "key": "cookie",
+      "kind": "secret",
+      "required": true,
+      "label": "Cookie",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "kind": "url",
+      "required": true,
+      "default": "https://yhxt.swjtu.edu.cn/study/",
+      "label": "教务地址",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "apiBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); contains(u, '/study') ? regexReplace(u, '/study.*$', '/yethan') : (contains(u, '/yethan') ? u : u + '/yethan')",
+    "ytokenFromCookie": "let m = regexFirst(trim(cookie), '(?:^|;)\\\\s*[yY][tT][oO][kK][eE][nN]\\\\s*=\\\\s*([^;]*)', 1); trim(m)",
+    "yhxtTerm": "fn(row) { let named = trim(str(pick(row, ['termName', 'academicSemesterName']))); let y = trim(str(row['termYear'])); let t = trim(str(row['termSemester'])); named != '' ? named : (y != '' && t != '' ? y + ' 第' + t + '学期' : y) }",
+    "yhxtExamTime": "fn(row, timeConfig) { let raw = trim(str(pick(row, ['testTime']))); let dateSource = trim(str(pick(row, ['testDate']))); let date = yhxtNormDate(dateSource) != '' ? yhxtNormDate(dateSource) : yhxtNormDate(raw); let rawClock = yhxtTimeRange(raw); let lesson = trim(str(pick(row, ['testLesson']))); let labeled = raw + ' ' + lesson; let ordinalText = regexFirst(labeled, '第?\\s*([0-9]+)\\s*(?:[-~–—至][0-9]+)?\\s*(?:场|节)', 1); let lessonNumber = regexFirst(lesson, '^\\s*([0-9]+)\\s*(?:场|节)?\\s*$', 1); let chineseOrdinal = regexFirst(labeled, '第?\\s*([一二三四五六七八九十])\\s*(?:场|节)', 1); let ordinal = ordinalText != '' ? int(ordinalText) : (lessonNumber != '' ? int(lessonNumber) : (chineseOrdinal != '' ? indexOf('一二三四五六七八九十', chineseOrdinal) + 1 : 0)); let ranges = regexAll(str(timeConfig), '[0-9]{1,2}:[0-9]{2}\\s*[-~–—至]\\s*[0-9]{1,2}:[0-9]{2}', 0); let configured = ordinal >= 1 && ordinal <= len(ranges) ? yhxtTimeRange(ranges[ordinal - 1]) : ''; let clock = configured != '' ? configured : rawClock; let lessonLabel = lesson != '' ? (contains(lesson, '场') || contains(lesson, '节') ? lesson : '第' + lesson + '节') : regexFirst(raw, '第?\\s*[0-9]+(?:\\s*[-~–—至]\\s*[0-9]+)?\\s*(?:场|节)', 0); date != '' ? (clock != '' ? date + ' ' + clock : (lessonLabel != '' ? date + ' ' + lessonLabel : date + ' 时间待定')) : (raw != '' ? (rawClock != '' ? rawClock : raw) : (lessonLabel != '' ? lessonLabel : '时间待定')) }",
+    "yhxtExamPlace": "fn(row) { let place = trim(str(row['testPlace'])); let campus = replace(trim(str(row['campusName'])), '校区', ''); place != '' && campus != '' ? place + '（' + campus + '）' : (place != '' ? place : campus) }",
+    "yhxtInvigilators": "fn(row) { join(filter(map(range(1, 5), fn(i) { trim(str(row['invigilate' + str(i) + 'StaffName'])) }), fn(name) { len(name) > 0 }), '、') }",
+    "swjtuMeetings": "fn(time) { let src = trim(str(time)); let segments = filter(map(split(replace(replace(src, '；', ';'), '\\n', ';'), ';'), fn(x) { trim(x) }), fn(x) { len(x) > 0 }); flatMap(segments, fn(seg) { let day = regexFirst(seg, '(?:星期|周)([一二三四五六日天])', 1); let weekText = regexFirst(seg, '^第?([0-9][^星]*?)\\s*(?:星期|周)[一二三四五六日天]', 1); let weeks = weekRanges(weekText); let dayNum = day == '天' ? 7 : indexOf('一二三四五六日', day) + 1; let tokens = regexAll(seg, '第?\\s*[0-9]+(?:\\s*[-~—–至、]\\s*[0-9]+)*\\s*节', 0); day == '' || dayNum < 1 || dayNum > 7 || len(weeks) == 0 || len(tokens) == 0 ? [] : flatMap(tokens, fn(tok) { let nums = regexAll(tok, '[0-9]+', 0); let start = len(nums) > 0 ? int(nums[0]) : 0; let end = len(nums) > 1 ? int(nums[len(nums) - 1]) : start; start <= 0 || end < start || end > maxSections ? [] : [{ 'day': dayNum, 'sections': [start, end], 'weeks': weeks }] }) }) }",
+    "yhxtNormDate": "fn(raw) { let s = trim(str(raw)); let y = regexFirst(s, '([0-9]{4})[-/年.]', 1); let mo = regexFirst(s, '[0-9]{4}[-/年.]([0-9]{1,2})', 1); let d = regexFirst(s, '[0-9]{4}[-/年.][0-9]{1,2}[-/月.]([0-9]{1,2})', 1); y != '' && mo != '' && d != '' ? y + '-' + padStart(mo, 2, '0') + '-' + padStart(d, 2, '0') : '' }",
+    "yhxtTimeRange": "fn(raw) { let s = trim(str(raw)); let h1 = regexFirst(s, '([0-9]{1,2}):[0-9]{2}\\\\s*[-~–—至]\\\\s*[0-9]{1,2}:[0-9]{2}', 1); let m1 = regexFirst(s, '[0-9]{1,2}:([0-9]{2})\\\\s*[-~–—至]\\\\s*[0-9]{1,2}:[0-9]{2}', 1); let h2 = regexFirst(s, '[-~–—至]\\\\s*([0-9]{1,2}):[0-9]{2}', 1); let m2 = regexFirst(s, '[-~–—至]\\\\s*[0-9]{1,2}:([0-9]{2})', 1); h1 != '' && m1 != '' && h2 != '' && m2 != '' ? padStart(h1, 2, '0') + ':' + m1 + '-' + padStart(h2, 2, '0') + ':' + m2 : '' }",
+    "dateTermName": "let y = int(substring(today(), 0, 4)); let mo = int(substring(today(), 5, 7)); let sy = mo >= 8 ? y : y - 1; let tn = (mo >= 3 && mo <= 7) ? 2 : 1; str(sy) + '-' + str(sy + 1) + '第' + str(tn) + '学期'",
+    "yhxtTermCandidates": "let cur = trim(str(yhxtTermParam)); let cid = trim(str(yhxtConfigTermId)); let nid = trim(str(yhxtConfigNextTermId)); let opts = cur == 'nextTerm' ? ['thisTerm', cid] : (cur == 'thisTerm' ? ['nextTerm', nid] : ['thisTerm', 'nextTerm', cid, nid]); map(filter(opts, fn(x) { len(trim(str(x))) > 0 && trim(str(x)) != cur }), fn(x) { {'yhxtTermOverride': trim(str(x))} })",
+    "yhxtTermOverride": "''"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "apiBase + '/public/sys/config/web'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Referer": "'https://yhxt.swjtu.edu.cn/study/'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "acceptHttpError": true
+      },
+      "outputs": [
+        [
+          "yhxtConfigTermId",
+          "body != null && body['data'] != null ? trim(str(pick(body['data'], ['termId']))) : ''"
+        ],
+        [
+          "yhxtConfigTermName",
+          "body != null && body['data'] != null ? trim(str(pick(body['data'], ['termName']))) : ''"
+        ],
+        [
+          "yhxtConfigNextTermId",
+          "body != null && body['data'] != null ? trim(str(pick(body['data'], ['nextTermId']))) : ''"
+        ],
+        [
+          "yhxtConfigNextTermName",
+          "body != null && body['data'] != null ? trim(str(pick(body['data'], ['nextTermName']))) : ''"
+        ],
+        [
+          "yhxtConfigTermStart",
+          "body != null && body['data'] != null ? yhxtNormDate(pick(body['data'], ['termStartDate'])) : ''"
+        ],
+        [
+          "yhxtTermParam",
+          "let ov = trim(str(yhxtTermOverride)); ov != '' ? ov : (yhxtConfigTermName == dateTermName ? 'thisTerm' : (yhxtConfigNextTermName == dateTermName ? 'nextTerm' : 'thisTerm'))"
+        ],
+        [
+          "yhxtSelectedTermId",
+          "yhxtTermParam == 'nextTerm' ? yhxtConfigNextTermId : (yhxtTermParam == 'thisTerm' ? yhxtConfigTermId : yhxtTermParam)"
+        ],
+        [
+          "yhxtSelectedTermName",
+          "let p = yhxtTermParam; p == 'nextTerm' ? (yhxtConfigNextTermName != '' ? yhxtConfigNextTermName : dateTermName) : (p == 'thisTerm' ? (yhxtConfigTermName != '' ? yhxtConfigTermName : dateTermName) : (p == yhxtConfigTermId ? yhxtConfigTermName : (p == yhxtConfigNextTermId ? yhxtConfigNextTermName : dateTermName)))"
+        ],
+        [
+          "yhxtLessonSlots",
+          "let raw = body != null && body['data'] != null ? trim(str(pick(body['data'], ['termLessonStr']))) : '';\nlet items = len(raw) > 0 ? split(raw, ',') : [];\nflatMap(range(len(items)), fn(i) {\n  let parts = split(trim(items[i]), '-');\n  len(parts) >= 2 && contains(trim(parts[0]), ':') && contains(trim(parts[1]), ':') ? [{\n    number: i + 1,\n    startTime: trim(parts[0]),\n    endTime: trim(parts[1])\n  }] : []\n})"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "apiBase + '/base/data/termStartDate'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)",
+          "ytoken": "ytokenFromCookie",
+          "Referer": "'https://yhxt.swjtu.edu.cn/study/teach/course/stu-course-list?term=thisTerm'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "termId",
+            "yhxtSelectedTermId"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "outputs": [
+        [
+          "yhxtTermStart",
+          "body != null && body['data'] != null ? yhxtNormDate(pick(body['data'], ['termStartDate'])) : ''"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "apiBase + '/common/course-schedule/student-course-schedule'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)",
+          "ytoken": "ytokenFromCookie",
+          "Referer": "'https://yhxt.swjtu.edu.cn/study/teach/course/stu-course-list?term=thisTerm'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "term",
+            "'thisTerm'"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "len(trim(ytokenFromCookie)) > 0 && httpStatus == 200 && body != null && str(body['code']) == '00000' && body['data'] != null",
+      "message": "trim(ytokenFromCookie) == '' ? 'Cookie 中未找到 ytoken：请重新点「前往获取」登录扬华学堂后再导入完整 Cookie' : (httpStatus != 200 || (body != null && str(body['code']) == '401') ? '登录已失效：请重新点「前往获取」登录扬华学堂，打开一次课表页面后再导入 Cookie' : (body != null && body['message'] != null ? str(body['message']) : ''))",
+      "error": "登录校验失败：请重新点「前往获取」登录扬华学堂后再导入 Cookie"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "once": true,
+      "mergeAdjacent": false,
+      "request": {
+        "method": "GET",
+        "url": "apiBase + '/common/course-schedule/student-course-schedule'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)",
+          "ytoken": "ytokenFromCookie",
+          "Referer": "'https://yhxt.swjtu.edu.cn/study/teach/course/stu-course-list?term=thisTerm'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "term",
+            "yhxtTermParam"
+          ]
+        ]
+      },
+      "term": "let rowTerm = body != null && body['data'] != null && len(body['data']) > 0 ? trim(str(pick(body['data'][0], ['termName']))) : ''; rowTerm != '' ? rowTerm : (trim(str(yhxtSelectedTermName)) != '' ? trim(str(yhxtSelectedTermName)) : dateTermName)",
+      "maxSections": "len(yhxtLessonSlots) > 0 ? len(yhxtLessonSlots) : 13",
+      "startDate": "trim(str(yhxtTermStart)) != '' ? trim(str(yhxtTermStart)) : trim(str(yhxtConfigTermStart))",
+      "timeSlots": "yhxtLessonSlots",
+      "rows": "let courses = body['data'] == null ? [] : body['data']; flatMap(courses, fn(course) { flatMap(range(1, 41), fn(i) { let key = str(i); let time = trim(str(course['classTime' + key])); len(time) == 0 || time == '无' || time == 'null' || time == '待定' ? [] : map(swjtuMeetings(time), fn(meeting) { let place = trim(str(course['classPlace' + key])); let campus = trim(str(course['campusName'])); let teacher = trim(str(course['staffName'])); let otherTeachers = trim(str(course['staffNameOther'])); { 'name': pick(course, ['courseName', 'name', 'kcmc']), 'code': pick(course, ['courseCode', 'teachId']), 'group': pick(course, ['teachClassId', 'teachClassName']), 'teacher': teacher + (len(otherTeachers) > 0 ? (len(teacher) > 0 ? '、' : '') + replace(otherTeachers, ',', '、') : ''), 'room': len(place) > 0 ? place : campus, 'day': meeting['day'], 'sections': meeting['sections'], 'weeks': meeting['weeks'] } }) }) })",
+      "row": {
+        "name": "str(row['name'])",
+        "code": "str(row['code'])",
+        "group": "str(row['group'])",
+        "teacher": "str(row['teacher'])",
+        "room": "str(row['room'])",
+        "note": "''",
+        "day": "int(row['day'])",
+        "weeks": "row['weeks']",
+        "sections": "row['sections']"
+      },
+      "fallback": {
+        "candidates": "yhxtTermCandidates",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "apiBase + '/score/exam-mark-all/listPage'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)",
+          "ytoken": "ytokenFromCookie",
+          "Referer": "'https://yhxt.swjtu.edu.cn/study/student/teach/score/stu-score-all'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "pageNum",
+            "str(page)"
+          ],
+          [
+            "pageSize",
+            "str(pageSize)"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '00000' && body['data'] != null",
+      "message": "body['message'] != null ? str(body['message']) : (body['msg'] != null ? str(body['msg']) : '')",
+      "error": "成绩查询失败：请重新点“前往获取”登录扬华学堂，打开一次成绩页面后再导入 Cookie。",
+      "rows": "largestRows(body['data'])",
+      "rowTitle": "str(row['courseName'])",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "yhxtTerm(row)",
+          "key": "term"
+        },
+        {
+          "label": "课程代码",
+          "expr": "str(row['courseCode'])"
+        },
+        {
+          "label": "课程名称",
+          "expr": "str(row['courseName'])"
+        },
+        {
+          "label": "成绩",
+          "expr": "str(pick(row, ['mark', 'scoreNum', 'score']))",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "str(pick(row, ['creditHour', 'credit']))",
+          "key": "credits"
+        },
+        {
+          "label": "课程性质",
+          "expr": "str(pick(row, ['courseType', 'courseTypeName']))",
+          "key": "type"
+        },
+        {
+          "label": "绩点",
+          "expr": "str(pick(row, ['gradePoint', 'gpa']))"
+        },
+        {
+          "label": "考试类型",
+          "expr": "str(row['examType'])"
+        },
+        {
+          "label": "期末成绩",
+          "expr": "str(row['lastMark'])"
+        },
+        {
+          "label": "平时成绩",
+          "expr": "str(row['normalMark'])"
+        },
+        {
+          "label": "教师",
+          "expr": "str(row['staffName'])"
+        }
+      ],
+      "pagination": {
+        "size": 100,
+        "total": "let t = trim(str(pick(body, ['total']))); len(t) > 0 && regexFirst(t, '^[0-9]+$', 0) != '' ? int(t) : ''",
+        "maxPages": 20
+      }
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "apiBase + '/public/sys/config/web'",
+            "acceptHttpError": true
+          },
+          "outputs": [
+            [
+              "examTimeConfig",
+              "body != null && body['data'] != null ? str(pick(body['data'], ['testArrangeTimeInfo'])) : ''"
+            ],
+            [
+              "examTermName",
+              "body != null && body['data'] != null ? str(pick(body['data'], ['testArrangeTermName'])) : ''"
+            ]
+          ]
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "apiBase + '/test/stu-test-arrange/test-arrange-student'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)",
+          "ytoken": "ytokenFromCookie",
+          "Referer": "'https://yhxt.swjtu.edu.cn/study/student/teach/test/stu-test-final'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "pageNum",
+            "str(page)"
+          ],
+          [
+            "pageSize",
+            "str(pageSize)"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '00000' && body['data'] != null",
+      "message": "body['message'] != null ? str(body['message']) : (body['msg'] != null ? str(body['msg']) : '')",
+      "error": "考试安排查询失败：请重新点“前往获取”登录扬华学堂，打开一次考试安排页面后再导入 Cookie。",
+      "rows": "largestRows(body['data'])",
+      "rowTitle": "str(row['courseName'])",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "let term = trim(str(pick(row, ['termName', 'term']))); term != '' ? term : (trim(str(examTermName)) != '' ? trim(str(examTermName)) : '当前考试学期')",
+          "key": "term"
+        },
+        {
+          "label": "课程代码",
+          "expr": "str(row['courseCode'])"
+        },
+        {
+          "label": "课程名称",
+          "expr": "str(row['courseName'])"
+        },
+        {
+          "label": "考试时间",
+          "expr": "yhxtExamTime(row, examTimeConfig)",
+          "key": "time"
+        },
+        {
+          "label": "考试地点",
+          "expr": "yhxtExamPlace(row)",
+          "key": "location"
+        },
+        {
+          "label": "考试类型",
+          "expr": "let named = trim(str(pick(row, ['examTypeName', 'examName']))); named != '' ? named : '期末考试'",
+          "key": "examName"
+        },
+        {
+          "label": "座位号",
+          "expr": "str(pick(row, ['seatNum', 'seatNo', 'seatNumber', 'seat']))",
+          "key": "seat"
+        },
+        {
+          "label": "教学班号",
+          "expr": "str(row['teachClassId'])"
+        },
+        {
+          "label": "学分",
+          "expr": "str(row['creditHour'])"
+        },
+        {
+          "label": "开课学院",
+          "expr": "str(row['collegeAbbrev'])"
+        },
+        {
+          "label": "任课教师",
+          "expr": "str(row['staffName'])"
+        },
+        {
+          "label": "监考教师",
+          "expr": "yhxtInvigilators(row)",
+          "key": "note"
+        }
+      ],
+      "pagination": {
+        "size": 100,
+        "total": "let t = trim(str(pick(body, ['total']))); len(t) > 0 && regexFirst(t, '^[0-9]+$', 0) != '' ? int(t) : ''",
+        "maxPages": 10
+      }
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_bebe62ed20e9458791d2f3e1ea5588a7"
+    adapter_name: "四川大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "scu.js"
+    import_url: "http://zhjw.scu.edu.cn/"
+    maintainer: "SleepDown课程表AI"
+    description: "教务课表适配。登录教务系统后点击导入；自动读取当前学期整学期排课、江安校区节次作息与教学周数。"

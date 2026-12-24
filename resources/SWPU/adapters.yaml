@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_35d6b54a4df1459eb3006b5b4ad9ea3f"
+    adapter_name: "西南石油大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "swpu.js"
+    import_url: "https://deanservices.swpu.edu.cn/jwapp/sys/jwauthapp/login/index.html"
+    maintainer: "SleepDown课程表AI"
+    description: "新教务课表适配。登录并打开课表页后点击导入，按页面当前所选学期读取整学期课程与节次作息时间。"

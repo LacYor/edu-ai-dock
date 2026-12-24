@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_ef107885d62b4232b8cf9779092e0b4f"
+    adapter_name: "南京工程学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "njit.js"
+    import_url: "http://jwjxnew.njit.edu.cn/jwglxt/kbcx/xskbcx_cxXskbcxIndex.html"
+    maintainer: "SleepDown课程表AI"
+    description: "正方教务个人课表适配。登录并打开个人课表查询页后点击导入，可选择学年学期；自动读取整学期课程与校区节次作息，跳过无固定时间的实践课程。"

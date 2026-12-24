@@ -2,23 +2,23 @@
   "protocol_version": 2,
   "id": "eams",
   "name": "树维教务（EAMS）",
-  "version": "1.1.1",
+  "version": "1.1.3",
   "maintainer": "NexioSchedule",
   "category": "tool",
-  "description": "树维 / 金智 EAMS 教务适配：登录教务网页后复制 Cookie 填入，可同步整学期课表。",
+  "description": "树维 / 金智 EAMS 教务通用适配：登录教务网页后复制完整 Cookie 填入，自动读取课程表并同步整学期课表。",
   "fields": [
     {
       "key": "cookie",
       "kind": "secret",
       "required": true,
-      "label": "Cookie（登录后从浏览器复制）",
+      "label": "Cookie",
       "group": "账号配置"
     },
     {
       "key": "baseUrl",
       "kind": "url",
       "required": true,
-      "label": "教务地址（如 https://jw.example.edu.cn）",
+      "label": "教务地址",
       "group": "教务设置"
     },
     {
@@ -33,7 +33,7 @@
     {
       "request": {
         "method": "GET",
-        "url": "trim(baseUrl) + '/courseTableForStd.action'",
+        "url": "eamsBase + '/courseTableForStd.action'",
         "headers": {
           "Cookie": "trim(cookie)"
         },
@@ -59,10 +59,10 @@
       "action": "同步课表",
       "request": {
         "method": "POST",
-        "url": "trim(baseUrl) + '/courseTableForStd!courseTable.action'",
+        "url": "eamsBase + '/courseTableForStd!courseTable.action'",
         "headers": {
           "Cookie": "trim(cookie)",
-          "Referer": "trim(baseUrl) + '/courseTableForStd.action'"
+          "Referer": "eamsBase + '/courseTableForStd.action'"
         },
         "body": [
           [
@@ -107,5 +107,8 @@
       },
       "mergeAdjacent": true
     }
-  ]
+  ],
+  "defs": {
+    "eamsBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let i = indexOf(u, '.action'); let v = i > 0 ? regexReplace(substring(u, 0, i), '/[^/]*$', '') : u; regexReplace(v, '/+$', '')"
+  }
 }

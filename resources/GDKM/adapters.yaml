@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_5b27a00ad6b84221b8c7df037c839fc6"
+    adapter_name: "广东科贸职业学院"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "gdkm.js"
+    import_url: "https://aic.gdkm.edu.cn/cas_server/login"
+    maintainer: "SleepDown课程表AI"
+    description: "强智教务课表适配。统一身份认证登录后点击导入，可选择学年学期；自动读取整学期课程、节次作息与教学周历。"

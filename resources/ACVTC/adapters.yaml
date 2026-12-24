@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "SLEEPDOWN_AI_bd8b325417e84d9db1b746407b8da9f8"
+    adapter_name: "安徽职业技术大学"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "acvtc.js"
+    import_url: "https://jwxt.acvtc.edu.cn/jwapp/sys/homeapp/home/index.html"
+    maintainer: "SleepDown课程表AI"
+    description: "新教务课表适配。登录后点击导入，可选择学年学期；自动读取整学期课程与真实节次作息时间。"
