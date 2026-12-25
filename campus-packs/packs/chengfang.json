@@ -3,7 +3,7 @@
   "id": "chengfang",
   "name": "乘方教务",
   "description": "乘方教务通用适配：登录教务网页后复制完整 Cookie 填入，自动读取当前学期并按校历同步课表，查询成绩与考试安排。",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "maintainer": "NexioSchedule",
   "category": "tool",
   "fields": [
@@ -42,7 +42,7 @@
   ],
   "defs": {
     "termId": "len(trim(str(xnxqdm))) > 0 ? trim(str(xnxqdm)) : str(pageTerm)",
-    "cfBase": "let u = trim(baseUrl); let i = indexOf(u, '/new'); let v = i > 0 ? substring(u, 0, i) : regexReplace(u, '/+$', ''); v"
+    "cfBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/new(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) : u"
   },
   "prepare": [
     {

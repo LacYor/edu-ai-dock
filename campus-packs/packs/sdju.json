@@ -1,0 +1,245 @@
+{
+  "protocol_version": 2,
+  "id": "sdju",
+  "name": "上海电机学院教务",
+  "version": "1.0.0",
+  "maintainer": "585812",
+  "category": "school",
+  "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，自动推断当前学年学期并同步整学期课表（含校历与作息时间），支持全部学期成绩查询与考试安排查询。",
+  "fields": [
+    {
+      "key": "baseUrl",
+      "label": "教务地址（保持默认即可）",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwgl.sdju.edu.cn/home",
+      "group": "教务设置"
+    },
+    {
+      "key": "cookie",
+      "label": "教务 Cookie（点「前往获取」，登录后导入）",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    }
+  ],
+  "defs": {
+    "jwBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let u2 = regexReplace(u, '/for-std/.*$', ''); regexReplace(u2, '/home$', '')",
+    "preferredSemesterId": "''",
+    "numberOrZero": "fn(value) {\n  let digits = regexFirst(trim(str(value)), '^[0-9]+$', 0);\n  digits == '' ? 0 : int(digits)\n}",
+    "formatTermName": "fn(code, rawName) {\n  let c = trim(str(code));\n  let yr = regexFirst(c, '^([0-9]{4}-[0-9]{4})-([0-9]+)$', 1);\n  let idx = regexFirst(c, '^([0-9]{4}-[0-9]{4})-([0-9]+)$', 2);\n  yr != '' && idx != '' ? yr + '学年第' + idx + '学期' : (c != '' ? c : trim(str(rawName)))\n}",
+    "semesterBlocks": "fn(html) {\n  let serialized = regexFirst(html, \"var\\\\s+semesters\\\\s*=\\\\s*JSON\\\\.parse\\\\(\\\\s*'([^']*)'\\\\s*\\\\)\", 1);\n  let json = replace(serialized, '\\\\\"', '\"');\n  regexAll(json, '\\\\{[^{}]*\\\\}', 0)\n}",
+    "schoolSemesters": "filter(map(semesterBlocks(body), fn(block) {\n  let code = regexFirst(block, '\"code\"\\\\s*:\\\\s*\"([^\"]+)\"', 1);\n  let rawName = regexFirst(block, '\"nameZh\"\\\\s*:\\\\s*\"([^\"]+)\"', 1);\n  {\n    id: regexFirst(block, '\"id\"\\\\s*:\\\\s*([0-9]+)', 1),\n    name: formatTermName(code, rawName),\n    startDate: regexFirst(block, '\"startDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1),\n    endDate: regexFirst(block, '\"endDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1)\n  }\n}), fn(s) { s['id'] != '' && s['name'] != '' && s['startDate'] != '' && s['endDate'] >= s['startDate'] })",
+    "selectSemester": "let candidates = schoolSemesters;\nlet preferred = filter(candidates, fn(s) { s['id'] == preferredSemesterId });\nlet started = filter(candidates, fn(s) { s['startDate'] <= today() });\nlet latest = filter(started, fn(s) {\n  len(filter(started, fn(t) { t['startDate'] > s['startDate'] })) == 0\n});\nlen(preferred) > 0 ? preferred[0] : (len(latest) > 0 ? latest[0] : candidates[0])",
+    "dayNumber": "fn(d) {\n  let y = int(substring(d, 0, 4));\n  let m = int(substring(d, 5, 7));\n  let day = int(substring(d, 8, 10));\n  let cumulativeDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];\n  let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;\n  let yy = y - 1;\n  yy * 365 + int(yy / 4) - int(yy / 100) + int(yy / 400) + cumulativeDays[m - 1] + day + (leap && m > 2 ? 1 : 0)\n}",
+    "calendarWeeks": "let w = (dayNumber(semester['endDate']) - dayNumber(semester['startDate'])) / 7 + 1; w > 0 ? w : 20",
+    "courseName": "fn(r) { let name = trim(str(r['courseName'])); name != '' ? name : trim(str(r['name'])) }",
+    "courseWeeks": "fn(r) { let idx = r['weekIndexes']; idx == null ? [] : filter(range(1, max(calendarWeeks, 25) + 1), fn(w) { has(idx, w) }) }",
+    "courseTeachers": "fn(r) {\n  let teachers = r['teachers'];\n  teachers == null ? '' : (teachers == str(teachers) ? trim(teachers) : join(filter(map(teachers, fn(t) { trim(str(t)) }), fn(t) { t != '' }), '、'))\n}",
+    "timeTableLayout": "let students = body != null && body != str(body) ? body['studentTableVms'] : null;\nstudents != null && len(students) > 0 && students[0] != null && students[0]['timeTableLayout'] != null ? students[0]['timeTableLayout'] : toMap([])",
+    "timeOfDay": "fn(t) {\n  let s = trim(str(t));\n  let h = regexFirst(s, '^([01]?[0-9]|2[0-3]):?([0-5][0-9])$', 1);\n  let m = regexFirst(s, '^([01]?[0-9]|2[0-3]):?([0-5][0-9])$', 2);\n  h == '' ? '' : padStart(h, 2, '0') + ':' + m\n}",
+    "studentBusinessId": "regexFirst(finalUrl, '/grade/sheet/semester-index/([0-9]+)(?:[/?#]|$)', 1)",
+    "gradeRows": "let isObj = body != null && body != str(body);\nlet sems = isObj && body['semesters'] != null ? body['semesters'] : [];\nlet gmap = isObj && body['semesterId2studentGrades'] != null ? body['semesterId2studentGrades'] : toMap([]);\nflatMap(sems, fn(term) {\n  let grades = gmap[str(term['id'])];\n  grades == null ? [] : map(\n    filter(grades, fn(g) { trim(str(g['courseName'])) != '' && g['published'] != false }),\n    fn(g) {\n      let tName = trim(str(term['nameZh']));\n      { grade: g, term: tName != '' ? tName : trim(str(g['semesterName'])) }\n    }\n  )\n})",
+    "cleanHtml": "fn(s) { trim(regexReplace(stripTags(str(s)), '\\\\s+', ' ')) }",
+    "normalizeExamTime": "fn(rawTime) {\n  let dy = regexFirst(rawTime, '([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})', 1);\n  let dm = regexFirst(rawTime, '([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})', 2);\n  let dd = regexFirst(rawTime, '([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})', 3);\n  let d = dy != '' ? dy + '-' + padStart(dm, 2, '0') + '-' + padStart(dd, 2, '0') : '';\n  let tMatch = regexFirst(rawTime, '([0-9]{1,2}:[0-9]{2}\\\\s*[~-]\\\\s*[0-9]{1,2}:[0-9]{2})', 1);\n  let sh = regexFirst(tMatch, '^([0-9]{1,2}):([0-9]{2})', 1);\n  let sm = regexFirst(tMatch, '^([0-9]{1,2}):([0-9]{2})', 2);\n  let eh = regexFirst(tMatch, '[~-]\\\\s*([0-9]{1,2}):([0-9]{2})$', 1);\n  let em = regexFirst(tMatch, '[~-]\\\\s*([0-9]{1,2}):([0-9]{2})$', 2);\n  d != '' && sh != '' && sm != '' && eh != '' && em != '' ? d + ' ' + padStart(sh, 2, '0') + ':' + sm + '-' + padStart(eh, 2, '0') + ':' + em : ''\n}",
+    "examRows": "let blocks = regexAll(body, \"(?i)<div\\\\b[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*container-print[^\\\"']*[\\\"'][^>]*>[\\\\s\\\\S]*?</table\\\\s*>\", 0);\nflatMap(blocks, fn(block) {\n  let isFinished = regexFirst(block, \"(?i)container-print[^\\\"']*\\\\bfinished\\\\b\", 0) != '';\n  let tbody = regexFirst(block, \"(?i)<table\\\\b[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*exam-table[^\\\"']*[\\\"'][^>]*>[\\\\s\\\\S]*?<tbody\\\\b[^>]*>([\\\\s\\\\S]*?)</tbody\\\\s*>\", 1);\n  tbody == '' ? [] : flatMap(regexAll(tbody, '(?i)<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr\\\\s*>', 1), fn(tr) {\n    let cells = regexAll(tr, '(?i)<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td\\\\s*>', 1);\n    let name = len(cells) >= 6 ? cleanHtml(cells[5]) : '';\n    len(cells) < 6 || name == '' ? [] : {\n      let rawTime = cleanHtml(cells[1]);\n      let time = normalizeExamTime(rawTime);\n      let location = cleanHtml(cells[2]);\n      let examType = cleanHtml(cells[3]);\n      let seat = cleanHtml(cells[4]);\n      let remark = len(cells) >= 7 ? cleanHtml(cells[6]) : '';\n      let noteParts = filter([isFinished ? '已结束' : '', remark, time == '' ? rawTime : ''], fn(x) { x != '' });\n      [{ name: name, time: time, location: location, examName: examType == '' ? '考试' : examType, seat: seat, note: join(noteParts, ' · ') }]\n    }\n  })\n})"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/for-std/course-table'",
+        "headers": {
+          "Cookie": "trim(cookie)"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && len(schoolSemesters) > 0",
+      "message": "contains(finalUrl, 'authserver') || contains(finalUrl, '/sso/login') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "无法读取上海电机学院教务页面，请点击「前往获取」重新登录并导入 Cookie",
+      "outputs": [
+        [
+          "semesters",
+          "schoolSemesters"
+        ],
+        [
+          "semester",
+          "selectSemester"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/for-std/course-table/semester/' + str(semester['id']) + '/print-data'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)"
+        },
+        "body": [
+          [
+            "semesterId",
+            "str(semester['id'])"
+          ],
+          [
+            "hasExperiment",
+            "'true'"
+          ]
+        ]
+      },
+      "once": true,
+      "term": "semester['name']",
+      "startDate": "semester['startDate']",
+      "totalWeeks": "calendarWeeks",
+      "maxSections": "let sections = numberOrZero(timeTableLayout['maxIndexNo']); sections > 0 ? sections : 12",
+      "timeSlots": "let units = timeTableLayout['courseUnitList'];\nlet valid = units == null ? [] : filter(units, fn(unit) {\n  let n = numberOrZero(unit['indexNo']);\n  let start = timeOfDay(unit['startTime']);\n  let end = timeOfDay(unit['endTime']);\n  n >= 1 && n <= 30 && start != '' && end != '' && end > start\n});\nmap(valid, fn(unit) { {number: numberOrZero(unit['indexNo']), start: timeOfDay(unit['startTime']), end: timeOfDay(unit['endTime'])} })",
+      "rows": "let students = body != null && body != str(body) ? body['studentTableVms'] : null;\nlet activities = students != null && len(students) > 0 && students[0] != null && students[0]['activities'] != null ? students[0]['activities'] : [];\nfilter(activities, fn(r) {\n  let day = numberOrZero(r['weekday']);\n  let start = numberOrZero(r['startUnit']);\n  let end = numberOrZero(r['endUnit']);\n  courseName(r) != '' && day >= 1 && day <= 7 && start >= 1 && end >= start && len(courseWeeks(r)) > 0\n})",
+      "row": {
+        "name": "courseName(row)",
+        "code": "trim(str(row['courseCode']))",
+        "group": "trim(str(row['lessonCode']))",
+        "teacher": "courseTeachers(row)",
+        "room": "trim(str(row['room']))",
+        "sections": "[numberOrZero(row['startUnit']), numberOrZero(row['endUnit'])]",
+        "note": "trim(str(row['lessonRemark']))",
+        "day": "numberOrZero(row['weekday'])",
+        "weeks": "courseWeeks(row)"
+      },
+      "fallback": {
+        "candidates": "let remainingStarted = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] <= today() });\nlet orderedStarted = flatMap(range(0, len(remainingStarted)), fn(i) {\n  filter(remainingStarted, fn(s) { len(filter(remainingStarted, fn(t) { t['startDate'] > s['startDate'] })) == i })\n});\nlet remainingFuture = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] > today() });\nlet orderedFuture = flatMap(range(0, len(remainingFuture)), fn(i) {\n  filter(remainingFuture, fn(s) { len(filter(remainingFuture, fn(t) { t['startDate'] < s['startDate'] })) == i })\n});\nmap(flatMap([orderedStarted, orderedFuture], fn(g) { g }), fn(s) { {preferredSemesterId: s['id']} })",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "jwBase + '/for-std/grade/sheet'",
+            "headers": {
+              "Cookie": "trim(cookie)"
+            },
+            "raw": true,
+            "acceptHttpError": true
+          },
+          "check": "httpStatus == 200 && studentBusinessId != ''",
+          "message": "contains(finalUrl, 'authserver') || contains(finalUrl, '/sso/login') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+          "error": "无法读取上海电机学院成绩页面，请点击「前往获取」重新登录并导入 Cookie",
+          "outputs": [
+            [
+              "businessId",
+              "studentBusinessId"
+            ]
+          ]
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/for-std/grade/sheet/info/' + businessId",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)"
+        },
+        "acceptHttpError": true
+      },
+      "check": "body != null && body != str(body) && body['semesters'] != null && body['semesterId2studentGrades'] != null",
+      "message": "contains(str(body), 'authserver') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "成绩查询失败，请重新登录教务系统或稍后重试",
+      "rows": "gradeRows",
+      "rowTitle": "trim(str(row['grade']['courseName']))",
+      "columns": [
+        {
+          "key": "term",
+          "label": "学期",
+          "expr": "row['term']"
+        },
+        {
+          "key": "score",
+          "label": "成绩",
+          "expr": "trim(str(row['grade']['gaGrade']))"
+        },
+        {
+          "key": "credits",
+          "label": "学分",
+          "expr": "trim(str(row['grade']['credits']))"
+        },
+        {
+          "key": "type",
+          "label": "课程性质",
+          "expr": "trim(str(row['grade']['courseProperty']))"
+        },
+        {
+          "key": "category",
+          "label": "课程类别",
+          "expr": "trim(str(row['grade']['courseType']))"
+        },
+        {
+          "label": "绩点",
+          "expr": "trim(str(row['grade']['gp']))"
+        },
+        {
+          "label": "课程代码",
+          "expr": "trim(str(row['grade']['courseCode']))"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/for-std/exam-arrange'",
+        "headers": {
+          "Cookie": "trim(cookie)"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "regexFirst(body, '(?i)id\\\\s*=\\\\s*[\\\"\\']selfExamInfos[\\\"\\']', 0) != ''",
+      "message": "contains(body, 'authserver') || contains(body, 'lyuapServer') || contains(body, '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "考试查询失败，请点击「前往获取」重新登录教务系统或稍后重试",
+      "rows": "examRows",
+      "rowTitle": "row['name']",
+      "columns": [
+        {
+          "key": "time",
+          "label": "考试时间",
+          "expr": "row['time']"
+        },
+        {
+          "key": "location",
+          "label": "考试地点",
+          "expr": "row['location']"
+        },
+        {
+          "key": "seat",
+          "label": "座位号",
+          "expr": "row['seat']"
+        },
+        {
+          "key": "examName",
+          "label": "考试类型",
+          "expr": "row['examName']"
+        },
+        {
+          "key": "note",
+          "label": "备注",
+          "expr": "row['note']"
+        }
+      ]
+    }
+  ]
+}

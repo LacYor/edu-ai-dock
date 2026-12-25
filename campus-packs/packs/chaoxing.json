@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "chaoxing",
   "name": "超星智慧教务",
-  "description": "超星智慧教务通用适配：登录教务网页后复制完整 Cookie 填入，自动读取当前学年学期并按校历同步课表，查询成绩与考试安排。",
-  "version": "1.0.3",
+  "description": "超星智慧教务通用适配：登录教务网页后，从浏览器 Network 请求头复制完整 Cookie（含 HttpOnly 会话）填入，自动读取当前学年学期并按校历同步课表，查询成绩与考试安排。",
+  "version": "1.0.5",
   "maintainer": "NexioSchedule",
   "category": "tool",
   "fields": [
@@ -25,7 +25,7 @@
     },
     {
       "key": "cookie",
-      "label": "Cookie",
+      "label": "完整 Cookie（含 HttpOnly）",
       "kind": "secret",
       "required": true,
       "default": "",
@@ -59,7 +59,8 @@
   "defs": {
     "xhidValue": "len(trim(str(xhid))) > 0 ? trim(str(xhid)) : trim(str(xh))",
     "termId": "len(trim(str(xnxq))) > 0 ? trim(str(xnxq)) : str(curTerm)",
-    "cxBase": "let u = trim(baseUrl); let i = indexOf(u, '/admin'); let v = i > 0 ? substring(u, 0, i + 6) : regexReplace(u, '/+$', '') + '/admin'; v"
+    "cxBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/admin(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/admin' : u + '/admin'",
+    "cookieValue": "regexReplace(regexReplace(trim(str(cookie)), '(?i)^cookie\\s*:\\s*', ''), '[\\r\\n]+', '')"
   },
   "prepare": [
     {
@@ -67,13 +68,14 @@
         "method": "GET",
         "url": "cxBase + '/xsd/xsdcjcx/getCurrentXnxq'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookieValue",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
-        }
+        },
+        "acceptHttpError": true
       },
-      "check": "str(body['ret']) == '0'",
-      "message": "str(body['msg'])",
+      "check": "httpStatus == 200 && str(pick(body, ['ret'])) == '0' && len(trim(str(pick(body, ['data'])))) > 0",
+      "message": "httpStatus == 401 || httpStatus == 403 || contains(str(finalUrl), '/login') ? 'Cookie 已失效或未包含 HttpOnly 会话，请重新登录后从 Network 请求头复制完整 Cookie' : (len(trim(str(pick(body, ['msg'])))) > 0 ? str(pick(body, ['msg'])) : '获取当前学期失败：请检查 Cookie 是否已过期')",
       "error": "获取当前学期失败：请检查 Cookie 是否已过期",
       "outputs": [
         [
@@ -87,10 +89,11 @@
         "method": "GET",
         "url": "cxBase + '/xsd/kwglXsdKscx/getKspc?xnxq=' + termId",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookieValue",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
-        }
+        },
+        "acceptHttpError": true
       },
       "outputs": [
         [
@@ -110,7 +113,7 @@
         "method": "GET",
         "url": "cxBase + '/pkgl/xskb/sdpkkbList?xnxq=' + termId + '&xhid=' + xhidValue + '&xqdm=&zdzc=&zxzc=&xskbxslx=0'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookieValue",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
         }
@@ -143,10 +146,11 @@
         "method": "GET",
         "url": "cxBase + '/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookieValue",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
-        }
+        },
+        "acceptHttpError": true
       },
       "rows": "let all = largestRows(body); filter(all, fn(r) { str(r['xnxq']) == termId && len(trim(str(pick(r, ['zhcj', 'tscjzwmc'])))) > 0 })",
       "rowTitle": "pick(row, ['kcmc'])",
@@ -181,7 +185,10 @@
           "expr": "pick(row, ['kkyxmc'])",
           "key": "college"
         }
-      ]
+      ],
+      "check": "body != null && body != str(body)",
+      "message": "'查询失败：Cookie 可能已失效，请重新登录后从 Network 请求头复制完整 Cookie'",
+      "error": "查询失败，请检查 Cookie 是否已过期"
     },
     {
       "id": "exams",
@@ -192,7 +199,7 @@
         "method": "POST",
         "url": "cxBase + '/xsd/kwglXsdKscx/ajaxXsksList?gridtype=jqgrid'",
         "headers": {
-          "Cookie": "trim(cookie)",
+          "Cookie": "cookieValue",
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
         },
@@ -213,7 +220,8 @@
             "page.pn",
             "'1'"
           ]
-        ]
+        ],
+        "acceptHttpError": true
       },
       "rows": "largestRows(body)",
       "rowTitle": "pick(row, ['kcmc'])",
@@ -238,7 +246,10 @@
           "expr": "pick(row, ['zwh'])",
           "key": "seat"
         }
-      ]
+      ],
+      "check": "body != null && body != str(body)",
+      "message": "'查询失败：Cookie 可能已失效，请重新登录后从 Network 请求头复制完整 Cookie'",
+      "error": "查询失败，请检查 Cookie 是否已过期"
     }
   ]
 }
