@@ -25,6 +25,29 @@
       "category": "tool"
     },
     {
+      "id": "kingosoft_web",
+      "name": "青果教务（网页版）",
+      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩与考试安排。",
+      "version": "1.1.0",
+      "maintainer": "ZenithLiteAura",
+      "category": "tool",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/kingosoft_web.json"
+    },
+    {
       "id": "qiangzhi",
       "name": "强智教务（智校园接口）",
       "description": "强智教务（智校园）适配：填写学号、密码和接口地址后，可同步课表、查询成绩、考试安排与空教室。",
@@ -858,8 +881,8 @@
     {
       "id": "hnkjedu",
       "name": "海南科技职业大学",
-      "description": "青果教务：在内嵌网页登录并导入 Cookie，按校历同步整学期课表，查询入学以来的主修成绩。",
-      "version": "1.0.1",
+      "description": "青果教务：使用学号和密码登录，会话到期后按需重新登录，支持校历、整学期课表和主修成绩查询。",
+      "version": "1.1.0",
       "maintainer": "hi-mitya",
       "category": "school",
       "capabilities": [
@@ -1030,8 +1053,8 @@
     {
       "id": "jju",
       "name": "九江学院",
-      "description": "通过九江学院教务系统原生登录（RSA 加密密码，图形验证码自动识别并重试），可同步学期课表、查询历年成绩与考试安排。",
-      "version": "1.1.2",
+      "description": "仅限校园网使用。通过九江学院教务系统原生登录（RSA 加密密码，图形验证码自动识别并重试），可同步学期课表、查询历年成绩与考试安排。",
+      "version": "1.1.3",
       "maintainer": "Mineocean",
       "category": "school",
       "capabilities": [
@@ -1072,6 +1095,140 @@
         }
       ],
       "path": "packs/cug.json"
+    },
+    {
+      "id": "ecjtu",
+      "name": "华东交通大学教务",
+      "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：自动识别验证码登录，自动推断当前学期并同步整学期课表，支持全学期成绩与考试安排查询。",
+      "version": "1.0.0",
+      "maintainer": "xiaonimynz",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/ecjtu.json"
+    },
+    {
+      "id": "wmu",
+      "name": "温州医科大学",
+      "description": "通过校园统一身份认证进入正方新教务，导入教务站点 Cookie 后同步课表、查询历年成绩和本学期考试。会话过期后需重新登录。",
+      "version": "1.0.0",
+      "maintainer": "Huaian424",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/wmu.json"
+    },
+    {
+      "id": "cupk",
+      "name": "中国石油大学（北京）克拉玛依校区",
+      "description": "中国石油大学（北京）克拉玛依校区 EAMS 教务：在「前往获取」中通过学校统一身份认证登录后导入教务 Cookie，可同步学期课表、查询成绩与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "NexioSchedule",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/cupk.json"
+    },
+    {
+      "id": "hfut",
+      "name": "合肥工业大学教务（WebVPN）",
+      "description": "合肥工业大学本科教务（WebVPN）Cookie 模式功能包：由于统一身份认证启用了图形验证码，请点击「前往获取」登录 WebVPN 并进入「教务系统（学生）」完成认证后导入会话 Cookie。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
+      "version": "1.0.1",
+      "maintainer": "SleepDown",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/hfut.json"
+    },
+    {
+      "id": "guit",
+      "name": "桂林信息科技学院",
+      "description": "桂林信息科技学院学分制教学管理系统：学号密码自动登录（内置 CNN 识别图形验证码），自动推断当前学期并同步学期课表，查询历年成绩。",
+      "version": "1.0.0",
+      "maintainer": "CMCCWcnmb",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        }
+      ],
+      "path": "packs/guit.json"
+    },
+    {
+      "id": "whut",
+      "name": "武汉理工大学教务（智慧理工大）",
+      "description": "武汉理工大学教务系统（金智 jwapp）：填写学号与智慧理工大统一身份认证密码自动登录，按当前学期同步整学期课表，查询全部成绩与当前学期考试安排。",
+      "version": "1.0.0",
+      "maintainer": "LOVEHinataWHUT",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/whut.json"
     }
   ]
 }

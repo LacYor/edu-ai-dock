@@ -1,0 +1,384 @@
+{
+  "protocol_version": 2,
+  "id": "whut",
+  "name": "武汉理工大学教务（智慧理工大）",
+  "description": "武汉理工大学教务系统（金智 jwapp）：填写学号与智慧理工大统一身份认证密码自动登录，按当前学期同步整学期课表，查询全部成绩与当前学期考试安排。",
+  "version": "1.0.0",
+  "maintainer": "LOVEHinataWHUT",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwxt.whut.edu.cn/jwapp",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "siteBase": "regexReplace(trim(baseUrl), '/+$', '')",
+    "ssoOrigin": "'https://zhlgd.whut.edu.cn'",
+    "ssoLoginUrl": "ssoOrigin + '/tpass/login?service=' + urlEncode(siteBase + '/sys/homeapp/index.do?forceCas=1')",
+    "ssoRsaUrl": "ssoOrigin + '/tpass/rsa'",
+    "activeTerm": "currentTerm",
+    "termYear": "let p = split(str(activeTerm), '-'); p[0] + '-' + p[1]",
+    "termNo": "split(str(activeTerm), '-')[2]",
+    "prevTerm": "fn(t) { let p = split(t, '-'); let y = int(p[0]); p[2] == '1' ? str(y - 1) + '-' + str(y) + '-2' : str(y) + '-' + str(y + 1) + '-1' }",
+    "nextTerm": "fn(t) { let p = split(t, '-'); let y = int(p[0]); p[2] == '1' ? str(y) + '-' + str(y + 1) + '-2' : str(y + 1) + '-' + str(y + 2) + '-1' }",
+    "termCandidates": "let cur = str(currentTerm); let a = prevTerm(cur); let b = prevTerm(a); let c = nextTerm(cur); [{'activeTerm': a}, {'activeTerm': b}, {'activeTerm': c}]",
+    "inputTag": "fn(html, key) { regexFirst(html, \"(?i)<input\\\\s+[^>]*?\\\\bname\\\\s*=\\\\s*[\\\"']\" + key + \"[\\\"'][^>]*>\", 0) }",
+    "inputValue": "fn(tag) { regexFirst(tag, \"(?i)\\\\svalue\\\\s*=\\\\s*[\\\"']([^\\\"']*)[\\\"']\", 1) }"
+  },
+  "login": {
+    "attempts": 2,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "ssoLoginUrl",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true
+        },
+        "check": "len(inputTag(body, 'lt')) > 0 && len(inputTag(body, 'execution')) > 0",
+        "error": "统一身份认证登录页加载失败，请检查网络后重试",
+        "outputs": [
+          [
+            "lt",
+            "inputValue(inputTag(body, 'lt'))"
+          ],
+          [
+            "execution",
+            "inputValue(inputTag(body, 'execution'))"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "ssoRsaUrl",
+          "headers": {
+            "Accept": "'application/json, text/javascript, */*; q=0.01'",
+            "X-Requested-With": "'XMLHttpRequest'"
+          },
+          "body": [
+            [
+              "skipWechat",
+              "'true'"
+            ]
+          ]
+        },
+        "check": "let k = str(pick(body, ['publicKey'])); len(k) > 40",
+        "error": "统一身份认证公钥获取失败，请稍后重试",
+        "outputs": [
+          [
+            "pubKey",
+            "str(pick(body, ['publicKey']))"
+          ],
+          [
+            "ul",
+            "rsaEncrypt(username, pubKey)"
+          ],
+          [
+            "pl",
+            "rsaEncrypt(password, pubKey)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "ssoLoginUrl",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "'https://zhlgd.whut.edu.cn'",
+            "Referer": "ssoLoginUrl"
+          },
+          "body": [
+            [
+              "ul",
+              "ul"
+            ],
+            [
+              "pl",
+              "pl"
+            ],
+            [
+              "lt",
+              "lt"
+            ],
+            [
+              "execution",
+              "execution"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ]
+          ],
+          "raw": true
+        },
+        "check": "contains(str(body), 'sys/homeapp/home/index.html') || contains(str(finalUrl), 'sys/homeapp')",
+        "error": "统一身份认证登录失败：请检查学号与密码是否正确，稍后再试"
+      }
+    ],
+    "success": "contains(str(body), 'sys/homeapp/home/index.html') || contains(str(finalUrl), 'sys/homeapp')",
+    "message": "let m = regexFirst(body, \"(?i)<[^>]*id\\\\s*=\\\\s*[\\\"']errormsghide[\\\"'][^>]*>([^<]+)<\", 1); len(trim(m)) > 0 ? trim(m) : regexFirst(body, \"(?i)<[^>]*id\\\\s*=\\\\s*[\\\"']errormsg[\\\"'][^>]*>([^<]+)<\", 1)",
+    "stop": "contains(str(body), '密码错误') || contains(str(body), '账号已锁定') || contains(str(body), '账号已被锁定') || contains(str(body), '已被冻结')",
+    "error": "统一身份认证登录失败：请检查学号与密码是否正确，或稍后再试",
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "httpStatus == 401 || contains(str(finalUrl), '/tpass/login') || contains(str(body), '请选择认证方式')"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "siteBase + '/sys/homeapp/api/home/currentUser.do'",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "siteBase + '/sys/homeapp/home/index.html'"
+        },
+        "body": [
+          [
+            "_",
+            "'1'"
+          ]
+        ]
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); contains(str(body), 'welcomeInfo') && str(b['code']) == '0' && b['datas'] != null && b['datas']['welcomeInfo'] != null && len(str(b['datas']['welcomeInfo']['xnxqdm'])) > 0",
+      "error": "读取当前学期失败：登录状态可能已失效，请稍后重试",
+      "outputs": [
+        [
+          "currentTerm",
+          "str(body['datas']['welcomeInfo']['xnxqdm'])"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "siteBase + '/sys/wdkbby/modules/xskcb/cxxljc.do'",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "siteBase + '/sys/wdkbby/*default/index.do'"
+        },
+        "body": [
+          [
+            "XN",
+            "termYear"
+          ],
+          [
+            "XQ",
+            "termNo"
+          ]
+        ]
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); contains(str(body), 'cxxljc') && str(b['code']) == '0' && b['datas'] != null && b['datas']['cxxljc'] != null",
+      "error": "校历信息读取失败：请稍后重试",
+      "outputs": [
+        [
+          "startDate",
+          "let r = body['datas']['cxxljc']['rows']; (r != null && len(r) > 0) ? substring(str(r[0]['XQKSRQ']), 0, 10) : ''"
+        ],
+        [
+          "totalWeeks",
+          "let r = body['datas']['cxxljc']['rows']; let v = (r != null && len(r) > 0) ? trim(str(r[0]['ZZC'])) : ''; len(regexFirst(v, '^[0-9]+$', 0)) > 0 && int(v) >= 1 && int(v) <= 30 ? int(v) : 20"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "POST",
+        "url": "siteBase + '/sys/wdkbby/modules/xskcb/cxxszhxqkb.do'",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "siteBase + '/sys/wdkbby/*default/index.do'"
+        },
+        "body": [
+          [
+            "XNXQDM",
+            "str(activeTerm)"
+          ]
+        ]
+      },
+      "once": true,
+      "probe": false,
+      "totalWeeks": "int(totalWeeks)",
+      "term": "str(activeTerm)",
+      "maxSections": "16",
+      "startDate": "str(startDate)",
+      "timeSlots": "['08:00-08:45','08:50-09:35','09:55-10:40','10:45-11:30','11:35-12:20','14:00-14:45','14:50-15:35','15:40-16:25','16:45-17:30','17:35-18:20','19:00-19:45','19:50-20:35','20:40-21:25']",
+      "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let r = contains(str(body), 'xszhxqkb') ? b['datas']['cxxszhxqkb']['rows'] : []; r == null ? [] : filter(r, fn(x) { let ks = trim(str(x['KSJC'])); let js = trim(str(x['JSJC'])); len(trim(str(x['KCM']))) > 0 && regexFirst(trim(str(x['SKZC'])), '^[01]+$', 0) != '' && regexFirst(trim(str(x['SKXQ'])), '^[1-7]$', 0) != '' && regexFirst(ks, '^[0-9]+$', 0) != '' && regexFirst(js, '^[0-9]+$', 0) != '' && int(ks) >= 1 && int(ks) <= int(js) && int(js) <= 16 })",
+      "row": {
+        "name": "trim(str(row['KCM']))",
+        "code": "str(row['KCH'])",
+        "group": "str(row['JXBID'])",
+        "teacher": "trim(str(row['SKJS']))",
+        "room": "trim(str(row['JASMC']))",
+        "sections": "[int(row['KSJC']), int(row['JSJC'])]",
+        "note": "str(row['KCXZDM_DISPLAY'])",
+        "day": "int(row['SKXQ'])",
+        "weeks": "let z = trim(str(row['SKZC'])); filter(range(1, len(z) + 1), fn(w) { charAt(z, w - 1) == '1' })"
+      },
+      "fallback": {
+        "candidates": "termCandidates",
+        "maxTries": 3
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "siteBase + '/sys/cjcx/modules/cjcx/xscjcx.do'",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "siteBase + '/sys/cjcx/*default/index.do'"
+        },
+        "body": [
+          [
+            "pageSize",
+            "str(pageSize)"
+          ],
+          [
+            "pageNumber",
+            "str(page)"
+          ]
+        ]
+      },
+      "pagination": {
+        "size": 100,
+        "total": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['xscjcx']; let t = n == null ? null : n['totalSize']; let s = trim(str(t)); regexFirst(s, '^[0-9]+$', 0) != '' ? int(s) : 0",
+        "maxPages": 20
+      },
+      "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['xscjcx']; let r = n == null ? null : n['rows']; r == null ? [] : r",
+      "rowTitle": "str(row['KCM'])",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "str(row['XNXQDM'])",
+          "key": "term"
+        },
+        {
+          "label": "课程代码",
+          "expr": "str(row['KCH'])"
+        },
+        {
+          "label": "课序号",
+          "expr": "str(row['KXH'])"
+        },
+        {
+          "label": "成绩",
+          "expr": "str(row['XSZCJMC'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "str(row['XF'])",
+          "key": "credits"
+        },
+        {
+          "label": "课程性质",
+          "expr": "str(row['KCXZDM_DISPLAY'])",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "str(row['KCLBDM_DISPLAY'])",
+          "key": "category"
+        },
+        {
+          "label": "是否及格",
+          "expr": "str(row['SFJG_DISPLAY'])"
+        }
+      ],
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); str(b['code']) == '0' && b['datas'] != null && b['datas']['xscjcx'] != null",
+      "message": "let m = str(pick(body, ['msg'])); m == 'null' ? '' : m",
+      "error": "成绩查询失败：登录状态可能已失效，请稍后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "siteBase + '/sys/wdkwapp/api/wdks/queryMyExamArrangeMent.do'",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "siteBase + '/sys/wdkwapp/*default/index.do'"
+        },
+        "body": [
+          [
+            "XNXQDM",
+            "str(activeTerm)"
+          ]
+        ]
+      },
+      "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['queryMyExamArrangeMent']; let a = n == null ? null : n['arranged']; a == null ? [] : a",
+      "rowTitle": "str(row['KCM'])",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "let d = str(row['KSRQ']); let s = str(row['KSSJ']); let e = str(row['JSSJ']); (len(d) > 0 && len(s) > 0 && len(e) > 0) ? d + ' ' + s + '-' + e : ''",
+          "key": "time"
+        },
+        {
+          "label": "考试地点",
+          "expr": "str(row['JASMC'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "str(row['ZWH'])",
+          "key": "seat"
+        },
+        {
+          "label": "考试类型",
+          "expr": "str(row['KSLXDM_DISPLAY'])",
+          "key": "examName"
+        },
+        {
+          "label": "课程代码",
+          "expr": "str(row['KCH'])"
+        },
+        {
+          "label": "任课教师",
+          "expr": "str(row['SKJS'])"
+        }
+      ],
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); str(b['code']) == '0' && b['datas'] != null && b['datas']['queryMyExamArrangeMent'] != null",
+      "message": "let m = str(pick(body, ['msg'])); m == 'null' ? '' : m",
+      "error": "考试安排查询失败：登录状态可能已失效，请稍后重试"
+    }
+  ]
+}

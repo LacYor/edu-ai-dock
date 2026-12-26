@@ -2,30 +2,28 @@
   "protocol_version": 2,
   "id": "hnkjedu",
   "name": "海南科技职业大学",
-  "description": "青果教务：在内嵌网页登录并导入 Cookie，按校历同步整学期课表，查询入学以来的主修成绩。",
-  "version": "1.0.1",
+  "description": "青果教务：使用学号和密码登录，会话到期后按需重新登录，支持校历、整学期课表和主修成绩查询。",
+  "version": "1.1.0",
   "maintainer": "hi-mitya",
   "category": "school",
   "fields": [
     {
-      "key": "cookie",
-      "label": "教务 Cookie",
-      "kind": "secret",
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
       "required": true,
       "group": "账号配置"
     },
     {
-      "key": "baseUrl",
-      "label": "教务登录入口",
-      "kind": "url",
+      "key": "password",
+      "label": "教务密码",
+      "kind": "secret",
       "required": true,
-      "default": "https://jwxt.hnkjedu.cn/cas/login.action",
-      "group": "教务设置"
+      "group": "账号配置"
     }
   ],
   "defs": {
     "root": "'https://jwxt.hnkjedu.cn'",
-    "sessionHeader": "let c = trim(cookie); len(regexFirst(c, '^[A-Fa-f0-9]{32}$', 0)) == 32 ? 'JSESSIONID=' + c : c",
     "homePage": "root + '/frame/homes.action'",
     "termOverride": "''",
     "target": "let y = int(substring(today(),0,4)); let m = int(substring(today(),5,7)); termOverride != '' ? termOverride : str(m >= 8 ? y : y - 1) + (m >= 3 && m <= 7 ? '-1' : '-0')",
@@ -34,7 +32,104 @@
     "hidden": "fn(html, key) { regexFirst(html, '<input[^>]*id\\\\s*=\\\\s*\"' + key + '\"[^>]*value\\\\s*=\\\\s*\"([^\"]*)\"', 1) }",
     "ordinal": "fn(date) { let y = int(substring(date,0,4)); let m = int(substring(date,5,7)); let a = m < 3 ? y - 1 : y; let b = m < 3 ? m + 9 : m - 3; 365*a + int(a/4) - int(a/100) + int(a/400) + int((153*b+2)/5) + int(substring(date,8)) }",
     "tableRows": "fn(html) { map(regexAll(html, '<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { map(regexAll(tr, '<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }) }) }",
-    "noCode": "fn(text) { trim(regexReplace(text, '^\\\\[[^\\\\]]*\\\\]', '')) }"
+    "noCode": "fn(text) { trim(regexReplace(text, '^\\\\[[^\\\\]]*\\\\]', '')) }",
+    "loginPage": "root + '/cas/login.action'",
+    "loginSid": "regexFirst(body, 'var\\\\s+_ssessionid\\\\s*=\\\\s*\"([A-Fa-f0-9]{32})\"', 1)",
+    "passwordFlags": "(regexFirst(password, '[0-9]', 0) != '' ? 8 : 0) + (regexFirst(password, '[a-z]', 0) != '' ? 4 : 0) + (regexFirst(password, '[A-Z]', 0) != '' ? 2 : 0) + (regexFirst(password, '[^0-9a-zA-Z]', 0) != '' ? 1 : 0)",
+    "loginForm": "let user = trim(username);\nlet policy = len(password) >= 6 && password != user ? '1' : '0';\n'_u=' + base64Encode(user + ';;' + pageSid) + '&_p=' + md5(md5(password) + md5('')) + '&randnumber=&isPasswordPolicy=' + policy + '&txt_mm_expression=' + str(passwordFlags) + '&txt_mm_length=' + str(len(password)) + '&txt_mm_userzh=' + (contains(password, user) ? '1' : '0') + '&hid_flag=1&hidlag=1&hid_dxyzm='",
+    "kingoKey": "fn(part) {\n  let digit = fn(i) { i < len(part) ? int(charAt(part,i)) : 0 };\n  let left = fn(a,b) { '00' + charAt('2233223322',a) + charAt('008844cc22',b) };\n  let right = fn(a,present) { (present ? '003' : '000') + charAt('2222aaaa66',a) };\n  hexDecodeBytes(left(digit(0),digit(2)) + left(digit(1),digit(3)) + right(digit(0),true) + right(digit(1),len(part)==4))\n}",
+    "kingoBlockText": "fn(text) { let hex = hexEncode(text); let words = join(map(chunk(hex,2), fn(b) { '00' + b }), ''); words + substring('000000000000', 0, (16 - len(words)%16)%16) }",
+    "kingoPass": "fn(data,part) { let cipher = desEcbEncrypt(hexDecodeBytes(data),kingoKey(part)); substring(hexEncode(base64DecodeBytes(cipher)),0,len(data)) }",
+    "kingoParams": "fn(text,key) {\n  let parts = chunk(key,4);\n  let a = kingoPass(kingoBlockText(text),parts[0]);\n  let b = kingoPass(a,parts[1]);\n  let c = kingoPass(b,parts[2]);\n  let d = kingoPass(c,parts[3]);\n  let e = kingoPass(d,parts[4]);\n  let f = kingoPass(e,parts[5]);\n  base64Encode(replace(replace(replace(replace(replace(replace(f,'a','A'),'b','B'),'c','C'),'d','D'),'e','E'),'f','F'))\n}"
+  },
+  "login": {
+    "attempts": 1,
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "httpStatus == 401 || contains(finalUrl, '/cas/login.action') || contains(finalUrl, '/frame/errors/405.jsp') || contains(body, '请重新登录') || regexFirst(body, '^\\\\s*<script>\\\\s*alert\\\\s*\\\\([\\\\s\\\\S]*?window\\\\.frmbody', 0) != ''",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "loginPage",
+          "raw": true,
+          "charset": "gbk"
+        },
+        "check": "loginSid != '' && regexFirst(body, 'yzmbt\\\\s*=\\\\s*\"0\"', 0) != ''",
+        "outputs": [
+          [
+            "pageSid",
+            "loginSid"
+          ]
+        ],
+        "error": "无法初始化登录或需要验证码，请在学校教务网页确认后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "root + '/frame/homepage?method=getTempDeskey'",
+          "raw": true,
+          "charset": "gbk",
+          "headers": {
+            "Referer": "loginPage"
+          }
+        },
+        "check": "regexFirst(trim(body), '^[0-9]{23,24}$', 0) != ''",
+        "outputs": [
+          [
+            "tempKey",
+            "trim(body)"
+          ]
+        ],
+        "error": "无法获取教务登录参数，请稍后再试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "root + '/frame/homepage?method=getTempNowtime'",
+          "raw": true,
+          "charset": "gbk",
+          "headers": {
+            "Referer": "loginPage"
+          }
+        },
+        "check": "regexFirst(trim(body), '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$', 0) != ''",
+        "outputs": [
+          [
+            "serverTime",
+            "trim(body)"
+          ]
+        ],
+        "error": "无法获取教务登录参数，请稍后再试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "root + '/cas/logon.action'",
+          "headers": {
+            "Referer": "loginPage",
+            "Origin": "root",
+            "X-Requested-With": "'XMLHttpRequest'"
+          },
+          "contentType": "application/x-www-form-urlencoded",
+          "vars": [
+            [
+              "plain",
+              "loginForm"
+            ]
+          ],
+          "body": {
+            "params": "kingoParams(plain,tempKey)",
+            "token": "md5(md5(plain)+md5(serverTime))",
+            "timestamp": "serverTime",
+            "deskey": "''",
+            "ssessionid": "pageSid"
+          }
+        }
+      }
+    ],
+    "success": "str(body['status']) == '200'",
+    "message": "str(body['message'])",
+    "error": "教务登录失败，请确认学号、密码或验证码要求"
   },
   "prepare": [
     {
@@ -43,14 +138,13 @@
         "url": "root + '/student/xkjg.wdkb.jsp?menucode=S20301'",
         "acceptHttpError": true,
         "headers": {
-          "Cookie": "sessionHeader",
           "Referer": "homePage"
         },
         "charset": "gbk",
         "raw": true
       },
       "check": "hidden(body, 'xh') != ''",
-      "error": "未能读取个人课表，请点「前往获取」，登录到教务首页后再导入 Cookie",
+      "error": "未能读取个人课表，请稍后重试",
       "outputs": [
         [
           "studentId",
@@ -63,7 +157,6 @@
         "method": "POST",
         "url": "root + '/public/SchoolCalendar.show.jsp'",
         "headers": {
-          "Cookie": "sessionHeader",
           "Referer": "root + '/public/SchoolCalendar.jsp'"
         },
         "charset": "gbk",
@@ -98,7 +191,6 @@
         "method": "GET",
         "url": "root + '/wsxk/xkjg.ckdgxsxdkchj_data10319.jsp?params=' + urlEncode(base64Encode('xn=' + year + '&xq=' + half + '&xh=' + studentId))",
         "headers": {
-          "Cookie": "sessionHeader",
           "Referer": "root + '/student/xkjg.wdkb.jsp?menucode=S20301'"
         },
         "charset": "gbk",
@@ -135,14 +227,13 @@
             "url": "root + '/student/xscj.stuckcj.jsp?menucode=S40303'",
             "acceptHttpError": true,
             "headers": {
-              "Cookie": "sessionHeader",
               "Referer": "homePage"
             },
             "charset": "gbk",
             "raw": true
           },
           "check": "hidden(body,'rxnj') != ''",
-          "error": "未能读取成绩查询页，请重新登录并导入 Cookie",
+          "error": "未能读取成绩查询页，请稍后重试",
           "outputs": [
             [
               "entryYear",
@@ -160,7 +251,6 @@
         "url": "root + '/student/xscj.stuckcj_data.jsp'",
         "acceptHttpError": true,
         "headers": {
-          "Cookie": "sessionHeader",
           "Referer": "root + '/student/xscj.stuckcj.jsp?menucode=S40303'"
         },
         "charset": "gbk",

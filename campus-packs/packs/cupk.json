@@ -1,0 +1,257 @@
+{
+  "protocol_version": 2,
+  "id": "cupk",
+  "name": "中国石油大学（北京）克拉玛依校区",
+  "version": "1.0.0",
+  "maintainer": "NexioSchedule",
+  "category": "school",
+  "description": "中国石油大学（北京）克拉玛依校区 EAMS 教务：在「前往获取」中通过学校统一身份认证登录后导入教务 Cookie，可同步学期课表、查询成绩与考试安排。",
+  "fields": [
+    {
+      "key": "baseUrl",
+      "label": "教务登录入口（保持默认，点「前往获取」完成统一身份认证）",
+      "kind": "url",
+      "required": true,
+      "default": "https://eams.cupk.edu.cn/student/sso/login?targetUrl=/student/home",
+      "group": "教务设置"
+    },
+    {
+      "key": "cookie",
+      "label": "教务 Cookie（在「前往获取」中登录后导入）",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    }
+  ],
+  "defs": {
+    "eamsBase": "'https://eams.cupk.edu.cn/student'",
+    "preferredSemesterId": "''",
+    "numberOrZero": "fn(value) {\n  let digits = regexFirst(trim(value), '^[0-9]+$', 0);\n  digits == '' ? 0 : int(digits)\n}",
+    "semesterBlocks": "fn(html) {\n  let serialized = regexFirst(html, \"var\\\\s+semesters\\\\s*=\\\\s*JSON\\\\.parse\\\\(\\\\s*'([^']*)'\\\\s*\\\\)\", 1);\n  let json = replace(serialized, '\\\\\"', '\"');\n  regexAll(json, '\\\\{[^{}]*\\\\}', 0)\n}",
+    "schoolSemesters": "filter(map(semesterBlocks(body), fn(block) {\n  {\n    id: regexFirst(block, '\"id\"\\\\s*:\\\\s*([0-9]+)', 1),\n    name: regexFirst(block, '\"nameZh\"\\\\s*:\\\\s*\"([^\"]+)\"', 1),\n    code: regexFirst(block, '\"code\"\\\\s*:\\\\s*\"([^\"]+)\"', 1),\n    schoolYear: regexFirst(block, '\"schoolYear\"\\\\s*:\\\\s*\"([^\"]+)\"', 1),\n    season: regexFirst(block, '\"season\"\\\\s*:\\\\s*\"([A-Z]+)\"', 1),\n    startDate: regexFirst(block, '\"startDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1),\n    endDate: regexFirst(block, '\"endDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1)\n  }\n}), fn(s) { s['id'] != '' && s['code'] != '' && s['startDate'] != '' && s['endDate'] >= s['startDate'] })",
+    "selectSemester": "let candidates = schoolSemesters;\nlet preferred = filter(candidates, fn(s) { s['id'] == preferredSemesterId });\nlet started = filter(candidates, fn(s) { s['startDate'] <= today() });\nlet latest = filter(started, fn(s) {\n  len(filter(started, fn(t) { t['startDate'] > s['startDate'] })) == 0\n});\nlen(preferred) > 0 ? preferred[0] : (len(latest) > 0 ? latest[0] : candidates[0])",
+    "termLabel": "fn(s) {\n  let season = s['season'];\n  let label = season == 'AUTUMN' ? '秋季学期' : (season == 'SPRING' ? '春季学期' : (season == 'SUMMER' ? '夏季学期' : ''));\n  label != '' && s['schoolYear'] != '' ? s['schoolYear'] + '学年' + label : s['code']\n}",
+    "dayNumber": "fn(d) {\n  let y = int(substring(d, 0, 4));\n  let m = int(substring(d, 5, 7));\n  let day = int(substring(d, 8, 10));\n  let cumulativeDays = [0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334];\n  let leap = (y % 4 == 0 && y % 100 != 0) || y % 400 == 0;\n  let yy = y - 1;\n  yy * 365 + int(yy / 4) - int(yy / 100) + int(yy / 400) + cumulativeDays[m - 1] + day + (leap && m > 2 ? 1 : 0)\n}",
+    "calendarWeeks": "int((dayNumber(semester['endDate']) - dayNumber(semester['startDate'])) / 7) + 1",
+    "courseName": "fn(r) { let name = trim(r['courseName']); name != '' ? name : trim(r['name']) }",
+    "courseWeeks": "fn(r) { filter(range(1, calendarWeeks + 1), fn(w) { has(r['weekIndexes'], w) }) }",
+    "courseTeachers": "fn(r) {\n  let teachers = r['teachers'];\n  teachers == null ? '' : (teachers == str(teachers) ? trim(teachers) : join(filter(map(teachers, fn(t) { trim(regexReplace(trim(str(t)), '\\\\s*\\\\([0-9]+\\\\)$', '')) }), fn(t) { t != '' }), '、'))\n}",
+    "timeTableLayout": "let students = body['studentTableVms'];\nstudents != null && len(students) > 0 && students[0] != null && students[0]['timeTableLayout'] != null ? students[0]['timeTableLayout'] : toMap([])",
+    "timeOfDay": "fn(t) {\n  let s = trim(str(t));\n  let h = regexFirst(s, '^([01]?[0-9]|2[0-3]):?([0-5][0-9])$', 1);\n  let m = regexFirst(s, '^([01]?[0-9]|2[0-3]):?([0-5][0-9])$', 2);\n  h == '' ? '' : padStart(h, 2, '0') + ':' + m\n}",
+    "studentBusinessId": "regexFirst(body, 'var\\\\s+studentIds\\\\s*=\\\\s*\\\\[\\\\s*([0-9]+)', 1)",
+    "transcriptSemesterIds": "let ids = filter(map(semesterBlocks(body), fn(block) { regexFirst(block, '\"id\"\\\\s*:\\\\s*([0-9]+)', 1) }), fn(id) { id != '' });\nlen(ids) > 0 ? ids : [semester['id']]",
+    "gradeRows": "flatMap(body['semesters'], fn(term) {\n  let grades = body['semesterId2studentGrades'][str(term['id'])];\n  grades == null ? [] : map(\n    filter(grades, fn(g) { trim(g['courseName']) != '' && g['published'] != false }),\n    fn(g) { { grade: g, term: trim(term['nameZh']) } }\n  )\n})",
+    "examTable": "regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"']exams[\\\"'][^>]*>([\\\\s\\\\S]*?)</table\\\\s*>\", 1)",
+    "cleanHtml": "fn(s) { trim(regexReplace(stripTags(s), '\\\\s+', ' ')) }",
+    "examRows": "flatMap(regexAll(examTable, '(?i)<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr\\\\s*>', 1), fn(tr) {\n  let cells = regexAll(tr, '(?i)<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td\\\\s*>', 1);\n  let type = len(cells) >= 7 ? cleanHtml(cells[0]) : '';\n  let code = len(cells) >= 7 ? cleanHtml(cells[1]) : '';\n  let name = len(cells) >= 7 ? cleanHtml(cells[2]) : '';\n  let classCode = len(cells) >= 7 ? cleanHtml(cells[3]) : '';\n  let time = len(cells) >= 7 ? replace(cleanHtml(cells[4]), '~', '-') : '';\n  let location = len(cells) >= 7 ? cleanHtml(cells[5]) : '';\n  let status = len(cells) >= 7 ? cleanHtml(cells[6]) : '';\n  len(cells) < 7 || type == '考试类型' || code == '' || name == '' ? [] : [{ name: name, code: code, classCode: classCode, type: type, time: time, location: location, status: status }]\n})",
+    "timetableTimeSlots": "let units = timeTableLayout['courseUnitList'];\nlet valid = units == null ? [] : filter(units, fn(unit) {\n  let n = numberOrZero(unit['indexNo']);\n  let start = timeOfDay(unit['startTime']);\n  let end = timeOfDay(unit['endTime']);\n  n >= 1 && n <= 30 && start != '' && end != '' && end > start\n});\nmap(valid, fn(unit) { {number: numberOrZero(unit['indexNo']), start: timeOfDay(unit['startTime']), end: timeOfDay(unit['endTime'])} })",
+    "timetableRows": "let students = body['studentTableVms'];\nlet activities = len(students) > 0 && students[0]['activities'] != null ? students[0]['activities'] : students;\nfilter(activities, fn(r) {\n  let day = numberOrZero(r['weekday']);\n  let start = numberOrZero(r['startUnit']);\n  let end = numberOrZero(r['endUnit']);\n  courseName(r) != '' && day >= 1 && day <= 7 && start >= 1 && end >= start && len(courseWeeks(r)) > 0\n})",
+    "fallbackCandidates": "let remaining = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] <= today() });\nlet ordered = flatMap(range(0, len(remaining)), fn(i) {\n  filter(remaining, fn(s) { len(filter(remaining, fn(t) { t['startDate'] > s['startDate'] })) == i })\n});\nmap(ordered, fn(s) { {preferredSemesterId: s['id']} })",
+    "gradePageCheck": "httpStatus == 200 && regexFirst(body, 'var\\\\s+studentId\\\\s*=\\\\s*[0-9]+', 0) != ''"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/course-table'",
+        "headers": {
+          "Cookie": "trim(cookie)"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && len(schoolSemesters) > 0 && studentBusinessId != ''",
+      "error": "无法读取教务页面，请在「前往获取」中重新登录统一身份认证并导入教务 Cookie",
+      "outputs": [
+        [
+          "semesters",
+          "schoolSemesters"
+        ],
+        [
+          "semester",
+          "selectSemester"
+        ],
+        [
+          "studentId",
+          "studentBusinessId"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/course-table/semester/' + str(semester['id']) + '/print-data'",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)"
+        },
+        "body": [
+          [
+            "semesterId",
+            "str(semester['id'])"
+          ],
+          [
+            "hasExperiment",
+            "'true'"
+          ]
+        ]
+      },
+      "once": true,
+      "term": "termLabel(semester)",
+      "startDate": "semester['startDate']",
+      "totalWeeks": "calendarWeeks",
+      "maxSections": "let sections = numberOrZero(timeTableLayout['maxIndexNo']); sections > 0 ? sections : 14",
+      "timeSlots": "timetableTimeSlots",
+      "rows": "timetableRows",
+      "row": {
+        "name": "courseName(row)",
+        "code": "trim(row['courseCode'])",
+        "group": "trim(row['lessonCode'])",
+        "teacher": "courseTeachers(row)",
+        "room": "trim(row['room'])",
+        "sections": "[numberOrZero(row['startUnit']), numberOrZero(row['endUnit'])]",
+        "day": "numberOrZero(row['weekday'])",
+        "weeks": "courseWeeks(row)"
+      },
+      "fallback": {
+        "candidates": "fallbackCandidates",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "eamsBase + '/for-std/grade/sheet/semester-index/' + studentId",
+            "headers": {
+              "Cookie": "trim(cookie)"
+            },
+            "raw": true,
+            "acceptHttpError": true
+          },
+          "check": "gradePageCheck",
+          "error": "无法读取成绩页面，请在「前往获取」中重新登录统一身份认证并导入教务 Cookie",
+          "outputs": [
+            [
+              "gradeSemesterIds",
+              "transcriptSemesterIds"
+            ]
+          ]
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/grade/sheet/info/' + studentId",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'",
+          "Cookie": "trim(cookie)"
+        },
+        "body": [
+          [
+            "semester",
+            "page <= len(gradeSemesterIds) ? gradeSemesterIds[page - 1] : '999999'"
+          ]
+        ]
+      },
+      "pagination": {
+        "size": 1,
+        "total": "1000000",
+        "maxPages": 24
+      },
+      "check": "body['semesters'] != null && body['semesterId2studentGrades'] != null",
+      "error": "成绩查询失败，请重新登录教务系统或稍后重试",
+      "rows": "gradeRows",
+      "rowTitle": "trim(row['grade']['courseName'])",
+      "columns": [
+        {
+          "key": "term",
+          "label": "学期",
+          "expr": "row['term']"
+        },
+        {
+          "key": "score",
+          "label": "成绩",
+          "expr": "row['grade']['gaGrade'] != null ? str(row['grade']['gaGrade']) : ''"
+        },
+        {
+          "key": "credits",
+          "label": "学分",
+          "expr": "row['grade']['credits'] != null ? str(row['grade']['credits']) : ''"
+        },
+        {
+          "key": "type",
+          "label": "课程性质",
+          "expr": "trim(str(row['grade']['courseProperty']))"
+        },
+        {
+          "label": "课程类别",
+          "expr": "trim(str(row['grade']['courseType']))"
+        },
+        {
+          "label": "绩点",
+          "expr": "row['grade']['gp'] != null ? str(row['grade']['gp']) : ''"
+        },
+        {
+          "label": "课程代码",
+          "expr": "trim(str(row['grade']['courseCode']))"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/exam-arrange/info/' + studentId",
+        "headers": {
+          "Cookie": "trim(cookie)"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "examTable != ''",
+      "error": "考试查询失败，请重新登录教务系统或稍后重试",
+      "rows": "examRows",
+      "rowTitle": "row['name']",
+      "columns": [
+        {
+          "key": "time",
+          "label": "时间",
+          "expr": "row['time']"
+        },
+        {
+          "key": "location",
+          "label": "地点",
+          "expr": "row['location']"
+        },
+        {
+          "key": "examName",
+          "label": "考试类别",
+          "expr": "row['type']"
+        },
+        {
+          "label": "教学班代码",
+          "expr": "row['classCode']"
+        },
+        {
+          "key": "note",
+          "label": "状态",
+          "expr": "row['status']"
+        }
+      ]
+    }
+  ]
+}

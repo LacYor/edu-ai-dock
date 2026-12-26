@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "jju",
   "name": "九江学院",
-  "description": "通过九江学院教务系统原生登录（RSA 加密密码，图形验证码自动识别并重试），可同步学期课表、查询历年成绩与考试安排。",
-  "version": "1.1.2",
+  "description": "仅限校园网使用。通过九江学院教务系统原生登录（RSA 加密密码，图形验证码自动识别并重试），可同步学期课表、查询历年成绩与考试安排。",
+  "version": "1.1.3",
   "maintainer": "Mineocean",
   "category": "school",
   "fields": [
@@ -197,6 +197,16 @@
           "key": "score"
         },
         {
+          "label": "成绩性质",
+          "expr": "pick(row, ['ksxz'])",
+          "key": "examType"
+        },
+        {
+          "label": "成绩备注",
+          "expr": "pick(row, ['cjbz'])",
+          "key": "gradeNote"
+        },
+        {
           "label": "绩点",
           "expr": "pick(row, ['jd'])",
           "key": "gpa"
@@ -220,6 +230,11 @@
           "label": "课程类别",
           "expr": "pick(row, ['kclbmc'])",
           "key": "category"
+        },
+        {
+          "label": "课程代码",
+          "expr": "pick(row, ['kch'])",
+          "key": "courseCode"
         }
       ],
       "pagination": {

@@ -1,0 +1,287 @@
+{
+  "protocol_version": 2,
+  "id": "hfut",
+  "name": "合肥工业大学教务（WebVPN）",
+  "description": "合肥工业大学本科教务（WebVPN）Cookie 模式功能包：由于统一身份认证启用了图形验证码，请点击「前往获取」登录 WebVPN 并进入「教务系统（学生）」完成认证后导入会话 Cookie。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
+  "version": "1.0.1",
+  "maintainer": "SleepDown",
+  "category": "school",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "登录后的 Cookie",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "WebVPN 教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://webvpn.hfut.edu.cn/http/77726476706e69737468656265737421faef469034247d1e760e9cb8d6502720ede479/eams5-student/login",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "activeSemId": "''",
+    "eamsBase": "let u = trim(baseUrl); let i = indexOf(u, '/eams5-student'); i >= 0 ? substring(u, 0, i + 14) : regexReplace(u, '/+$', '') + '/eams5-student'",
+    "inferredSemEn": "let y = int(substring(today(), 0, 4)); let m = int(substring(today(), 5, 7)); m >= 8 ? str(y) + '-' + str(y + 1) + '-1' : (m <= 1 ? str(y - 1) + '-' + str(y) + '-1' : str(y - 1) + '-' + str(y) + '-2')",
+    "isDigits": "fn(v) { regexFirst(trim(str(v)), '^[0-9]+$', 0) != '' }",
+    "numOrZero": "fn(v) { let t = trim(str(v)); regexFirst(t, '^[0-9]+$', 0) != '' ? int(t) : 0 }",
+    "lessonField": "fn(list, id, keys) { let hits = filter(list, fn(l) { str(l['id']) == str(id) }); len(hits) > 0 ? trim(str(pick(hits[0], keys))) : '' }",
+    "findUnitNo": "fn(units, key, target) { let hits = filter(units, fn(u) { str(u[key]) == str(target) }); len(hits) > 0 ? int(hits[0]['indexNo']) : 0 }",
+    "roomText": "fn(r) { let rm = r['room']; let name = rm != null ? trim(str(pick(rm, ['nameZh', 'nameEn']))) : ''; len(name) > 0 ? name : trim(str(pick(r, ['customPlace']))) }",
+    "campusText": "fn(r) { let rm = r['room']; let b = rm != null ? rm['building'] : null; let c = b != null ? b['campus'] : null; c != null ? trim(str(pick(c, ['nameZh']))) : '' }",
+    "teacherText": "fn(r, list) { let p = trim(str(pick(r, ['personName']))); let hits = filter(list, fn(l) { str(l['id']) == str(r['lessonId']) }); let tal = len(hits) > 0 ? hits[0]['teacherAssignmentList'] : null; len(p) > 0 ? p : (tal != null ? join(filter(map(tal, fn(t) { trim(str(pick(t, ['name']))) }), fn(n) { len(n) > 0 }), '、') : '') }",
+    "fallbackSemesters": "let cur = numOrZero(resolvedSemId); let others = filter(semOptions, fn(s) { let id = str(s['id']); isDigits(id) && id != str(resolvedSemId) }); let past = filter(others, fn(s) { numOrZero(s['id']) <= cur }); let future = filter(others, fn(s) { numOrZero(s['id']) > cur }); map(flatMap([past, future], fn(g) { g }), fn(s) { {'activeSemId': str(s['id'])} })"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/course-table'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && regexFirst(body, 'var\\\\s+semesters\\\\s*=\\\\s*JSON\\\\.parse', 0) != '' && (regexFirst(finalUrl, '/info/(\\\\d+)', 1) != '' || regexFirst(body, 'studentId\\\\s*=\\\\s*(\\\\d+)', 1) != '')",
+      "error": "WebVPN 教务课表页加载失败：会话 Cookie 可能已过期或尚未进入教务系统，请点击「前往获取」登录 WebVPN 并打开「教务系统（学生）」后重新导入 Cookie",
+      "message": "httpStatus != 200 ? 'WebVPN 教务课表页加载失败（HTTP ' + str(httpStatus) + '），请重新登录并导入 Cookie' : ''",
+      "outputs": [
+        [
+          "stdId",
+          "let u = regexFirst(finalUrl, '/info/(\\\\d+)', 1); len(u) > 0 ? u : regexFirst(body, 'studentId\\\\s*=\\\\s*(\\\\d+)', 1)"
+        ],
+        [
+          "bizType",
+          "let b = regexFirst(body, 'bizTypeId\\\\s*[:=]\\\\s*(\\\\d+)', 1); len(b) > 0 ? b : '2'"
+        ],
+        [
+          "semOptions",
+          "let raw = replace(regexFirst(body, \"var\\\\s+semesters\\\\s*=\\\\s*JSON\\\\.parse\\\\(\\\\s*'([^']+)'\", 1), '\\\\\"', '\"'); filter(map(regexAll(raw, '\\\\{[^}]+\\\\}', 0), fn(o) { {'id': regexFirst(o, '\"id\"\\\\s*:\\\\s*(\\\\d+)', 1), 'name': regexFirst(o, '\"nameEn\"\\\\s*:\\\\s*\"([^\"]+)\"', 1), 'startDate': regexFirst(o, '\"startDate\"\\\\s*:\\\\s*\"(\\\\d{4}-\\\\d{2}-\\\\d{2})\"', 1)} }), fn(s) { isDigits(s['id']) })"
+        ],
+        [
+          "resolvedSemId",
+          "let ov = trim(str(activeSemId)); let sel1 = regexFirst(body, '<option[^>]*selected[^>]*value\\\\s*=\\\\s*\"(\\\\d+)\"', 1); let sel2 = regexFirst(body, '<option[^>]*value\\\\s*=\\\\s*\"(\\\\d+)\"[^>]*selected', 1); let sel = len(sel1) > 0 ? sel1 : sel2; let byInfer = filter(semOptions, fn(s) { str(s['name']) == inferredSemEn }); isDigits(ov) ? ov : (len(byInfer) > 0 ? str(byInfer[0]['id']) : (isDigits(sel) ? sel : (len(semOptions) > 0 ? str(semOptions[0]['id']) : '')))"
+        ],
+        [
+          "termName",
+          "let hits = filter(semOptions, fn(s) { str(s['id']) == str(resolvedSemId) }); len(hits) > 0 && len(str(hits[0]['name'])) > 0 ? str(hits[0]['name']) : inferredSemEn"
+        ],
+        [
+          "termStartDate",
+          "let hits = filter(semOptions, fn(s) { str(s['id']) == str(resolvedSemId) }); len(hits) > 0 ? str(hits[0]['startDate']) : ''"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/course-table/get-data'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "eamsBase + '/for-std/course-table/info/' + stdId"
+        },
+        "body": [
+          [
+            "bizTypeId",
+            "bizType"
+          ],
+          [
+            "semesterId",
+            "resolvedSemId"
+          ],
+          [
+            "dataId",
+            "stdId"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && body['lessonIds'] != null && body['weekIndices'] != null",
+      "error": "课表元数据获取失败：请检查 WebVPN 会话 Cookie 是否有效",
+      "outputs": [
+        [
+          "lessonIds",
+          "body['lessonIds'] != null ? body['lessonIds'] : []"
+        ],
+        [
+          "weekCount",
+          "let wi = body['weekIndices']; wi != null && len(wi) > 0 ? max(int(wi[len(wi) - 1]), len(wi)) : 19"
+        ],
+        [
+          "layoutId",
+          "trim(str(pick(body, ['timeTableLayoutId'])))"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/ws/schedule-table/timetable-layout'",
+        "contentType": "application/json;charset=UTF-8",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "eamsBase + '/for-std/course-table/info/' + stdId"
+        },
+        "bodyJson": "isDigits(layoutId) ? {'timeTableLayoutId': int(layoutId)} : {'timeTableLayoutId': null}",
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && body['result'] != null",
+      "error": "作息时间表获取失败：请检查 WebVPN 会话 Cookie 是否有效",
+      "outputs": [
+        [
+          "unitList",
+          "let r = body['result']; r != null && r['courseUnitList'] != null ? r['courseUnitList'] : []"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/ws/schedule-table/datum'",
+        "contentType": "application/json;charset=UTF-8",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "eamsBase + '/for-std/course-table/info/' + stdId"
+        },
+        "bodyJson": "{'lessonIds': lessonIds, 'studentId': int(stdId), 'weekIndex': ''}",
+        "acceptHttpError": true
+      },
+      "check": "body['result'] != null || len(lessonIds) == 0",
+      "error": "课表数据加载失败：请重新登录 WebVPN 并导入 Cookie",
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": false,
+      "totalWeeks": "int(weekCount)",
+      "term": "termName",
+      "maxSections": "len(unitList) > 0 ? len(unitList) : 12",
+      "startDate": "termStartDate",
+      "timeSlots": "map(filter(unitList, fn(u) { len(trim(str(pick(u, ['startTimeText'])))) == 5 && len(trim(str(pick(u, ['endTimeText'])))) == 5 }), fn(u) { {'number': int(u['indexNo']), 'start': trim(str(u['startTimeText'])), 'end': trim(str(u['endTimeText']))} })",
+      "rows": "let res = body['result']; let sl = res != null ? res['scheduleList'] : null; sl != null ? filter(sl, fn(r) { isDigits(r['weekday']) && numOrZero(r['weekday']) >= 1 && numOrZero(r['weekday']) <= 7 && isDigits(r['weekIndex']) && numOrZero(r['weekIndex']) >= 1 }) : []",
+      "row": {
+        "name": "lessonField(body['result']['lessonList'], row['lessonId'], ['courseName', 'name'])",
+        "code": "lessonField(body['result']['lessonList'], row['lessonId'], ['code'])",
+        "group": "''",
+        "teacher": "teacherText(row, body['result']['lessonList'])",
+        "room": "roomText(row)",
+        "sections": "let s = findUnitNo(unitList, 'startTime', row['startTime']); let e = findUnitNo(unitList, 'endTime', row['endTime']); (s >= 1 && e >= s) ? [s, e] : []",
+        "note": "campusText(row)",
+        "day": "numOrZero(row['weekday'])",
+        "weeks": "[numOrZero(row['weekIndex'])]"
+      },
+      "fallback": {
+        "candidates": "fallbackSemesters",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/grade/sheet/info/' + stdId",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "eamsBase + '/for-std/grade/sheet/semester-index/' + stdId"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "regexFirst(body, 'student-grade-table', 0) != ''",
+      "error": "成绩页面加载失败：WebVPN 会话 Cookie 可能已过期，请重新登录并导入 Cookie",
+      "rows": "filter(flatMap(regexAll(body, '<h3[^>]*>[^<]+</h3>[\\\\s\\\\S]*?<tbody[^>]*>[\\\\s\\\\S]*?</tbody>', 0), fn(blk) { let sem = trim(stripTags(regexFirst(blk, '<h3[^>]*>([^<]+)</h3>', 1))); map(regexAll(blk, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { let tds = map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }); {'sem': sem, 'tds': tds} }) }), fn(r) { len(r['tds']) >= 6 && len(r['tds'][0]) > 0 })",
+      "rowTitle": "row['tds'][0]",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "row['tds'][5]",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "row['tds'][4]",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "row['tds'][3]",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "row['sem']",
+          "key": "term"
+        },
+        {
+          "label": "课程代码",
+          "expr": "row['tds'][1]",
+          "key": "code"
+        },
+        {
+          "label": "成绩明细",
+          "expr": "len(row['tds']) >= 7 ? row['tds'][6] : ''",
+          "key": "note"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/for-std/exam-arrange/info/' + stdId",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "eamsBase + '/for-std/exam-arrange'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "regexFirst(body, 'id\\\\s*=\\\\s*[\"\\']exams[\"\\']', 0) != ''",
+      "error": "考试信息页面加载失败：WebVPN 会话 Cookie 可能已过期，请重新登录并导入 Cookie",
+      "rows": "let tb = regexFirst(body, '<table[^>]*id\\\\s*=\\\\s*[\"\\']exams[\"\\'][\\\\s\\\\S]*?<tbody[^>]*>([\\\\s\\\\S]*?)</tbody>', 1); filter(map(regexAll(tb, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }) }), fn(tds) { len(tds) >= 3 && len(tds[0]) > 0 })",
+      "rowTitle": "row[0]",
+      "columns": [
+        {
+          "label": "时间",
+          "expr": "let t = replace(replace(row[1], '~', '-'), '～', '-'); regexFirst(t, '\\\\d{4}-\\\\d{2}-\\\\d{2}\\\\s+\\\\d{1,2}:\\\\d{2}\\\\s*-\\\\s*\\\\d{1,2}:\\\\d{2}', 0) != '' ? regexReplace(t, '\\\\s*-\\\\s*', '-') : ''",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "row[2]",
+          "key": "location"
+        },
+        {
+          "label": "备注",
+          "expr": "join(filter([len(row) >= 5 ? row[4] : '', len(row) >= 4 ? row[3] : ''], fn(x) { len(x) > 0 }), ' · ')",
+          "key": "note"
+        }
+      ]
+    }
+  ]
+}
