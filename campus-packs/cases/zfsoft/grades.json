@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "items": [
+        {
+          "kcmc": "示例课",
+          "cj": "95",
+          "xf": "3"
+        }
+      ]
+    },
+    "httpStatus": 200
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课",
+        "fields": {
+          "score": "95",
+          "credits": "3"
+        }
+      }
+    ]
+  }
+}

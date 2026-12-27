@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "section-limit",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "data": [
+        {
+          "courseName": "示例课",
+          "classTime1": "1-3星期一第1-2节;1-3星期二第14节"
+        }
+      ]
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "maxSections": 13
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "name": "示例课",
+        "day": 1,
+        "sections": [
+          1,
+          2
+        ],
+        "weeks": [
+          1,
+          2,
+          3
+        ]
+      }
+    ]
+  }
+}

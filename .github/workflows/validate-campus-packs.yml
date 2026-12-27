@@ -1,0 +1,48 @@
+name: validate-campus-packs
+
+on:
+  pull_request:
+    paths:
+      - "campus-packs/**"
+      - ".gitattributes"
+      - ".github/workflows/validate-campus-packs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "campus-packs/**"
+      - ".gitattributes"
+      - ".github/workflows/validate-campus-packs.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run authoring tool tests
+        working-directory: campus-packs
+        run: python -m unittest discover -s tests
+
+      - name: Validate campus packs and index
+        run: python campus-packs/validate_pack.py
+
+      - name: Replay shared cases and check version increments
+        working-directory: campus-packs
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if [[ -n "$BASE" && ! "$BASE" =~ ^0+$ ]] && git cat-file -e "$BASE:campus-packs/packs" 2>/dev/null; then
+            python pack.py check --all --base "$BASE"
+          else
+            python pack.py check --all
+          fi

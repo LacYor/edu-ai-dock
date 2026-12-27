@@ -76,7 +76,7 @@
 
 ### 第 5 步：写包与索引
 
-1. `id` 用小写拼音/英文+下划线，文件 `packs/<id>.json`；最少包含 `protocol_version: 2`、`id`、`name`、`version`、`maintainer`、`category: "school"`、`description`、`fields`、`capabilities`（含 `timetable`）。完整 schema 见 [docs/protocol.md](docs/protocol.md)，结构参考已有包。
+1. 可用 `python3 pack.py new <id> --mode once --auth cookie` 建骨架（模式按实测选择）。`id` 用小写拼音/英文+下划线，文件 `packs/<id>.json`；最少包含 `protocol_version: 2`、`id`、`name`、`version`、`maintainer`、`category: "school"`、`description`、`fields`、`capabilities`（含 `timetable`）。完整 schema 见 [docs/protocol.md](docs/protocol.md)，结构参考已有包。
 2. 注意：
    - **字段最少化**：只留用户必须提供的（账号/密码/`baseUrl`），能自动推断的参数不暴露成字段；`baseUrl` 默认值填真实入口；密码/Cookie 用 `kind: "secret"`；
    - 表达式固定字符串带引号（`"'application/json'"`）；JSON 里正则写 `\\d`；复用逻辑放顶层 `defs`；
@@ -86,13 +86,13 @@
    - 验证码模型只在需要时声明：`captcha_models` + `captcha(...)`，详见 [captcha.md](docs/extensions/captcha.md)；
    - `grades`/`exams`/`credits` 的 `id` 必须用这三个名字。
 3. **只用已有原语**（md5/sha1/sha256、AES-CBC/ECB、DES/3DES、RSA、Base64/Hex、htmlGrids/regexAll 等，清单见 [docs/protocol.md](docs/protocol.md) 与 `campus_expr.py` 的 `BUILTIN_NAMES`），不重复造。确实缺通用原语时**不要自行扩展引擎**：降级 Cookie 或在汇报中列为待办，说明缺哪个原语、期望语义。
-4. `index.json` 追加摘要，`path` 为 `packs/<id>.json`，`version` 与包一致。
+4. 在 `cases/<id>/` 补构造的回归样例。按 [维护手册](docs/authoring.md) 执行 `python3 pack.py check <id>` 和 `python3 pack.py finish <id>` 生成 `index.json`。禁止手编索引。所有包版本采用三段数字，字节变化时递增。
 
-**本步产出**：`packs/<id>.json` + `index.json` 条目（缺原语时附待办说明）。
+**本步产出**：`packs/<id>.json`、合成样例与自动生成的 `index.json` 条目（缺原语时附待办说明）。
 
 ### 第 6 步：校验与真实账号实测
 
-1. `python3 validate_pack.py`（或只校验 `packs/<id>.json`）确保通过。校验接入引擎表达式镜像 `campus_expr.py`：真实解析语法、真实求值判 `row.weeks` 是否为列表、自由变量分析判 `check` 是否引用了本步才算出的 outputs。**`campus_expr.py` 是客户端引擎的逐语义镜像，禁止修改**；可用它本地真实求值核对表达式，如 `python3 campus_expr.py "weekRanges(pick(row,['zcd']))" --env '{"row":{"zcd":"1-8,10"}}'`。
+1. 先 `python3 pack.py check --all` 回放合成样例，再 `python3 validate_pack.py`（或只校验 `packs/<id>.json`）确保通过。校验接入引擎表达式镜像 `campus_expr.py`：真实解析语法、真实求值判 `row.weeks` 是否为列表、自由变量分析判 `check` 是否引用了本步才算出的 outputs。**`campus_expr.py` 是客户端引擎的逐语义镜像，禁止修改**；可用它本地真实求值核对表达式，如 `python3 campus_expr.py "weekRanges(pick(row,['zcd']))" --env '{"row":{"zcd":"1-8,10"}}'`。
 2. 用真实账号做 HTTP 实测复核（浏览器或临时 HTTP 脚本，凭据只经环境变量/内存注入，跑完即删）：登录链每跳、课表/成绩/考试接口各请求一次，把真实响应与包内 check/rows 语义逐条人工核对——星期/节次/周次/课程名、term/totalWeeks/startDate、成绩条数、考试条数与官方页面一致，周次须为列表且范围正确。拿不到非空数据的项目如实标注。临时脚本/验证码图片/日志清理，确认仓库无凭据残留。
 3. 引擎联调（testLogin→课表→成绩→考试）、验收测试、应用内验收由集成方在客户端仓库执行，**不由你操作**；把真实响应样例、期望 term/totalWeeks/startDate/各能力条数、已核对的解析语义整理成交接说明，标注空数据未验证项与缺原语待办。
 
@@ -120,13 +120,15 @@
 - [ ] 真实账号 HTTP 实测已核对响应形状与解析语义；引擎联调/验收测试已列入交接，未冒充「引擎已验证」。
 - [ ] HTML 片段 check/提取用容空格正则，无空格敏感字面量；列表字段未走 `pick`。
 - [ ] `sessionExpired` 仅在 `login` 下；Cookie 模式用 `acceptHttpError` + 真实数据节点的 `check`/`message`。
-- [ ] `rows`/解析过滤对缺字段/空串安全（先校验再 `int`）；`timeSlots` 每项含合法 `start`/`end`；fallback 候选最近优先且 `prepare` 输出未与 `defs` 同名。
+- [ ] `rows`/解析过滤对缺字段/空串安全（先校验再 `int`）；`timeSlots` 每项含合法 `start`/`end`（同节次多套时刻时可成对提供可选 `row.startTime`/`row.endTime`）；fallback 候选最近优先且 `prepare` 输出未与 `defs` 同名。
+- [ ] 已避开常见表达式误区：`has(list, item)` 未用于对象键判断，`max`/`min` 传两个整数，`reverse` 仅用于字符串。
+- [ ] `login.attempts` 控制在 4 次以内（确需更高时在汇报说明风控与 `stop` 条件）。
 - [ ] 已先查本仓库 `resources/` 与拾光仓库脚本：有则照抄解析语义，无则说明现场编写。
 - [ ] `timetable` 已声明，`term`/`maxSections` 已填；自动学期推断 + 空课表回退可用；总周数/开学日来自校历。
 - [ ] 解析已对照参考脚本的合并/周次/缺字段语义，用真实返回或真实形状样例核对。
 - [ ] 成绩跨学期 + 分页；非空数据未验证的解析已注明。
 - [ ] 涉及验证码时已按 captcha 扩展核对模型声明与降级方案。
-- [ ] `grades`/`exams`/`credits` id 与语义键按 [docs/protocol.md 4.2](docs/protocol.md#42-列语义键-columnskey) 标注。
+- [ ] `grades`/`exams`/`credits` id 与语义键按 [docs/protocol.md 4.2](docs/protocol.md#42-列语义键-columnskey) 标注（接口直接返回已修学分时标 `credits.done`）。
 - [ ] 只用已有原语；缺原语已列为待办，未自行扩展引擎。
 - [ ] 只提交本任务文件，未删除/改动其它包与文件，用户自己的未提交修改未动。
 - [ ] 最终回复无密码/Cookie 原文；临时文件与凭据残留已清理。

@@ -1,0 +1,4 @@
+# Lock line endings for campus-packs declarative assets and validators
+campus-packs/**/*.json text eol=lf
+campus-packs/**/*.py text eol=lf
+campus-packs/**/*.md text eol=lf

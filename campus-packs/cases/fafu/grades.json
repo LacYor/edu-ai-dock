@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "body": "<html><body>\n<table>\n<tr><td>学年</td><td>学期</td><td>课程代码</td><td>课程名称</td><td>课程性质</td><td>课程归属</td><td>学分</td><td>成绩</td><td>补考成绩</td><td>是否重修</td><td>开课学院</td><td>绩点</td><td>备注</td><td>补考备注</td></tr>\n<tr><td>2024-2025</td><td>1</td><td>0001</td><td>示例课程甲</td><td>科类基础课</td><td></td><td>3.0</td><td>55.5</td><td>66.0</td><td></td><td>示例学院</td><td>0</td><td></td><td></td></tr>\n<tr><td>2024-2025</td><td>1</td><td>0002</td><td>示例课程乙</td><td>科类基础课</td><td></td><td>2.0</td><td>45</td><td>50</td><td></td><td>示例学院</td><td>0</td><td></td><td></td></tr>\n<tr><td>2024-2025</td><td>2</td><td>0003</td><td>示例课程丙</td><td>任意选修课</td><td>“四史”教育类</td><td>1.5</td><td>88</td><td></td><td></td><td>示例学院</td><td>3.80</td><td></td><td></td></tr>\n<tr><td>2024-2025</td><td>2</td><td>0004</td><td>示例课程丁</td><td>公共课</td><td></td><td>1.0</td><td>不合格</td><td>62</td><td></td><td>示例学院</td><td>0</td><td></td><td></td></tr>\n</table>\n</body></html>",
+    "httpStatus": 200
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "score": "66.0",
+          "credits": "3.0",
+          "term": "2024-2025 第1学期",
+          "type": "科类基础课",
+          "note": "初修成绩 55.5"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "score": "50",
+          "credits": "2.0",
+          "term": "2024-2025 第1学期",
+          "type": "科类基础课",
+          "note": "初修成绩 45"
+        }
+      },
+      {
+        "title": "示例课程丙",
+        "fields": {
+          "score": "88",
+          "credits": "1.5",
+          "term": "2024-2025 第2学期",
+          "type": "任意选修课",
+          "category": "“四史”教育类"
+        }
+      },
+      {
+        "title": "示例课程丁",
+        "fields": {
+          "score": "62",
+          "credits": "1.0",
+          "term": "2024-2025 第2学期",
+          "type": "公共课",
+          "note": "初修成绩 不合格"
+        }
+      }
+    ]
+  }
+}

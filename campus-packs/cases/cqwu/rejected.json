@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code": 0,
+      "datas": null
+    },
+    "httpStatus": 200
+  },
+  "expect": false
+}

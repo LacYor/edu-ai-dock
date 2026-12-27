@@ -7,6 +7,7 @@
       "description": "青果教务（喜鹊儿）适配：填写账号和教务地址后，可同步课表、查询成绩与考试安排。",
       "version": "2.0.5",
       "maintainer": "NexioSchedule",
+      "category": "tool",
       "capabilities": [
         {
           "id": "timetable",
@@ -21,8 +22,7 @@
           "title": "考试安排"
         }
       ],
-      "path": "packs/kingosoft.json",
-      "category": "tool"
+      "path": "packs/kingosoft.json"
     },
     {
       "id": "kingosoft_web",
@@ -215,7 +215,7 @@
       "id": "fafu",
       "name": "福建农林大学本科教务",
       "description": "福建农林大学本科教务专属适配，支持成绩、考试安排、学分查询与 HTTP 直连课表同步（含作息时间）。",
-      "version": "2.6.10",
+      "version": "2.6.12",
       "maintainer": "NexioSchedule",
       "category": "school",
       "capabilities": [
@@ -242,7 +242,7 @@
       "id": "fafu_jsxy",
       "name": "福建农林大学金山学院",
       "description": "福建农林大学金山学院专属适配，支持学期课表同步（含作息时间）、成绩、考试安排与学分查询。",
-      "version": "1.2.8",
+      "version": "1.2.10",
       "maintainer": "NexioSchedule",
       "category": "school",
       "capabilities": [
@@ -832,7 +832,7 @@
       "id": "xisu",
       "name": "西安外国语大学",
       "description": "西安外国语大学教务系统（树维 EAMS）适配：填写学工号与统一身份认证密码，自动完成 CAS 跳转登录，无需手动复制 Cookie，即可同步整学期课表（已自动剔除停课记录并扣除停课周次），并查询成绩、考试安排与学分完成情况。课表同步课程与节次，具体作息（各节次起止时间）请参照教务系统公布的时间表。",
-      "version": "1.4.1",
+      "version": "1.4.2",
       "maintainer": "dkgangge",
       "category": "school",
       "capabilities": [
@@ -1008,7 +1008,7 @@
       "id": "sdju",
       "name": "上海电机学院教务",
       "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，自动推断当前学年学期并同步整学期课表（含校历与作息时间），支持全部学期成绩查询与考试安排查询。",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "maintainer": "585812",
       "category": "school",
       "capabilities": [
@@ -1169,7 +1169,7 @@
       "id": "hfut",
       "name": "合肥工业大学教务（WebVPN）",
       "description": "合肥工业大学本科教务（WebVPN）Cookie 模式功能包：由于统一身份认证启用了图形验证码，请点击「前往获取」登录 WebVPN 并进入「教务系统（学生）」完成认证后导入会话 Cookie。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
-      "version": "1.0.1",
+      "version": "1.0.2",
       "maintainer": "SleepDown",
       "category": "school",
       "capabilities": [
@@ -1191,8 +1191,8 @@
     {
       "id": "guit",
       "name": "桂林信息科技学院",
-      "description": "桂林信息科技学院学分制教学管理系统：学号密码自动登录（内置 CNN 识别图形验证码），自动推断当前学期并同步学期课表，查询历年成绩。",
-      "version": "1.0.0",
+      "description": "桂林信息科技学院学分制教学管理系统：经 WebVPN 自动登录（学号、WebVPN 密码与内置 CNN 识别 5 位图形验证码），自动推断当前学期并同步学期课表，查询历年成绩；手机/公网与校园网均可用。",
+      "version": "1.1.0",
       "maintainer": "CMCCWcnmb",
       "category": "school",
       "capabilities": [
@@ -1229,6 +1229,52 @@
         }
       ],
       "path": "packs/whut.json"
+    },
+    {
+      "id": "cqwu",
+      "name": "重庆文理学院教务",
+      "description": "重庆文理学院本科教务（jwfw.cqwu.edu.cn，经统一身份认证 authserver.cqwu.edu.cn 自动登录）：填写学号和密码后，自动同步整学期课表（含校历开学日、总周数、标准 10 节作息时间与单课真实起止时间），并查询历年成绩、本学期考试安排与毕业学分要求。若因多次输错密码触发验证码，请先在浏览器完成一次登录后重试。",
+      "version": "1.0.0",
+      "maintainer": "SleepDown",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        },
+        {
+          "id": "credits",
+          "title": "学分要求"
+        }
+      ],
+      "path": "packs/cqwu.json"
+    },
+    {
+      "id": "dlpu_ysxx",
+      "name": "大连工业大学艺术与信息工程学院",
+      "description": "大连工业大学艺术与信息工程学院强智教务（jsxsd）适配：学号 + 密码自动登录，按教学周历同步整学期课表与学期考试安排；课表按各大节独立显示，不合并相邻课程。",
+      "version": "1.0.0",
+      "maintainer": "biyuewuluo",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/dlpu_ysxx.json"
     }
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "normal",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": "<table id = 'timetable'></table>",
+    "httpStatus": 200
+  },
+  "expect": true
+}

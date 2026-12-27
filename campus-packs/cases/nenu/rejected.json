@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code": "401"
+    },
+    "httpStatus": 200
+  },
+  "expect": false
+}

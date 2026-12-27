@@ -3,7 +3,7 @@
   "id": "xisu",
   "name": "西安外国语大学",
   "description": "西安外国语大学教务系统（树维 EAMS）适配：填写学工号与统一身份认证密码，自动完成 CAS 跳转登录，无需手动复制 Cookie，即可同步整学期课表（已自动剔除停课记录并扣除停课周次），并查询成绩、考试安排与学分完成情况。课表同步课程与节次，具体作息（各节次起止时间）请参照教务系统公布的时间表。",
-  "version": "1.4.1",
+  "version": "1.4.2",
   "maintainer": "dkgangge",
   "category": "school",
   "fields": [
@@ -432,7 +432,8 @@
         },
         {
           "label": "实修学分",
-          "expr": "row['done']"
+          "expr": "row['done']",
+          "key": "done"
         },
         {
           "label": "缺口",

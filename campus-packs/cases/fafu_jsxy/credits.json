@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "credits",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "body": "<html><body>\n<table class=\"datelist\" id=\"DataGrid4\">\n<tr class=\"datelisthead\"><td>毕业学分要求</td><td>学分</td></tr>\n<tr><td>任意选修课</td><td>10</td></tr>\n<tr><td>专业核心课</td><td>15.50</td></tr>\n<tr><td>科类基础课</td><td>&nbsp;</td></tr>\n</table>\n<table class=\"datelist\" id=\"DataGrid5\">\n<tr class=\"datelisthead\"><td>公选课学分要求</td><td>学分</td></tr>\n<tr><td>艺术、体育类</td><td>2</td></tr>\n<tr><td>“四史”教育类</td><td>1</td></tr>\n<tr><td>自然科学类</td><td>&nbsp;</td></tr>\n</table>\n</body></html>",
+    "httpStatus": 200
+  },
+  "expect": {
+    "count": 5,
+    "items": [
+      {
+        "title": "任意选修课",
+        "fields": {
+          "required": "10",
+          "group": "毕业学分要求",
+          "match": "type"
+        }
+      },
+      {
+        "title": "专业核心课",
+        "fields": {
+          "required": "15.50",
+          "group": "毕业学分要求",
+          "match": "type"
+        }
+      },
+      {
+        "title": "任意选修课",
+        "fields": {
+          "required": "10",
+          "group": "公选课学分要求",
+          "match": "type"
+        }
+      },
+      {
+        "title": "艺术、体育类",
+        "fields": {
+          "required": "2",
+          "group": "公选课分类要求",
+          "match": "category"
+        }
+      },
+      {
+        "title": "“四史”教育类",
+        "fields": {
+          "required": "1",
+          "group": "公选课分类要求",
+          "match": "category"
+        }
+      }
+    ]
+  }
+}

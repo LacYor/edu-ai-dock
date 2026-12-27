@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "guit",
   "name": "桂林信息科技学院",
-  "description": "桂林信息科技学院学分制教学管理系统：学号密码自动登录（内置 CNN 识别图形验证码），自动推断当前学期并同步学期课表，查询历年成绩。",
-  "version": "1.0.0",
+  "description": "桂林信息科技学院学分制教学管理系统：经 WebVPN 自动登录（学号、WebVPN 密码与内置 CNN 识别 5 位图形验证码），自动推断当前学期并同步学期课表，查询历年成绩；手机/公网与校园网均可用。",
+  "version": "1.1.0",
   "maintainer": "CMCCWcnmb",
   "category": "school",
   "fields": [
@@ -16,22 +16,39 @@
     },
     {
       "key": "password",
-      "label": "密码",
+      "label": "教务密码",
       "kind": "secret",
       "required": true,
       "group": "账号配置"
+    },
+    {
+      "key": "vpnUsername",
+      "label": "WebVPN 账号（留空同学号）",
+      "kind": "text",
+      "required": false,
+      "default": "",
+      "group": "WebVPN"
+    },
+    {
+      "key": "vpnPassword",
+      "label": "WebVPN 密码",
+      "kind": "secret",
+      "required": true,
+      "group": "WebVPN"
     },
     {
       "key": "baseUrl",
       "label": "教务地址",
       "kind": "url",
       "required": true,
-      "default": "http://172.16.18.132",
+      "default": "https://172-16-18-132.webvpn.guit.edu.cn",
       "group": "教务设置"
     }
   ],
   "defs": {
     "site": "regexReplace(trim(baseUrl), '/+$', '')",
+    "vpnOrigin": "let dm = regexFirst(site, '//(?:[^/]*\\\\.)?webvpn\\\\.([A-Za-z0-9.-]+)', 1); len(dm) > 0 ? 'https://webvpn.' + dm : ''",
+    "vpnAccount": "let v = str(vpnUsername); len(trim(v)) > 0 ? v : username",
     "dayPairs": "[['mon', 1], ['tu', 2], ['wes', 3], ['tur', 4], ['fri', 5], ['sat', 6], ['sun', 7]]",
     "termInfo": "let t = today();\nlet cur = filter(termList, fn(x) { str(pick(x, ['startdate'])) <= t && t <= str(pick(x, ['enddate'])) });\nlet up = filter(termList, fn(x) { str(pick(x, ['startdate'])) > t });\nlen(cur) > 0 ? cur[0] : (len(up) > 0 ? filter(up, fn(x) { len(filter(up, fn(y) { str(pick(y, ['startdate'])) < str(pick(x, ['startdate'])) })) == 0 })[0] : filter(termList, fn(x) { len(filter(termList, fn(y) { str(pick(y, ['startdate'])) > str(pick(x, ['startdate'])) })) == 0 })[0])",
     "termCode": "str(pick(termInfo, ['term']))",
@@ -44,7 +61,9 @@
     "courseRows": "let courses = largestRows(body);\nflatMap(courses, fn(r) {\n  let cname = trim(str(r['cname']));\n  len(cname) == 0 ? [] : flatMap(dayPairs, fn(dp) {\n    let cell = r[dp[0]];\n    cell == null || len(trim(str(cell))) == 0 ? [] : parseCell(cell, cname, r, dp[1])\n  })\n})",
     "regularTerms": "fn(data) { filter(largestRows(data), fn(t) { regexFirst(str(pick(t, ['termname'])), '学年第[一二三四五六七八九十]+学期', 0) != '' && len(trim(str(pick(t, ['term'])))) > 0 && len(trim(str(pick(t, ['startdate'])))) > 0 && len(trim(str(pick(t, ['enddate'])))) > 0 }) }",
     "sortTermsAsc": "fn(lst) { let n = len(lst); map(range(0, n), fn(i) { let hit = filter(lst, fn(x) { len(filter(lst, fn(y) { str(pick(y, ['startdate'])) < str(pick(x, ['startdate'])) })) == i }); len(hit) > 0 ? hit[0] : lst[0] }) }",
-    "sortTermsDesc": "fn(lst) { let n = len(lst); map(range(0, n), fn(i) { let hit = filter(lst, fn(x) { len(filter(lst, fn(y) { str(pick(y, ['startdate'])) > str(pick(x, ['startdate'])) })) == i }); len(hit) > 0 ? hit[0] : lst[0] }) }"
+    "sortTermsDesc": "fn(lst) { let n = len(lst); map(range(0, n), fn(i) { let hit = filter(lst, fn(x) { len(filter(lst, fn(y) { str(pick(y, ['startdate'])) > str(pick(x, ['startdate'])) })) == i }); len(hit) > 0 ? hit[0] : lst[0] }) }",
+    "inputTag": "fn(html, key) { regexFirst(html, \"(?i)<input\\\\b[^>]*?\\\\sname\\\\s*=\\\\s*[\\\"']\" + key + \"[\\\"'][^>]*>\", 0) }",
+    "inputValue": "fn(tag) { regexFirst(tag, \"(?i)\\\\svalue\\\\s*=\\\\s*[\\\"']([^\\\"']*)[\\\"']\", 1) }"
   },
   "captcha_models": {
     "guit": {
@@ -114,6 +133,67 @@
       {
         "request": {
           "method": "GET",
+          "url": "vpnOrigin + '/users/sign_in'",
+          "raw": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "check": "len(vpnOrigin) > 0 && len(inputValue(inputTag(body, 'authenticity_token'))) > 0 && contains(body, 'user[login]')",
+        "error": "WebVPN 登录页加载失败：请检查网络或教务地址",
+        "outputs": [
+          [
+            "vpnToken",
+            "inputValue(inputTag(body, 'authenticity_token'))"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "vpnOrigin + '/users/sign_in'",
+          "contentType": "application/x-www-form-urlencoded",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "vpnOrigin",
+            "Referer": "vpnOrigin + '/users/sign_in'"
+          },
+          "body": [
+            [
+              "utf8",
+              "'✓'"
+            ],
+            [
+              "authenticity_token",
+              "vpnToken"
+            ],
+            [
+              "user[login]",
+              "vpnAccount"
+            ],
+            [
+              "user[password]",
+              "vpnPassword"
+            ],
+            [
+              "user[dymatice_code]",
+              "'unknown'"
+            ],
+            [
+              "commit",
+              "'登录 Login'"
+            ]
+          ]
+        },
+        "check": "contains(body, '退出登录') || contains(body, '修改密码')",
+        "error": "WebVPN 登录失败：请检查 WebVPN 账号与密码"
+      },
+      {
+        "request": {
+          "method": "GET",
           "url": "site + '/AdminLogin/CheckCode?Id=' + randomString('0123456789', 6)",
           "binary": true,
           "headers": {
@@ -159,8 +239,8 @@
     ],
     "success": "str(pick(body, ['Statu'])) == '1' || contains(finalUrl, '/Admin_Areas/')",
     "message": "str(pick(body, ['Msg']))",
-    "stop": "contains(str(pick(body, ['Msg'])), '密码') || contains(str(pick(body, ['Msg'])), '锁定') || contains(str(pick(body, ['Msg'])), '停用') || contains(str(pick(body, ['Msg'])), '冻结')",
-    "sessionExpired": "httpStatus == 401 || contains(str(body), '还没有登录') || contains(str(body), '请重新登录') || contains(finalUrl, '/AdminLogin/')"
+    "stop": "contains(str(pick(body, ['Msg'])), '密码') || contains(str(pick(body, ['Msg'])), '锁定') || contains(str(pick(body, ['Msg'])), '停用') || contains(str(pick(body, ['Msg'])), '冻结') || (contains(str(body), 'user[login]') && contains(str(body), 'user[password]'))",
+    "sessionExpired": "httpStatus == 401 || contains(str(body), '还没有登录') || contains(str(body), '请重新登录') || contains(finalUrl, '/AdminLogin/') || contains(finalUrl, '/users/sign_in') || contains(finalUrl, '/vpn_key') || (contains(str(body), 'user[login]') && contains(str(body), 'user[password]'))"
   },
   "prepare": [
     {

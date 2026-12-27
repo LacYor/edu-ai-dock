@@ -1,0 +1,405 @@
+{
+  "protocol_version": 2,
+  "id": "cqwu",
+  "name": "重庆文理学院教务",
+  "description": "重庆文理学院本科教务（jwfw.cqwu.edu.cn，经统一身份认证 authserver.cqwu.edu.cn 自动登录）：填写学号和密码后，自动同步整学期课表（含校历开学日、总周数、标准 10 节作息时间与单课真实起止时间），并查询历年成绩、本学期考试安排与毕业学分要求。若因多次输错密码触发验证码，请先在浏览器完成一次登录后重试。",
+  "version": "1.0.0",
+  "maintainer": "SleepDown",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwfw.cqwu.edu.cn/jwapp/sys/homeapp/index.do",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "aesChars": "'ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678'",
+    "authBase": "'https://authserver.cqwu.edu.cn/authserver'",
+    "appBase": "let u = trim(baseUrl); let i = indexOf(u, '/jwapp/sys/homeapp'); i >= 0 ? substring(u, 0, i + 18) : 'https://jwfw.cqwu.edu.cn/jwapp/sys/homeapp'",
+    "loginService": "appBase + '/index.do'",
+    "activeTerm": "''",
+    "inferredTerm": "let y = int(substring(today(), 0, 4)); let m = int(substring(today(), 5, 7)); m >= 8 ? str(y) + '-' + str(y + 1) + '-1' : (m <= 1 ? str(y - 1) + '-' + str(y) + '-1' : str(y - 1) + '-' + str(y) + '-2')",
+    "isDigits": "fn(v) { regexFirst(trim(str(v)), '^[0-9]+$', 0) != '' }",
+    "numOrZero": "fn(v) { let t = trim(str(v)); regexFirst(t, '^[0-9]+$', 0) != '' ? int(t) : 0 }",
+    "bitWeeks": "fn(bits) { let s = trim(str(bits)); len(s) > 0 ? filter(range(1, len(s) + 1), fn(w) { charAt(s, w - 1) == '1' }) : [] }",
+    "firstSemi": "fn(v) { let parts = filter(map(split(str(v), ';'), fn(x) { trim(x) }), fn(x) { len(x) > 0 }); len(parts) > 0 ? parts[0] : '' }",
+    "extractTeacher": "fn(s) { let t = regexFirst(str(s), '/([^\\\\[/;]+)\\\\[', 1); len(trim(t)) > 0 ? trim(t) : '' }",
+    "fallbackTerms": "let n = len(semList); let rev = map(range(0, n), fn(i) { semList[n - 1 - i] }); map(filter(rev, fn(s) { let c = trim(str(s['itemCode'])); len(c) > 0 && c != str(resolvedTerm) }), fn(s) { {'activeTerm': trim(str(s['itemCode']))} })",
+    "toMin": "fn(hm) { let t = trim(str(hm)); regexFirst(t, '^[0-9]{1,2}:[0-9]{2}$', 0) != '' ? int(split(t, ':')[0]) * 60 + int(split(t, ':')[1]) : -1 }",
+    "fmtMin": "fn(m) { padStart(str(int(m / 60)), 2, '0') + ':' + padStart(str(m - int(m / 60) * 60), 2, '0') }",
+    "pairSlots": "fn(rows, a, b, defStart) { let hits = filter(rows, fn(r) { numOrZero(r['beginSection']) == a && numOrZero(r['endSection']) == b && toMin(r['beginTime']) >= 0 && toMin(r['endTime']) - toMin(r['beginTime']) == 100 }); let s = len(hits) > 0 ? toMin(hits[0]['beginTime']) : defStart; [{'number': a, 'start': fmtMin(s), 'end': fmtMin(s + 45)}, {'number': b, 'start': fmtMin(s + 55), 'end': fmtMin(s + 100)}] }"
+  },
+  "login": {
+    "attempts": 2,
+    "sessionTtlMinutes": 20,
+    "sessionExpired": "httpStatus == 401 || contains(finalUrl, 'authserver.cqwu.edu.cn') || contains(body, '<title>系统异常</title>')",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "authBase + '/login?service=' + urlEncode(loginService)",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true,
+          "acceptHttpError": true
+        },
+        "check": "httpStatus == 200 && regexFirst(body, 'name\\\\s*=\\\\s*\"lt\"\\\\s+value\\\\s*=\\\\s*\"([^\"]+)\"', 1) != '' && regexFirst(body, 'id\\\\s*=\\\\s*\"pwdDefaultEncryptSalt\"\\\\s+value\\\\s*=\\\\s*\"([^\"]+)\"', 1) != ''",
+        "error": "统一身份认证登录页加载失败，请稍后重试",
+        "outputs": [
+          [
+            "lt",
+            "regexFirst(body, 'name\\\\s*=\\\\s*\"lt\"\\\\s+value\\\\s*=\\\\s*\"([^\"]+)\"', 1)"
+          ],
+          [
+            "execution",
+            "let e = regexFirst(body, 'name\\\\s*=\\\\s*\"execution\"\\\\s+value\\\\s*=\\\\s*\"([^\"]+)\"', 1); len(e) > 0 ? e : 'e1s1'"
+          ],
+          [
+            "salt",
+            "regexFirst(body, 'id\\\\s*=\\\\s*\"pwdDefaultEncryptSalt\"\\\\s+value\\\\s*=\\\\s*\"([^\"]+)\"', 1)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "authBase + '/login?service=' + urlEncode(loginService)",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Referer": "authBase + '/login?service=' + urlEncode(loginService)"
+          },
+          "body": [
+            [
+              "username",
+              "trim(username)"
+            ],
+            [
+              "password",
+              "aesCbcEncrypt(randomString(aesChars, 64) + password, salt, randomString(aesChars, 16))"
+            ],
+            [
+              "lt",
+              "lt"
+            ],
+            [
+              "dllt",
+              "'userNamePasswordLogin'"
+            ],
+            [
+              "execution",
+              "execution"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ],
+            [
+              "rmShown",
+              "'1'"
+            ]
+          ],
+          "manualRedirect": true,
+          "raw": true,
+          "acceptHttpError": true
+        },
+        "outputs": []
+      }
+    ],
+    "success": "contains(finalUrl, 'jwfw.cqwu.edu.cn/jwapp/sys/homeapp') && regexFirst(body, 'id\\\\s*=\\\\s*[\"\\']casLoginForm[\"\\']', 0) == ''",
+    "stop": "let m = trim(stripTags(regexFirst(body, 'id\\\\s*=\\\\s*\"msg\"[^>]*>([\\\\s\\\\S]*?)</span>', 1))); regexFirst(m, '(用户名或密码|密码有误|密码错误|账号已锁定|账号被冻结|验证码|无效的)', 0) != ''",
+    "message": "let m = trim(stripTags(regexFirst(body, 'id\\\\s*=\\\\s*\"msg\"[^>]*>([\\\\s\\\\S]*?)</span>', 1))); len(m) > 0 ? m : '登录失败，请检查学号或密码（如多次失败触发验证码，请先在浏览器登录一次）'",
+    "error": "登录失败，请检查学号或密码"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/student/schoolCalendars.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        }
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null && len(body['datas']) > 0",
+      "error": "学期列表获取失败，请重新登录重试",
+      "outputs": [
+        [
+          "semList",
+          "body['datas']"
+        ],
+        [
+          "resolvedTerm",
+          "let ov = trim(str(activeTerm)); let byInfer = filter(body['datas'], fn(s) { trim(str(s['itemCode'])) == inferredTerm }); let bySel = filter(body['datas'], fn(s) { s['selected'] == true }); len(ov) > 0 ? ov : (len(byInfer) > 0 ? trim(str(byInfer[0]['itemCode'])) : (len(bySel) > 0 ? trim(str(bySel[0]['itemCode'])) : trim(str(body['datas'][0]['itemCode']))))"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/getTermWeeks.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        },
+        "body": [
+          [
+            "termCode",
+            "resolvedTerm"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null && len(body['datas']) > 0",
+      "error": "校历周次获取失败，请稍后重试",
+      "outputs": [
+        [
+          "weekCount",
+          "len(body['datas'])"
+        ],
+        [
+          "termStartDate",
+          "let first = filter(body['datas'], fn(w) { numOrZero(w['serialNumber']) == 1 }); let item = len(first) > 0 ? first[0] : body['datas'][0]; regexFirst(str(pick(item, ['startDate'])), '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0)"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/student/getMyScheduledCampus.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        },
+        "body": [
+          [
+            "termCode",
+            "resolvedTerm"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null",
+      "error": "校区信息获取失败，请稍后重试",
+      "outputs": [
+        [
+          "campusId",
+          "let ds = body['datas']; len(ds) > 0 && len(trim(str(pick(ds[0], ['id'])))) > 0 ? trim(str(pick(ds[0], ['id']))) : '1'"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/student/getMyScheduleDetail.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        },
+        "body": [
+          [
+            "termCode",
+            "resolvedTerm"
+          ],
+          [
+            "campusCode",
+            "campusId"
+          ],
+          [
+            "type",
+            "'term'"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null",
+      "error": "课表数据加载失败，请稍后重试",
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "int(weekCount)",
+      "term": "resolvedTerm",
+      "maxSections": "12",
+      "startDate": "termStartDate",
+      "rows": "let list = body['datas']['arrangedList']; list != null ? filter(list, fn(r) { isDigits(r['dayOfWeek']) && numOrZero(r['dayOfWeek']) >= 1 && numOrZero(r['dayOfWeek']) <= 7 && isDigits(r['beginSection']) && isDigits(r['endSection']) && numOrZero(r['endSection']) >= numOrZero(r['beginSection']) && len(trim(str(pick(r, ['courseName'])))) > 0 && len(trim(str(pick(r, ['week'])))) > 0 }) : []",
+      "row": {
+        "name": "trim(str(pick(row, ['courseName'])))",
+        "code": "trim(str(pick(row, ['courseCode'])))",
+        "group": "trim(str(pick(row, ['courseSerialNo'])))",
+        "teacher": "extractTeacher(row['weeksAndTeachers'])",
+        "room": "firstSemi(pick(row, ['placeName']))",
+        "sections": "[numOrZero(row['beginSection']), numOrZero(row['endSection'])]",
+        "note": "trim(str(pick(row, ['teachingTarget'])))",
+        "day": "numOrZero(row['dayOfWeek'])",
+        "weeks": "bitWeeks(row['week'])",
+        "startTime": "regexFirst(trim(str(pick(row, ['beginTime']))), '^[0-9]{2}:[0-9]{2}$', 0)",
+        "endTime": "regexFirst(trim(str(pick(row, ['endTime']))), '^[0-9]{2}:[0-9]{2}$', 0)"
+      },
+      "fallback": {
+        "candidates": "fallbackTerms",
+        "maxTries": 4
+      },
+      "timeSlots": "let list = body['datas'] != null && body['datas']['arrangedList'] != null ? body['datas']['arrangedList'] : []; flatMap([pairSlots(list, 1, 2, 500), pairSlots(list, 3, 4, 620), pairSlots(list, 5, 6, 870), pairSlots(list, 7, 8, 980), pairSlots(list, 9, 10, 1160)], fn(g) { g })"
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/student/scores.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        },
+        "body": [
+          [
+            "termCode",
+            "''"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null",
+      "error": "成绩数据加载失败，请稍后重试",
+      "rows": "body['datas']",
+      "rowTitle": "trim(str(pick(row, ['courseName', 'courseNo'])))",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "trim(str(pick(row, ['score'])))",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "trim(str(pick(row, ['credit'])))",
+          "key": "credits"
+        },
+        {
+          "label": "课程性质",
+          "expr": "trim(str(pick(row, ['courseType'])))",
+          "key": "type"
+        },
+        {
+          "label": "课程代码",
+          "expr": "trim(str(pick(row, ['courseNo'])))",
+          "key": "code"
+        },
+        {
+          "label": "学时",
+          "expr": "trim(str(pick(row, ['creditHours'])))",
+          "key": "note"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/student/exams.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        },
+        "body": [
+          [
+            "termCode",
+            "resolvedTerm"
+          ]
+        ]
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null",
+      "error": "考试安排加载失败，请稍后重试",
+      "rows": "body['datas']",
+      "rowTitle": "trim(str(pick(row, ['courseName', 'courseDesc'])))",
+      "columns": [
+        {
+          "label": "考试类型",
+          "expr": "trim(str(pick(row, ['examType'])))",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "let d = regexFirst(str(pick(row, ['examDate'])), '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0); let desc = str(pick(row, ['examTimeDescription'])); let hm = regexFirst(desc, '(\\\\d{1,2}:\\\\d{2}\\\\s*-\\\\s*\\\\d{1,2}:\\\\d{2})', 1); len(d) > 0 && len(hm) > 0 ? d + ' ' + regexReplace(hm, '\\\\s*-\\\\s*', '-') : trim(desc)",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "trim(str(pick(row, ['examPlace'])))",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "trim(str(pick(row, ['examSeatNo'])))",
+          "key": "seat"
+        },
+        {
+          "label": "备注",
+          "expr": "trim(str(pick(row, ['teachers'])))",
+          "key": "note"
+        }
+      ]
+    },
+    {
+      "id": "credits",
+      "kind": "records",
+      "title": "学分要求",
+      "action": "查询学分要求",
+      "request": {
+        "method": "GET",
+        "url": "appBase + '/api/home/student/educational-program.do'",
+        "headers": {
+          "Referer": "appBase + '/home/index.html'",
+          "Accept": "'application/json, text/plain, */*'"
+        }
+      },
+      "check": "str(body['code']) == '0' && body['datas'] != null",
+      "error": "学分要求加载失败，请稍后重试",
+      "rows": "body['datas']",
+      "rowTitle": "trim(str(pick(row, ['planName'])))",
+      "columns": [
+        {
+          "label": "分组",
+          "expr": "'毕业学分要求'",
+          "key": "group"
+        },
+        {
+          "label": "要求学分",
+          "expr": "trim(str(pick(row, ['totalCredit'])))",
+          "key": "required"
+        },
+        {
+          "label": "已修学分",
+          "expr": "trim(str(pick(row, ['alreadyGainCredit'])))",
+          "key": "done"
+        }
+      ]
+    }
+  ]
+}

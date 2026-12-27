@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "zf-course-weeks",
+  "packs": ["zfsoft", "gzjd"],
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": [
+        { "kcmc": "示例课", "xqj": "2", "jcs": "1-2节", "zcd": "1-5单,坏段,8" },
+        { "kcmc": "缺周次", "xqj": "3", "jcs": "3-4" }
+      ]
+    }
+  },
+  "context": { "maxSections": 14 },
+  "expect": {
+    "count": 1,
+    "items": [
+      { "name": "示例课", "day": 2, "sections": [1, 2], "weeks": [1, 3, 5, 8] }
+    ]
+  }
+}

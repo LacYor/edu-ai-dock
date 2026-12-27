@@ -3,7 +3,7 @@
   "id": "hfut",
   "name": "合肥工业大学教务（WebVPN）",
   "description": "合肥工业大学本科教务（WebVPN）Cookie 模式功能包：由于统一身份认证启用了图形验证码，请点击「前往获取」登录 WebVPN 并进入「教务系统（学生）」完成认证后导入会话 Cookie。支持整学期课表（含精确作息时间与多校区自动识别）、历年成绩查询与考试安排。",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "maintainer": "SleepDown",
   "category": "school",
   "fields": [
@@ -35,7 +35,9 @@
     "roomText": "fn(r) { let rm = r['room']; let name = rm != null ? trim(str(pick(rm, ['nameZh', 'nameEn']))) : ''; len(name) > 0 ? name : trim(str(pick(r, ['customPlace']))) }",
     "campusText": "fn(r) { let rm = r['room']; let b = rm != null ? rm['building'] : null; let c = b != null ? b['campus'] : null; c != null ? trim(str(pick(c, ['nameZh']))) : '' }",
     "teacherText": "fn(r, list) { let p = trim(str(pick(r, ['personName']))); let hits = filter(list, fn(l) { str(l['id']) == str(r['lessonId']) }); let tal = len(hits) > 0 ? hits[0]['teacherAssignmentList'] : null; len(p) > 0 ? p : (tal != null ? join(filter(map(tal, fn(t) { trim(str(pick(t, ['name']))) }), fn(n) { len(n) > 0 }), '、') : '') }",
-    "fallbackSemesters": "let cur = numOrZero(resolvedSemId); let others = filter(semOptions, fn(s) { let id = str(s['id']); isDigits(id) && id != str(resolvedSemId) }); let past = filter(others, fn(s) { numOrZero(s['id']) <= cur }); let future = filter(others, fn(s) { numOrZero(s['id']) > cur }); map(flatMap([past, future], fn(g) { g }), fn(s) { {'activeSemId': str(s['id'])} })"
+    "fallbackSemesters": "let cur = numOrZero(resolvedSemId); let others = filter(semOptions, fn(s) { let id = str(s['id']); isDigits(id) && id != str(resolvedSemId) }); let past = filter(others, fn(s) { numOrZero(s['id']) <= cur }); let future = filter(others, fn(s) { numOrZero(s['id']) > cur }); let nf = len(future); let fAsc = map(range(0, nf), fn(i) { future[nf - 1 - i] }); let ordered = flatMap([len(past) > 0 ? [past[0]] : [], len(fAsc) > 0 ? [fAsc[0]] : [], len(past) > 1 ? filter(past, fn(x, i) { i >= 1 }) : [], len(fAsc) > 1 ? filter(fAsc, fn(x, i) { i >= 1 }) : []], fn(g) { g }); map(ordered, fn(s) { {'activeSemId': str(s['id'])} })",
+    "fmtHmInt": "fn(v) { let t = padStart(trim(str(v)), 4, '0'); regexFirst(t, '^[0-9]{4}$', 0) != '' ? substring(t, 0, 2) + ':' + substring(t, 2, 4) : '' }",
+    "findUnitNoFallback": "fn(units, key, target, isEnd) { let exact = findUnitNo(units, key, target); let tn = numOrZero(target); let near = isEnd ? filter(units, fn(u) { numOrZero(u['startTime']) <= tn && numOrZero(u['endTime']) >= tn }) : filter(units, fn(u) { numOrZero(u['endTime']) >= tn }); exact >= 1 ? exact : (len(near) > 0 ? numOrZero(near[0]['indexNo']) : 0) }"
   },
   "prepare": [
     {
@@ -114,7 +116,7 @@
         ],
         [
           "weekCount",
-          "let wi = body['weekIndices']; wi != null && len(wi) > 0 ? max(int(wi[len(wi) - 1]), len(wi)) : 19"
+          "let wi = body['weekIndices']; let m = wi != null && len(wi) > 0 ? filter(wi, fn(x) { len(filter(wi, fn(y) { int(y) > int(x) })) == 0 }) : []; len(m) > 0 ? max(int(m[0]), len(wi)) : 19"
         ],
         [
           "layoutId",
@@ -182,10 +184,12 @@
         "group": "''",
         "teacher": "teacherText(row, body['result']['lessonList'])",
         "room": "roomText(row)",
-        "sections": "let s = findUnitNo(unitList, 'startTime', row['startTime']); let e = findUnitNo(unitList, 'endTime', row['endTime']); (s >= 1 && e >= s) ? [s, e] : []",
+        "sections": "let s = findUnitNoFallback(unitList, 'startTime', row['startTime'], false); let e = findUnitNoFallback(unitList, 'endTime', row['endTime'], true); (s >= 1 && e >= s) ? [s, e] : []",
         "note": "campusText(row)",
         "day": "numOrZero(row['weekday'])",
-        "weeks": "[numOrZero(row['weekIndex'])]"
+        "weeks": "[numOrZero(row['weekIndex'])]",
+        "startTime": "fmtHmInt(row['startTime'])",
+        "endTime": "fmtHmInt(row['endTime'])"
       },
       "fallback": {
         "candidates": "fallbackSemesters",
@@ -210,7 +214,7 @@
       },
       "check": "regexFirst(body, 'student-grade-table', 0) != ''",
       "error": "成绩页面加载失败：WebVPN 会话 Cookie 可能已过期，请重新登录并导入 Cookie",
-      "rows": "filter(flatMap(regexAll(body, '<h3[^>]*>[^<]+</h3>[\\\\s\\\\S]*?<tbody[^>]*>[\\\\s\\\\S]*?</tbody>', 0), fn(blk) { let sem = trim(stripTags(regexFirst(blk, '<h3[^>]*>([^<]+)</h3>', 1))); map(regexAll(blk, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { let tds = map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }); {'sem': sem, 'tds': tds} }) }), fn(r) { len(r['tds']) >= 6 && len(r['tds'][0]) > 0 })",
+      "rows": "filter(flatMap(regexAll(body, '<h3[^>]*>[^<]+</h3>(?:(?!<h3\\\\b)[\\\\s\\\\S])*?<tbody[^>]*>[\\\\s\\\\S]*?</tbody>', 0), fn(blk) { let sem = trim(stripTags(regexFirst(blk, '<h3[^>]*>([^<]+)</h3>', 1))); map(regexAll(blk, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { let tds = map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }); {'sem': sem, 'tds': tds} }) }), fn(r) { len(r['tds']) >= 6 && len(r['tds'][0]) > 0 })",
       "rowTitle": "row['tds'][0]",
       "columns": [
         {
@@ -261,7 +265,7 @@
         "raw": true,
         "acceptHttpError": true
       },
-      "check": "regexFirst(body, 'id\\\\s*=\\\\s*[\"\\']exams[\"\\']', 0) != ''",
+      "check": "regexFirst(body, 'id\\\\s*=\\\\s*[\"\\']exams[\"\\']', 0) != '' || regexFirst(body, 'id\\\\s*=\\\\s*[\"\\']table-content[\"\\']', 0) != ''",
       "error": "考试信息页面加载失败：WebVPN 会话 Cookie 可能已过期，请重新登录并导入 Cookie",
       "rows": "let tb = regexFirst(body, '<table[^>]*id\\\\s*=\\\\s*[\"\\']exams[\"\\'][\\\\s\\\\S]*?<tbody[^>]*>([\\\\s\\\\S]*?)</tbody>', 1); filter(map(regexAll(tb, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { map(regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }) }), fn(tds) { len(tds) >= 3 && len(tds[0]) > 0 })",
       "rowTitle": "row[0]",

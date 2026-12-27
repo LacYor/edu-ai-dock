@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "empty-week",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": { "body": null, "httpStatus": 200 },
+  "context": { "week": 2 },
+  "expect": { "count": 0, "items": [] }
+}

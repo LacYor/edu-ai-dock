@@ -1,0 +1,111 @@
+{
+  "order": [
+    "kingosoft",
+    "kingosoft_web",
+    "qiangzhi",
+    "zfsoft",
+    "chaoxing",
+    "chengfang",
+    "jsxsd",
+    "zf_old",
+    "eams",
+    "jinzhi",
+    "fafu",
+    "fafu_jsxy",
+    "swu",
+    "hueb",
+    "lyu",
+    "lyu_webvpn",
+    "xupt",
+    "haust",
+    "gxcme",
+    "gdust",
+    "gdou",
+    "jsnu",
+    "hbue",
+    "hnae",
+    "sdua",
+    "jxutcm",
+    "huat",
+    "hnkjzy",
+    "ynau",
+    "fjpit",
+    "hlju",
+    "ytu",
+    "gzjd",
+    "glut",
+    "qdu",
+    "hnie",
+    "zua",
+    "xisu",
+    "hbpu",
+    "hnkjedu",
+    "tjzhic",
+    "xhsysu",
+    "swjtu_yhxt",
+    "tyut",
+    "gxnrvtc",
+    "sdju",
+    "nenu",
+    "jju",
+    "cug",
+    "ecjtu",
+    "wmu",
+    "cupk",
+    "hfut",
+    "guit",
+    "whut",
+    "cqwu"
+  ],
+  "overrides": {
+    "kingosoft": {
+      "description": "青果教务（喜鹊儿）适配：填写账号和教务地址后，可同步课表、查询成绩与考试安排。"
+    },
+    "kingosoft_web": {
+      "description": "青果教务网页版通用适配：在内嵌网页登录并导入 Cookie，自动推断学年学期，同步学期课表并查询成绩与考试安排。"
+    },
+    "qiangzhi": {
+      "description": "强智教务（智校园）适配：填写学号、密码和接口地址后，可同步课表、查询成绩、考试安排与空教室。"
+    },
+    "chengfang": {
+      "description": "乘方教务适配：登录教务网页后复制 Cookie 填入，可同步课表、查询成绩与考试安排。"
+    },
+    "jsxsd": {
+      "description": "旧版强智教务（jsxsd）适配：登录教务网页后复制 Cookie 填入，可同步学期课表。"
+    },
+    "zf_old": {
+      "name": "正方教务（旧版 ASP.NET）",
+      "description": "旧版正方教务适配：登录教务网页后复制 Cookie 并填写学号，可同步学期课表（默认当前学期）。"
+    },
+    "eams": {
+      "description": "树维 / 金智 EAMS 教务适配：登录教务网页后复制 Cookie 填入，可同步整学期课表。"
+    },
+    "jinzhi": {
+      "description": "金智新教务（neweas）适配：登录教务网页后复制请求头中的 X-Token 填入，可同步课表、查询成绩与考试安排。"
+    },
+    "xupt": {
+      "description": "西安邮电大学正方教务 V9：统一身份认证账号密码自动登录，自动推断当前学年学期，支持学期课表、全学期成绩查询与学分汇总、当前学期考试安排。"
+    },
+    "gdou": {
+      "description": "通过请求同步课表、查询成绩和考试安排。"
+    },
+    "huat": {
+      "description": "湖北汽车工业学院教务综合信息管理平台（neweas）：统一身份认证自动登录，同步学期课表、查询成绩与考试安排。"
+    },
+    "ytu": {
+      "description": "烟台大学综合教务（清元优软 URP）：导入教务 Cookie 后同步当前学期课表，查询全部学期成绩与考试安排。"
+    },
+    "hnie": {
+      "description": "湖南工程学院（强智教务）：导入信息门户中「教务系统」的 Cookie 后同步学期课表，查询成绩与考试安排。"
+    },
+    "tyut": {
+      "description": "太原理工大学教学管理服务平台（UTSP）适配：学号密码经统一身份认证（CAS）自动登录，自动推断当前学年学期并同步整学期课表，查询考试安排。校外需先连接学校 VPN 或使用校园网。"
+    },
+    "gxnrvtc": {
+      "description": "广西自然资源职业技术学院统一身份认证 + 正方教务 V9：学号密码自动登录，自动推断当前学年学期并按校历同步学期课表，支持全学期成绩查询。"
+    },
+    "ecjtu": {
+      "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：自动识别验证码登录，自动推断当前学期并同步整学期课表，支持全学期成绩与考试安排查询。"
+    }
+  }
+}

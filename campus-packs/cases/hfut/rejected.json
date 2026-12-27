@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": {
+      "result": null
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "lessonIds": [
+      "sample"
+    ]
+  },
+  "expect": false
+}

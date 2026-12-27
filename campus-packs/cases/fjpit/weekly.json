@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "weekly",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "data": {
+        "list": [
+          {
+            "course": "示例课",
+            "DayIndex": "4",
+            "startNode": "101",
+            "endNode": "102"
+          },
+          {
+            "course": "无效",
+            "DayIndex": ""
+          }
+        ]
+      }
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "week": 1,
+    "nodeMap": {
+      "101": 1,
+      "102": 2
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "name": "示例课",
+        "day": 4,
+        "sections": [
+          1,
+          2
+        ]
+      }
+    ]
+  }
+}

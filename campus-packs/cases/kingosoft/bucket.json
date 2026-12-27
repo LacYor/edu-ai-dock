@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "bucket",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "week2": [
+        {
+          "kcmc": "示例课",
+          "jcdm": "1,2"
+        }
+      ]
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "week": 1
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "name": "示例课",
+        "day": 2,
+        "sections": [
+          1,
+          2
+        ]
+      }
+    ]
+  }
+}

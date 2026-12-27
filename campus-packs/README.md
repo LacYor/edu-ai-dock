@@ -10,7 +10,12 @@
 
 ```
 campus-packs/
-├── index.json              # 包目录索引
+├── index.json              # 自动生成的分发目录
+├── catalog.json            # 排序、短文案例外
+├── pack.py                 # 建包、校验、索引维护
+├── cases/                  # 与 Kotlin 共用的合成样例
+├── tools/                  # 文件契约、样例回放
+├── tests/                  # 工具单测
 ├── packs/<id>.json         # 功能包清单（文件名与 id 一致）
 ├── validate_pack.py        # 功能包校验脚本
 ├── campus_expr.py          # 表达式求值镜像（禁止修改）
@@ -20,9 +25,15 @@ campus-packs/
     └── extensions/         # 登录、验证码、页面解析、浏览器抓包扩展
 ```
 
+## 日常维护
+
+参阅 [维护手册](docs/authoring.md)。建包用 `pack.py new`，校验用 `pack.py check`，交付用 `pack.py finish`。索引由包和 `catalog.json` 生成。所有命令在本目录执行。
+
 ## 快速校验
 
 ```bash
+python3 pack.py check --all                  # 全量检查及合成样例
+python3 -m unittest discover -s tests         # 工具回归
 python3 validate_pack.py                     # 校验 index.json 与全部功能包
 python3 validate_pack.py packs/<id>.json     # 只校验指定包
 ```

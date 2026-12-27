@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": "<form>Sign in</form>",
+    "httpStatus": 200
+  },
+  "expect": false
+}

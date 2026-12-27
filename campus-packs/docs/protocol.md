@@ -4,6 +4,8 @@
 
 ## 1. 目录索引 index.json
 
+目录由 `pack.py finish` 生成。`catalog.json` 仅供作者使用。包文件和索引各自上限为 1,048,576 字节。见 [维护手册](authoring.md)。
+
 ```json
 {
   "protocol_version": 2,
@@ -80,7 +82,7 @@
 | `default` | 否 | 默认值 |
 | `group` | 否 | 表单分组，同组合并为一张卡片；缺省归入「账号配置」 |
 
-字段值会注入所有表达式的求值环境，同时提供 `cookies` 变量（当前会话 Cookie 串）。
+字段值注入表达式环境。密码逐字符原样传入，密钥禁止非空默认值。请求头和请求体求值时 `cookies` 为目标地址对应的会话串，无匹配项为空串。请求局部变量和 URL 求值时为空串。
 
 > **Cookie 字段免手动复制（参考客户端能力）**：`key` 或 `label` 含 `cookie`（不区分大小写）的字段，界面会显示「前往获取」；用户在内嵌网页登录后点「导入」，客户端按该地址域名读取 WebView Cookie 并自动回填。功能包无需额外声明。
 
@@ -94,7 +96,7 @@
     "request": {
       "method": "POST",
       "url": "trim(baseUrl) + '/auth/login'",
-      "body": [["username", "trim(username)"], ["password", "trim(password)"]]
+      "body": [["username", "trim(username)"], ["password", "password"]]
     },
     "check": "str(body['token']) != ''",
     "message": "str(body['msg'])",
@@ -114,7 +116,7 @@
 
 ### 2.4 自动登录 `login`
 
-每次同步/查询前执行；每轮尝试都从干净 Cookie 罐开始。
+命中有效缓存时复用会话，否则在同步或查询前执行。每轮尝试都从干净 Cookie 罐开始。
 
 ```json
 "login": {
@@ -132,7 +134,7 @@
       "request": {
         "method": "POST",
         "url": "trim(baseUrl) + '/login'",
-        "body": [["username", "trim(username)"], ["password", "trim(password)"], ["code", "code"]]
+        "body": [["username", "trim(username)"], ["password", "password"], ["code", "code"]]
       }
     }
   ],
@@ -156,10 +158,10 @@
 
 - 任一步骤的 `check` 为假时，本轮提前中止并重试下一轮。
 - 登录成功后，步骤 `outputs` 会保留给 `prepare` 与所有能力请求。
-- 同一次会话里 `Set-Cookie` 自动进入 Cookie 罐并附加到后续请求；显式写了 `Cookie` 请求头时以声明为准。
-- 会话复用：声明了 `login` 的包，引擎按「功能包 id + 凭据指纹（MD5，不存明文密码）」在内存缓存登录后的 Cookie 罐与登录步骤 `outputs`。同一轮刷新课表/成绩/考试只登录一次；`sessionTtlMinutes` 到期自动重登；能力请求返回 401 或 `sessionExpired` 为真（如被重定向回登录页）时清掉该缓存并自动重登一次重试；并发调用同一凭据走单飞互斥，只触发一次登录。预请求 `prepare` 仍每次执行。仅当声明的凭据字段变化时缓存键变化。
+- 同一次会话里 `Set-Cookie` 进入内存 Cookie 罐，仅匹配签发来源和路径时发送，跨来源跳转不继承显式凭据头；显式写了 `Cookie` 请求头时以声明为准。
+- 会话复用：声明了 `login` 的包，引擎按「功能包 id + 包版本 + 凭据指纹（MD5，不存明文密码）」在内存缓存登录后的 Cookie 罐与登录步骤 `outputs`。同一轮刷新课表/成绩/考试只登录一次；`sessionTtlMinutes` 到期自动重登；能力请求返回 401 或 `sessionExpired` 为真（如被重定向回登录页）时清掉该缓存并自动重登一次重试；并发调用同一凭据走单飞互斥，只触发一次登录。预请求 `prepare` 仍每次执行。包版本或任一配置字段变化时缓存键变化。
 
-多跳登录链（如 WebVPN → 统一身份认证 CAS）：需要逐跳吸收 `Set-Cookie` 的请求加 `"manualRedirect": true`；失败时仍返回登录页 HTML/401 的接口加 `"acceptHttpError": true`，再用 `check`/`message`（可引用 `httpStatus`）判定并给提示。登录密码需要 AES 等加密时用 `aesCbcEncrypt` / `randomString` / `base64Encode` 组合在 `vars` 或 `body` 中计算；登录页用 RSA 公钥加密密码时用 `rsaEncrypt(password, publicKey)`（公钥常由 `auth/policy` 等接口动态下发，Base64 DER；派拉 esc-sso 还需把同次响应里的 `publicKeyId` 与密文一起提交，嵌套 JSON 请求体用 `bodyJson`）。
+多跳登录链（如 WebVPN → 统一身份认证 CAS）：运行时默认逐跳吸收 `Set-Cookie`，仅在确认需要将 307/308 后续请求改为 GET 时才加 `"manualRedirect": true`；失败时仍返回登录页 HTML/401 的接口加 `"acceptHttpError": true`，再用 `check`/`message`（可引用 `httpStatus`）判定并给提示。登录密码需要 AES 等加密时用 `aesCbcEncrypt` / `randomString` / `base64Encode` 组合在 `vars` 或 `body` 中计算；登录页用 RSA 公钥加密密码时用 `rsaEncrypt(password, publicKey)`（公钥常由 `auth/policy` 等接口动态下发，Base64 DER；派拉 esc-sso 还需把同次响应里的 `publicKeyId` 与密文一起提交，嵌套 JSON 请求体用 `bodyJson`）。
 
 ### 2.5 验证码模型 `captcha_models`
 
@@ -212,7 +214,7 @@
 | `alphabet` | 类别表，按权重类别顺序排列，不可重复 |
 | `char_count` | 验证码字符数（1–8） |
 | `margin_x` / `pad` / `top` / `bottom` | 仅 `linear_char`：切字参数：`piece = (width - margin_x) / (2 * char_count)`，单字符窗口宽 `2*piece + 2*pad`，采样行 `top .. height-bottom-1` |
-| `weights_base64` | `linear_char`：`alphabet.length × feature_count` 个权重；`feature_count = 1 + (2*piece + 2*pad) * (height - top - bottom)`。`cnn_char`：按 `layers` 顺序连续存放的各层权重与偏置（conv 为 `[out][in][kernel][kernel]` 后接 `[out]` 偏置；dense 为 `[out][in]` 后接 `[out]` 偏置）；总大小 ≤4 MB |
+| `weights_base64` | `linear_char`：`alphabet.length × feature_count` 个权重；`feature_count = 1 + (2*piece + 2*pad) * (height - top - bottom)`。`cnn_char`：按 `layers` 顺序连续存放的各层权重与偏置（conv 为 `[out][in][kernel][kernel]` 后接 `[out]` 偏置；dense 为 `[out][in]` 后接 `[out]` 偏置）；建议单包下载总大小控制在 **1 MB** 以内（新模型优先使用 `float16`；单模型权重硬上限 4 MB） |
 | `weights_dtype` | 可选，权重精度：`float32`（默认）或 `float16`（小端半精度，体积减半）；`float16` 按 2 字节/权重存储 |
 | `input_width` / `input_height` | 仅 `cnn_char`：模型输入灰度图尺寸（8–512）；输入图尺寸不同时先做双线性缩放 |
 | `split_slots` | 仅 `cnn_char`，可选布尔值，默认 `false`。为 `true` 时按字符槽横向切成 `char_count` 个宽 `input_width` 的重叠裁剪（窗口起点 `k * (宽 - input_width) / (char_count - 1)`，高 `input_height`），共享同一套权重逐槽推理，每槽输出 `alphabet.length` 个 logits；此时模型最后一层输出维度应为 `alphabet.length` |
@@ -251,12 +253,12 @@
 | `vars` | 否 | 请求内顺序求值的局部变量，供 `url`/`headers`/`body` 引用 |
 | `headers` | 否 | 请求头，值是表达式；固定值写成带引号的字符串字面量 |
 | `body` | 否 | 请求参数，值是表达式；`GET` 拼查询串，其余按 `contentType` 编码为表单或 JSON。**POST/PUT/DELETE 必须提供非空 `body` 或 `bodyJson`**（客户端 OkHttp 不接受无请求体的 POST；无参数表单可用 `[["_", "'1'"]]`） |
-| `bodyJson` | 否 | 整个请求体的结构化表达式（对象/数组字面量或 `toMap`），直接序列化为 JSON 发送，**不做逐值字符串化**，用于嵌套 JSON 接口（如派拉 esc-sso `doLogin` 的 `dataField` 子对象）。声明后优先于 `body`；仅非 GET 且 `contentType` 含 json 时生效 |
+| `bodyJson` | 否 | 整个请求体的结构化表达式（对象/数组字面量或 `toMap`），直接序列化为 JSON 发送，**不做逐值字符串化**，用于嵌套 JSON 接口（如派拉 esc-sso `doLogin` 的 `dataField` 子对象）。不能同时提供非空 `body`；仅非 GET 且 `contentType` 含 json 时生效 |
 | `contentType` | 否 | 默认 `application/x-www-form-urlencoded` |
 | `raw` | 否 | 默认 `false`；`true` 时响应不解析 JSON，直接作为纯文本 `body`（用于 HTML 页面） |
 | `charset` | 否 | 响应字符集（如 `gbk`）；为空时自动从响应前 4 KB 的 `charset=…` 识别；表单请求也用该字符集做中文百分号编码 |
 | `binary` | 否 | 默认 `false`；`true` 时响应以原始字节 `ByteArray` 返回（验证码图片） |
-| `manualRedirect` | 否 | 默认 `false`；`true` 时不交给平台自动跟随 3xx，由运行时逐跳请求并吸收每一跳的 `Set-Cookie`（最多 12 跳，3xx 后改 GET 并去掉请求体），用于 WebVPN/SSO 等中间跳会种 Cookie 的登录链 |
+| `manualRedirect` | 否 | 默认 `false`。运行时统一逐跳处理 301/302/303/307/308，最多 12 跳。301/302/303 改 GET 并去掉请求体。307/308 默认保留方法，跨来源不转发请求体；设为 `true` 则也改 GET。拒绝 HTTPS 降级跳转 |
 | `acceptHttpError` | 否 | 默认 `false`；`true` 时非 2xx 响应不直接抛错，响应体照常交给步骤的 `check`/`message` 判断（如统一认证失败返回 401 且页面带错误提示） |
 
 请求环境：账号字段、`prepare`/`login` 输出、当前 `cookies`、请求级 `vars`；步骤求值时另有 `finalUrl`、`body` 与 `httpStatus`（HTTP 状态码）。
@@ -303,10 +305,11 @@
 | `id` / `kind` | 是 | 固定 `timetable` / `timetable` |
 | `title` / `action` | 否 | 展示标题 / 按钮文案 |
 | `request` | 是 | 通用请求规格 |
-| `once` | 否 | 默认 `false`；`true` 为整学期一次返回，按 `row.weeks` 展开，忽略 `probe`，且必须同时声明 `rows` 和 `row.weeks` |
+| `check` / `message` / `error` | 否 | 探测、每个候选与各周实际响应解码后先执行 check。为假则按 message 表达式或 error 文案失败，不进入空课表回退。不能依赖 row 或 maxSections |
+| `once` | 否 | 默认 `false`；`true` 为整学期一次返回，按 `row.weeks` 展开，首请求仍按 `probe` 决定 `week` 是 null 还是 1，且必须同时声明 `rows` 和 `row.weeks` |
 | `probe` | 否 | 默认 `true`；按周模式下先不带 `week` 探测总周数；接口不依赖 `week` 时设 `false` |
 | `mergeAdjacent` | 否 | 默认 `false`；把同一天同一课程首尾相接的节次合并（如单节返回接口的 1、2 节 → 1-2 节），并对同课程/教师/教室/星期/起止节次的行合并周次并集 |
-| `fallback` | 否 | 仅 `once: true`；主请求解析不到课程时按候选学期顺序重试：`{ "candidates": 表达式(返回变量对象数组), "maxTries": 4 }`，每项覆盖 `prepare` 输出/账号变量后重新执行 `prepare` 与课表请求，取首个非空结果。候选建议最近学期优先；`prepare` 输出不要与 `defs` 同名，避免重跑时环境优先沿用上一候选旧值 |
+| `fallback` | 否 | 仅 `once: true`；主请求解析不到课程时按候选学期顺序重试：`{ "candidates": 表达式(返回变量对象数组), "maxTries": 4 }`，每项基于登录后、预请求前的上下文覆盖学期变量，禁止覆盖凭据和登录输出，再执行 `prepare` 与课表请求，取首个非空结果。候选建议最近学期优先；`prepare` 输出不要与 `defs` 同名，避免重跑时环境优先沿用上一候选旧值 |
 | `totalWeeks` | 否 | 总周数；按周模式必填，`once` 模式可省略并按课程周次推断最大周次 |
 | `weekNumber` | 否 | 响应周次回显校验，可省略 |
 | `term` | 是 | 学期标识（用于课程归组） |
@@ -321,6 +324,7 @@
 
 - **按天分桶 `days`**：响应按周一到周日给出数组/对象，行内不带星期。
 - **平铺行 `rows`**：响应是行数组，每行用 `row.day` 表示星期（1=周一 … 7=周日）。按周模式下每行属于当前 `week`；`once: true` 时用 `row.weeks` 返回周次数组（如 `weekRanges(row['weeks'])`）。
+  - 正常空结果请显式返回 `[]`。仅为兼容强智类接口，按周平铺且整个响应体和 `rows` 均为 JSON `null` 时按该周无课处理。对象缺少列表导致的 `null`、整学期和记录的 `null` 均视为格式错误，不能作为空列表继续写入。
 
 ### 3.2 `row` 行映射
 
@@ -335,13 +339,15 @@
 | `note` | 否 | 备注，默认空串 |
 | `day` | 平铺必填 | 星期几（1–7） |
 | `weeks` | once 必填 | 周次数组（通常用 `weekRanges(...)`） |
+| `startTime` | 否 | 单课真实开始时间 `HH:mm`（可选；用于无课间实验课、午间加课等同节次多套时刻的场景，旧消费端会忽略该字段） |
+| `endTime` | 否 | 单课真实结束时间 `HH:mm`（可选；需与 `startTime` 成对出现且 `endTime > startTime`） |
 
-行表达式环境：账号字段、`prepare`/`login` 输出、请求 `body`、当前 `week`、`maxSections`、当前行 `row`、`cookies`。
+行映射可用账号字段、登录与预请求输出、响应和当前 `row`。`rows` 和逐行均提供 `maxSections`，整学期逐行没有 `week`。总周数范围 1–30。
 
 ### 3.3 客户端同步行为
 
 - 并发按周请求（或 `once` 单次请求），校验 `weekNumber`/`totalWeeks`/`term`，按「学期 + 课程 + 时段」归并周次。
-- 课程 id 以 `cp_<包id>_` 开头；每次同步整份替换该包此前同步的课程，保留手工课与其他包导入课程。
+- 课程 id 以 `cp_<包id>_` 开头；首次同步成功后整表覆盖，目标非空时先提示并取得用户确认。后续同步精确替换本包的课程，保留手工课与其他包导入课程。
 - 解析/同步失败展示错误提示，不写入半截数据。
 
 ## 4. 可选能力：成绩 / 考试 / 学分要求 `records`
@@ -396,7 +402,7 @@
 | `message` / `error` | 否 | 服务端错误文案 / 兜底错误文案 |
 | `pagination` | 否 | 分页查询：`{ "size": 100, "total": 可选表达式, "maxPages": 20 }`；启用后引擎逐页请求并把请求环境变量 `page`（从 1 起）与 `pageSize` 写入 `request.body` 可用；`total` 从当页响应取总数（如 `int(pick(body, ['totalResult']))`），取满即停；无 `total` 时当页不足 `size` 行停止；多页行合并后再解析 `columns` |
 
-行/列表达式环境：账号字段、全局与能力 `prepare` 输出、请求 `body`、当前行 `row`、`cookies`；启用 `pagination` 时请求表达式另有 `page`、`pageSize`。
+行/列表达式环境：账号字段、全局与能力 `prepare` 输出、请求 `body`、当前行 `row`；启用 `pagination` 时请求表达式另有 `page`、`pageSize`。
 
 ### 4.2 列语义键 `columns[].key`
 
@@ -414,10 +420,13 @@
 | exams | `examName` | 考试名称/类型，会写进日程备注 |
 | exams | `note` | 备注 |
 | credits | `required` | 要求学分 |
+| credits | `done` | 已修/实修学分（可选；用于教务直接返回培养方案总已修学分且无法按课程性质逐门匹配汇总的场景） |
 | credits | `group` | 要求分组（默认「毕业学分要求」；总览优先展示「毕业学分要求」，其次「公选课学分要求」，其他展示第一组） |
 | credits | `match` | 与成绩哪列匹配：`type` / `category` / `title`；省略时分组含「公选」按 `category`，否则按 `type` |
 
 > 通用简易解析在客户端内置：成绩/学分字段也支持从详情行的「成绩/学分/Grade/Credits」等常见列名回退读取。功能包优先给出语义键，不需要为这些通用逻辑重复写包内表达式。
+
+分页结果不完整时停止提交。总数为正且未取齐、中途空页、重复页或满页触顶均需排查，不可当作成功。未知总数时以短页作为结束依据。
 
 ## 5. 表达式语言
 
@@ -429,14 +438,14 @@
 - 函数：`fn(a, b) { 表达式 }`；支持 `let x = expr; ...; 结果` 与块 `{ 语句; 结果 }`；无 `if`，条件用三元
 - 正则转义：JSON 字符串里写 `\\d`、`\\s`
 - 内置函数：
-  - 基础：`len` `str` `int` `trim` `replace(s, from, to)` `range(n)` / `range(start, end)` `map` `filter` `flatMap` `join` `has` `max` `min` `pick(obj, keys[])`
+  - 基础：`len` `str` `int` `trim` `replace(s, from, to)` `range(n)` / `range(start, end)` `map` `filter` `flatMap` `join` `has(list, item)`（仅判数组成员，不支持对象键检查，判对象键用 `obj['k'] != null`） `max(a, b)` / `min(a, b)`（仅收两个整数参数，不支持直接传数组） `pick(obj, keys[])`
   - 字符串：`charAt` `charCodeAt` `substring(s, start[, end])` `padStart(s, width, pad)` `takeLast(s, n)` `chunk(s, n)` `split` `contains` `indexOf` `stripTags(html)`
   - 正则：`regexFirst(text, pattern[, group])` `regexAll(...)` `regexReplace(text, pattern, replacement)`（默认取第 1 个捕获组，无捕获组取整段）
   - 页面/表格：`htmlGrid(html[, selector])`（展开 HTML 表格，处理 `rowspan`/`colspan`，返回 `{ row, col, text, html }`）`htmlGrids(html)` `largestRows(body)`
   - 教务：`sections(parts, range)` `weekRanges(text)`（解析 `1-8,10周`、`1-16(周)`、`1-15单,2-16双` 等，无法识别的分段跳过、保留其余有效周次）`md5` `base36` `urlEncode(text[, charset])` `toMap` `today()`
-  - 编码/加密：`reverse(text)` `base64Encode` `base64Decode` `base64DecodeBytes` `hexEncode` `hexDecode` `hexDecodeBytes` `aesCbcEncrypt(text, key, iv)`（AES-128/192/256 CBC + PKCS7，key/iv 可为 UTF-8 文本或原始字节、iv 须 16 字节，输出 Base64）`aesCbcDecrypt(base64 或字节, key, iv)` `rsaEncrypt(text, publicKeyBase64 或字节)`（RSA PKCS#1 v1.5，输出 Base64；公钥为 Base64 DER 或原始 DER，接受 X.509 SubjectPublicKeyInfo 或裸 PKCS#1 RSAPublicKey，支持 1024–4096 位模数；用于登录页动态下发公钥加密密码，如派拉 esc-sso `doLogin`）`randomString(chars, length)`
+  - 编码/加密：`reverse(text)`（仅反转字符串，不支持反转数组；反转数组可用 `map(range(0, len(arr)), fn(i) { arr[len(arr) - 1 - i] })`） `base64Encode` `base64Decode` `base64DecodeBytes` `hexEncode` `hexDecode` `hexDecodeBytes` `aesCbcEncrypt(text, key, iv)`（AES-128/192/256 CBC + PKCS7，key/iv 可为 UTF-8 文本或原始字节、iv 须 16 字节，输出 Base64）`aesCbcDecrypt(base64 或字节, key, iv)` `rsaEncrypt(text, publicKeyBase64 或字节)`（RSA PKCS#1 v1.5，输出 Base64；公钥为 Base64 DER 或原始 DER，接受 X.509 SubjectPublicKeyInfo 或裸 PKCS#1 RSAPublicKey，支持 1024–4096 位模数；用于登录页动态下发公钥加密密码，如派拉 esc-sso `doLogin`）`randomString(chars, length)`
   - 字节原语：表达式没有独立的 byte 字面量，但 `base64DecodeBytes(text)` / `hexDecodeBytes(text)` 返回原始字节（`binary: true` 的响应本身也是字节）；`base64Encode` / `hexEncode` / `md5` / `sha1` / `sha256` 与 AES/DES/3DES/RSA 的明文、密钥、IV 参数既接受 UTF-8 字符串也接受原始字节，`*Decrypt` 密文参数可为 Base64 字符串或原始字节。动态下发的 Base64/Hex 密钥无需客户端新增专用函数，直接组合即可，如 `aesEcbEncrypt(password, base64DecodeBytes(croypto))`。
   - 哈希：`sha1(text)` `sha256(text)`（输出小写 hex；`md5` 见「教务」行）
   - AES-ECB：`aesEcbEncrypt(text, key)` `aesEcbDecrypt(base64 或字节, key)`（AES-128/192/256 ECB + PKCS7，key 可为 UTF-8 文本或原始字节 16/24/32 字节，输出 Base64）
-  - DES / 3DES：`desEcbEncrypt(text, key)` `desCbcEncrypt(text, key, iv)` `tripleDesEcbEncrypt(text, key)` `tripleDesCbcEncrypt(text, key, iv)` 及对应 `*Decrypt(base64 或字节, key[, iv])`（PKCS7；DES key 8 字节、3DES key 16/24 字节（16 字节为 K1K2K1）、CBC iv 8 字节，可为 UTF-8 文本或原始字节，输出 Base64；3DES 为 EDE 顺序）
+  - DES / 3DES：`desEcbEncrypt(text, key)` `desEcbDecrypt(base64 或字节, key)` `desCbcEncrypt(text, key, iv)` `desCbcDecrypt(base64 或字节, key, iv)` `tripleDesEcbEncrypt(text, key)` `tripleDesEcbDecrypt(base64 或字节, key)` `tripleDesCbcEncrypt(text, key, iv)` `tripleDesCbcDecrypt(base64 或字节, key, iv)`（PKCS7；DES key 8 字节、3DES key 16/24 字节（16 字节为 K1K2K1）、CBC iv 8 字节，可为 UTF-8 文本或原始字节，输出 Base64；3DES 为 EDE 顺序）
   - 验证码：`captcha(imageBytes 或 data URI/Base64 字符串, modelName)`

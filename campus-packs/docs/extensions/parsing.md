@@ -62,6 +62,9 @@
 
 - **过滤表达式必须对坏行安全**：`filter(rows, fn(r) { int(pick(r, ['xqj'])) >= 1 && ... })` 遇到缺失/空串会先抛 `ExprError`，整表同步失败而不是跳过坏行。先用 `regexFirst(trim(str(...)), '^[0-9]+$', 0) != ''` 或惰性三元校验再 `int`；`sections` 还要确认 `end >= start`。
 - **`timeSlots` 槽位必须完整**：每项需 `number` + `start` + `end`（或 `startTime`/`endTime`），`HH:mm` 且 `end > start`；只输出 `start` / 缺 `end` 会被客户端整条丢弃。`HHmm`、`HH:mm:ss` 先规范化；`maxSections` 与实际节次列表保持一致。
+- **单课真实时间（`row.startTime` / `row.endTime`）**：同节次存在无课间实验课、午间加课等多套时刻时，可成对输出可选的 `row.startTime` / `row.endTime`（`HH:mm` 且 `endTime > startTime`），供支持该字段的客户端保留真实时刻（旧客户端自动忽略）。
+- **学分要求 `credits` 的 `done` 键**：当教务直接返回培养方案总「已修/实修学分」且无法按 `type`/`category` 逐门匹配汇总时，标上 `"key": "done"`，供客户端保留接口值。
+- **常见函数签名误区**：`has(list, item)` 仅判数组成员（对象键存在用 `obj['k'] != null`）；`max(a, b)` / `min(a, b)` 仅收两个整数参数；`reverse(text)` 仅反转字符串。
 - **fallback 与输出遮蔽**：候选学期按最近优先排序，不要依赖接口原始顺序（`maxTries` 会截断）；`prepare` 输出不要与 `defs` 同名，fallback 重跑时环境优先会沿用上一候选旧值。若 `prepare` 的 `check: len(body) > 0` 会让空数组直接中止，后面的 20 周/空表兜底实际不可达。
 - **`check` 要验证数据节点与类型**：只 `contains(str(body), '"datas"')` 或判断字段名存在不够，`datas:null`、错误 JSON、`items:null` 都会通过并静默返回空数据。`rows`/`pagination.total` 对 `body['x']`、`int(...)` 的下钻也要防空值/非数组/字符串。
 - **分页语义**：`pagination.total` 兼容学校真实字段（如 `totalCount`/`totalResult`）及字符串/数字/null；运行时某页 `rows` 为空会提前停止，用“每页换一个学期”的技巧遇到空学期会漏掉后续学期，需用真实多学期响应验证或改用真实分页。

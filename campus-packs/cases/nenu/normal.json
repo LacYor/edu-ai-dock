@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "normal",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code": "0"
+    },
+    "httpStatus": 200
+  },
+  "expect": true
+}

@@ -14,7 +14,7 @@ timeSlots 槽位缺 end、sessionExpired 仅凭 csrftoken 判断等）。campus_
     python3 validate_pack.py --index-only    # 只校验 index.json
 """
 import base64
-import json
+import argparse
 import math
 import re
 import struct
@@ -23,6 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import campus_expr
+from tools.contracts import CAP_KEYS, VERSION, display, generate, load, ROOT
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 FIELD_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
@@ -186,6 +187,28 @@ class Checker:
         self._html_warned = set()
         self._shadow_warned = set()
         self.output_sources = {}
+        self.def_refs = {}
+
+    def check_dependencies(self, where, free, allowed):
+        """defs 延迟求值，调用点必须能提供传递依赖。"""
+        checked = set()
+        def visit(key, chain):
+            if key in allowed:
+                return
+            if key in chain:
+                self.err(f"EXPR_CYCLE {where} 循环引用：" + " → ".join(chain + [key]))
+                return
+            if key in checked:
+                return
+            checked.add(key)
+            if key not in self.def_refs:
+                if key not in allowed:
+                    self.err(f"EXPR_SCOPE {where} 未定义：" + " → ".join(chain + [key]))
+                return
+            for dep in sorted(self.def_refs[key]):
+                visit(dep, chain + [key])
+        for name in sorted(free & self.def_names):
+            visit(name, [])
 
     def err(self, msg):
         self.errors.append(f"{self.path}: {msg}")
@@ -211,12 +234,34 @@ class Checker:
                 free = campus_expr.free_variables(value)
             except Exception:
                 free = set()
-            for name in sorted(free - allowed):
+            if not where.startswith("defs."):
+                self.check_dependencies(where, free, allowed)
+            for name in sorted(free - allowed - self.def_names):
                 self.err(f"{where} 引用了当前作用域未定义的变量：{name}")
         for lit in html_fragment_literals(value):
             if lit not in self._html_warned:
                 self._html_warned.add(lit)
                 self.warn(f"{where} contains 字面量 {lit!r} 疑似 HTML/JS 片段，建议改容空格正则（regexFirst + \\s*），真实页面空格/换行可能不一致")
+        self._check_expr_pitfalls(root, where)
+
+    def _check_expr_pitfalls(self, root, where):
+        for node in _walk_ast(root):
+            if not isinstance(node, tuple) or node[0] != "call":
+                continue
+            callee, args = node[1], node[2]
+            if not isinstance(callee, tuple) or callee[0] != "ident":
+                continue
+            fn_name = callee[1]
+            if fn_name in ("max", "min") and len(args) != 2:
+                self.err(f"{where} 调用 {fn_name}() 需要恰好 2 个整数参数（收到 {len(args)} 个）；不支持直接传数组")
+            elif fn_name == "has" and args:
+                first = args[0]
+                if isinstance(first, tuple) and first[0] == "ident" and first[1] in ("body", "row"):
+                    self.warn(f"{where} 调用 has({first[1]}, ...)：has() 仅用于数组成员判断，若检查对象键请改用 {first[1]}['key'] != null")
+            elif fn_name == "reverse" and args:
+                first = args[0]
+                if isinstance(first, tuple) and first[0] == "ident" and first[1].lower().endswith(("list", "rows", "options", "items")):
+                    self.warn(f"{where} 调用 reverse({first[1]})：reverse() 仅支持字符串反转，若反转数组请改用 map(range(0, len(a)), fn(i) {{ a[len(a) - 1 - i] }})")
 
     def _eval_row_shapes(self, expr):
         """用几种典型行字段形状真实求值；仅当所有可求值样例都不是目标类型时才判错。
@@ -317,6 +362,8 @@ class Checker:
         for k in ("raw", "binary", "manualRedirect", "acceptHttpError"):
             if k in req and not isinstance(req[k], bool):
                 self.err(f"{where}.request.{k} 必须是 true/false")
+        if req.get("bodyJson") and req.get("body"):
+            self.err(f"REQ_BODY_CONFLICT {where} body 与 bodyJson 不能并用")
         if "bodyJson" in req and req["bodyJson"] is not None:
             if not is_nonempty_str(req["bodyJson"]):
                 self.err(f"{where}.request.bodyJson 必须是非空字符串表达式")
@@ -403,7 +450,7 @@ class Checker:
                 elif k in step:
                     # check/message 先于本步 outputs 求值；这里把 out_names 加入可解析作用域，
                     # 由下方专门给出「引用了本步 outputs」的清晰报错，避免重复报未知变量。
-                    self.expr(step[k], f"{w}.{k}", step_env | out_names)
+                    self.expr(step[k], f"{w}.{k}", step_env | out_names if k == "check" else step_env)
             # check 先于本步 outputs 求值：仅当某变量「只」由本步 outputs 产出、
             # 且不是字段/defs/前序 outputs/运行时变量时，才是真错误（自由变量分析，排除 lambda/let 绑定）。
             chk = step.get("check")
@@ -412,7 +459,7 @@ class Checker:
                     free = campus_expr.free_variables(chk)
                 except Exception:
                     free = set()
-                for name in sorted((free & out_names) - step_env):
+                for name in sorted((free & out_names) - step_env - self.def_names):
                     self.err(f"{w}.check 引用了本步 outputs 变量 {name}：check 先于 outputs 求值，此时取不到该值")
             env |= out_names
         return env
@@ -479,13 +526,19 @@ class Checker:
             return
         for k in ("name", "code", "sections"):
             self.req_expr(row, k, f"{where}.row")
-        for k in ("group", "teacher", "room", "note", "day", "weeks"):
+        allowed_row_keys = {"name", "code", "group", "teacher", "room", "sections", "note", "day", "weeks", "startTime", "endTime"}
+        for k in ("group", "teacher", "room", "note", "day", "weeks", "startTime", "endTime"):
             if k in row:
                 self.req_expr(row, k, f"{where}.row", required=False)
-        # 与 CampusPackRuntime.syncTimetable 各表达式求值环境对齐
-        first_env = set(base_env) | {"body", "week"}
-        non_once_env = set(base_env) | {"body", "week", "maxSections"}
-        row_env = set(base_env) | {"body", "maxSections", "row"}
+        for k in row.keys():
+            if k not in allowed_row_keys:
+                self.warn(f"{where}.row 包含未知字段会被旧客户端忽略：{k}")
+        if ("startTime" in row) != ("endTime" in row):
+            self.err(f"{where}.row.startTime 与 endTime 建议成对声明")
+        # 与 CampusPackRuntime.syncTimetable 各表达式求值环境对齐（含 httpStatus/finalUrl）
+        first_env = set(base_env) | RUNTIME_VARS | {"week"}
+        non_once_env = set(base_env) | RUNTIME_VARS | {"week", "maxSections"}
+        row_env = set(base_env) | RUNTIME_VARS | {"maxSections", "row"}
         if not once:
             row_env |= {"week"}
         cap_scopes = {
@@ -495,12 +548,16 @@ class Checker:
             "startDate": first_env,
             "timeSlots": first_env,
             "weekNumber": non_once_env,
-            "rows": first_env if once else non_once_env,
+            "rows": non_once_env,
         }
+        for k in ("check", "message"):
+            if k in cap:
+                self.req_expr(cap, k, where)
+                self.expr(cap[k], f"{where}.{k}", first_env)
         for k, scope in cap_scopes.items():
             self.expr(cap.get(k), f"{where}.{k}", scope)
         self.check_time_slots_schema(cap.get("timeSlots"), f"{where}.timeSlots")
-        for k in ("name", "code", "group", "teacher", "room", "note", "day", "weeks", "sections"):
+        for k in ("name", "code", "group", "teacher", "room", "note", "day", "weeks", "sections", "startTime", "endTime"):
             self.expr(row.get(k), f"{where}.row.{k}", row_env)
         sections_expr = row.get("sections")
         if is_nonempty_str(sections_expr) and not self.sections_yields_list(sections_expr):
@@ -556,10 +613,10 @@ class Checker:
         if isinstance(pg, dict):
             request_env |= {"page", "pageSize"}
         self.check_request(cap.get("request"), where, request_env)
-        body_env = request_env | {"body"}
+        body_env = request_env | RUNTIME_VARS
         self.req_expr(cap, "rows", where)
         self.expr(cap.get("rows"), f"{where}.rows", body_env)
-        row_title = cap.get("rowTitle") or cap.get("title")
+        row_title = cap.get("rowTitle")
         if not is_nonempty_str(row_title):
             self.err(f"{where} 缺少 rowTitle 表达式")
         else:
@@ -568,6 +625,7 @@ class Checker:
         if not isinstance(cols, list) or len(cols) == 0:
             self.err(f"{where} 缺少 columns 数组")
         else:
+            keys = set()
             for i, col in enumerate(cols):
                 if not isinstance(col, dict):
                     self.err(f"{where}.columns[{i}] 必须是对象")
@@ -578,6 +636,10 @@ class Checker:
                     self.expr(col["expr"], f"{where}.columns[{i}].expr", body_env | {"row"})
                 if "key" in col and not isinstance(col["key"], str):
                     self.err(f"{where}.columns[{i}].key 必须是字符串")
+                elif col.get("key"):
+                    if col["key"] in keys:
+                        self.err(f"{where}.columns[{i}] 语义键重复")
+                    keys.add(col["key"])
         if isinstance(pg, dict) and "total" in pg and pg["total"] is not None:
             if is_nonempty_str(pg["total"]):
                 self.expr(pg["total"], f"{where}.pagination.total", body_env)
@@ -816,7 +878,7 @@ class Checker:
             self.warn(f"未知顶层字段会被客户端忽略：{key}")
         self.output_sources.clear()
         _collect_output_sources(d, self.output_sources)
-        pv = d.get("protocol_version", 2)
+        pv = d.get("protocol_version")
         if not isinstance(pv, int) or pv != 2:
             self.err(f"protocol_version 必须为 2（当前 {pv!r}）")
         pid = d.get("id", "")
@@ -824,30 +886,36 @@ class Checker:
             self.err(f"id 不合法：{pid!r}")
         elif self.path.stem != pid and self.path.parent.name == "packs":
             self.err(f"文件名 {self.path.name} 必须与 id 一致：packs/{pid}.json")
-        if not is_nonempty_str(d.get("version")):
-            self.err("缺少 version")
+        if not isinstance(d.get("version"), str) or not VERSION.fullmatch(d["version"]):
+            self.err("VERSION version 版本号需为三段数字")
+        for key in ("name", "description"):
+            if not display(d.get(key)):
+                self.err(f"{key} 必须是非空文案或语言对象")
+        if not is_nonempty_str(d.get("maintainer")) or "category" not in d or "fields" not in d:
+            self.err("仓库包需显式提供 maintainer、category、fields")
         category = str(d.get("category", "school")).strip().lower() or "school"
         if category not in CATEGORIES:
             self.err(f"category 只能是 school 或 tool：{category}")
-        if not is_nonempty_str(d.get("name")):
-            self.warn("建议填写 name（展示名称）")
         if not isinstance(d.get("fields", []), list):
             self.err("fields 必须是数组")
         else:
             seen = set()
-            for i, f in enumerate(d["fields"]):
+            for i, f in enumerate(d.get("fields", [])):
                 if not isinstance(f, dict):
                     self.err(f"fields[{i}] 必须是对象")
                     continue
                 key = f.get("key", "")
                 if not isinstance(key, str) or not FIELD_KEY_RE.match(key):
                     self.err(f"fields[{i}].key 不合法：{key!r}")
+                    continue
                 if key in seen:
                     self.err(f"fields key 重复：{key}")
                 seen.add(key)
                 if isinstance(key, str) and FIELD_KEY_RE.match(key):
                     self.field_keys.add(key)
                 kind = str(f.get("kind", "text")).strip().lower() or "text"
+                if kind == "secret" and f.get("default", "") != "":
+                    self.err(f"SECRET_DEFAULT fields[{i}] 密钥字段禁止预填")
                 if kind not in ("text", "secret", "url"):
                     self.err(f"fields[{i}].kind 不支持：{kind}")
                 if "required" in f and not isinstance(f["required"], bool):
@@ -875,6 +943,10 @@ class Checker:
                         self.expr(v, f"defs.{k}", def_allowed)
                         if DEF_NAME_RE.match(k):
                             self.defs_src[k] = v
+                            try:
+                                self.def_refs[k] = campus_expr.free_variables(v)
+                            except campus_expr.ExprError:
+                                pass  # 语法错误已由 expr 报告
 
         captcha = d.get("captcha_models")
         if captcha is not None:
@@ -930,7 +1002,7 @@ class Checker:
                     elif model_type == "linear_char":
                         self.check_linear_captcha_model(w, m, weights_dtype)
 
-        base_env = set(self.field_keys) | set(self.def_names)
+        base_env = set(self.field_keys)
         env_after_login = set(base_env)
         login = d.get("login")
         if login is not None:
@@ -948,8 +1020,10 @@ class Checker:
                 else:
                     self.expr(login["success"], "login.success", login_result_env)
                 attempts = login.get("attempts", 3)
-                if not isinstance(attempts, int) or not 1 <= attempts <= 6:
+                if type(attempts) is not int or not 1 <= attempts <= 6:
                     self.err("login.attempts 必须是 1-6 的整数")
+                elif attempts > 4:
+                    self.warn(f"login.attempts={attempts} 偏高，建议控制在 4 次以内以降低风控/锁号风险")
                 session_expired_env = (
                     set(base_env) | set(outputs_all) | DYNAMIC_VARS
                 )
@@ -982,7 +1056,7 @@ class Checker:
         if not caps:
             self.err("功能包未声明能力（capabilities 不能为空）")
         seen_ids = set()
-        has_timetable = False
+        timetable_count = 0
         for i, cap in enumerate(caps):
             w = f"capabilities[{i}]"
             if not isinstance(cap, dict):
@@ -991,146 +1065,70 @@ class Checker:
             cid = cap.get("id", "")
             if not is_nonempty_str(cid):
                 self.err(f"{w} 缺少 id")
+                continue
             elif cid in seen_ids:
                 self.err(f"能力 id 重复：{cid}")
             seen_ids.add(cid)
             kind = cap.get("kind")
+            if not isinstance(kind, str):
+                self.err(f"{w}.kind 必须是字符串")
+                continue
+            for k in sorted(cap.keys() - CAP_KEYS.get(kind, set())):
+                self.err(f"CAP_UNKNOWN {w}.{k} 未定义")
+            if (cid == "timetable") != (kind == "timetable"):
+                self.err(f"{w} 课表 id 和 kind 必须同时为 timetable")
             if kind == "timetable":
-                has_timetable = True
+                timetable_count += 1
                 self.check_timetable(cap, w, env_after_prepare)
             elif kind == "records":
                 self.check_records(cap, w, env_after_prepare)
             else:
                 self.err(f"{w} 不支持的 kind：{kind!r}（只能是 timetable 或 records）")
 
-        if not has_timetable:
-            self.err("缺少课表自动更新能力：必须声明 timetable 能力（纯 HTTP 直连）")
+        if timetable_count != 1:
+            self.err("CAP_TIMETABLE_COUNT 需要且只能有一个 timetable 能力")
+        if "credits" in seen_ids and "grades" not in seen_ids:
+            self.err("credits 需同时声明 grades")
         self.check_captcha_references()
 
 
-def check_index(path: Path, pack_dir: Path, errors, warnings):
-    for problem in json_file_hygiene(path):
-        errors.append(f"{path}: {problem}")
+def check_files(paths):
+    errors, warnings = [], []
+    for path in paths:
+        try:
+            Checker(path, load(path), errors, warnings).check()
+        except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError) as exc:
+            errors.append(f"{path}: FILE_INVALID {exc}")
+    return errors, warnings
+
+
+def check_index(root, errors):
     try:
-        data = json.loads(path.read_text(encoding="utf-8"))
-    except Exception as e:
-        errors.append(f"{path}: JSON 解析失败：{e}")
-        return
-    if not isinstance(data, dict):
-        errors.append(f"{path}: 顶层必须是对象")
-        return
-    if data.get("protocol_version", 2) != 2:
-        errors.append(f"{path}: protocol_version 必须为 2")
-    packs = data.get("packs")
-    if not isinstance(packs, list):
-        errors.append(f"{path}: 缺少 packs 数组")
-        return
-    seen = set()
-    for i, item in enumerate(packs):
-        w = f"{path}: packs[{i}]"
-        if not isinstance(item, dict):
-            errors.append(f"{w} 必须是对象")
-            continue
-        pid = item.get("id", "")
-        if not isinstance(pid, str) or not ID_RE.match(pid):
-            errors.append(f"{w}.id 不合法：{pid!r}")
-        if pid in seen:
-            errors.append(f"{w}.id 重复：{pid}")
-        seen.add(pid)
-        expected = f"packs/{pid}.json"
-        if item.get("path") != expected:
-            errors.append(f"{w}.path 必须为 {expected}，当前 {item.get('path')!r}")
-        if not is_nonempty_str(item.get("version")):
-            errors.append(f"{w} 缺少 version")
-        if not is_nonempty_str(item.get("name")):
-            warnings.append(f"{w} 建议填写 name")
-        category = item.get("category")
-        if category is not None:
-            if not isinstance(category, str) or category.strip().lower() not in CATEGORIES:
-                errors.append(f"{w}.category 只能是 school 或 tool：{category!r}")
-        caps_raw = item.get("capabilities", [])
-        if caps_raw is not None and not isinstance(caps_raw, list):
-            errors.append(f"{w}.capabilities 必须是数组")
-            caps_raw = []
-        cap_ids = []
-        for j, c in enumerate(caps_raw or []):
-            cid = c.get("id") if isinstance(c, dict) else None
-            if not is_nonempty_str(cid):
-                errors.append(f"{w}.capabilities[{j}] 缺少 id")
-            elif cid in cap_ids:
-                errors.append(f"{w}.capabilities id 重复：{cid}")
-            else:
-                cap_ids.append(cid)
-        pack_file = pack_dir / f"{pid}.json"
-        if not pack_file.exists():
-            errors.append(f"{w} 指向的文件不存在：{pack_file}")
-        else:
-            try:
-                pd = json.loads(pack_file.read_text(encoding="utf-8"))
-                if pd.get("id") != pid:
-                    errors.append(f"{w} 的 id 与包内 id（{pd.get('id')!r}）不一致")
-                if item.get("version") != pd.get("version"):
-                    warnings.append(f"{w}.version={item.get('version')!r} 与包内 version={pd.get('version')!r} 不一致")
-            except Exception as e:
-                errors.append(f"{w} 对应包 JSON 解析失败：{e}")
+        path = root / "index.json"
+        load(path)
+        if path.read_bytes() != generate(root):
+            errors.append("INDEX_DRIFT 索引与包不一致，请运行 python3 pack.py index --write")
+    except (ValueError, KeyError, TypeError, OSError, RecursionError) as exc:
+        errors.append(f"INDEX_INVALID {exc}")
 
 
 def main(argv):
-    root = Path(__file__).resolve().parent
-    errors, warnings = [], []
-    args = [a for a in argv if not a.startswith("--")]
-    index_only = "--index-only" in argv
-
-    index_path = root / "index.json"
-    pack_dir = root / "packs"
-    if args:
-        for arg in args:
-            p = Path(arg)
-            if not p.is_absolute():
-                p = Path.cwd() / p
-            try:
-                data = json.loads(p.read_text(encoding="utf-8"))
-            except Exception as e:
-                errors.append(f"{p}: JSON 解析失败：{e}")
-                continue
-            Checker(p, data, errors, warnings).check()
-    else:
-        if not index_only or index_path.exists():
-            if not index_path.exists():
-                errors.append(f"缺少 {index_path}")
-            else:
-                check_index(index_path, pack_dir, errors, warnings)
-        if not index_only:
-            if not pack_dir.is_dir():
-                errors.append(f"缺少 {pack_dir}")
-            else:
-                for p in sorted(pack_dir.glob("*.json")):
-                    try:
-                        data = json.loads(p.read_text(encoding="utf-8"))
-                    except Exception as e:
-                        errors.append(f"{p}: JSON 解析失败：{e}")
-                        continue
-                    Checker(p, data, errors, warnings).check()
-                # 检查 index 是否漏登记 packs/
-                if index_path.exists():
-                    try:
-                        idx = json.loads(index_path.read_text(encoding="utf-8"))
-                        ids = {it.get("id") for it in idx.get("packs", []) if isinstance(it, dict)}
-                        for p in sorted(pack_dir.glob("*.json")):
-                            if p.stem not in ids:
-                                warnings.append(f"{p}: 未在 index.json 中登记")
-                    except Exception:
-                        pass
-
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--index-only", action="store_true")
+    parser.add_argument("files", nargs="*", type=Path)
+    args = parser.parse_args(argv)
+    if args.files and args.index_only:
+        parser.error("--index-only 不接受包路径")
+    paths = args.files or sorted((ROOT / "packs").glob("*.json"))
+    errors, warnings = check_files([] if args.index_only else paths)
+    if not args.files:
+        check_index(ROOT, errors)
     for w in warnings:
         print(f"WARN  {w}")
     for e in errors:
         print(f"ERROR {e}")
-    if errors:
-        print(f"\n校验失败：{len(errors)} 个错误，{len(warnings)} 个提醒")
-        return 1
-    print(f"校验通过（{len(warnings)} 个提醒）")
-    return 0
+    print(f"校验{'失败' if errors else '通过'}：{len(errors)} 个错误，{len(warnings)} 个提醒")
+    return int(bool(errors))
 
 
 if __name__ == "__main__":

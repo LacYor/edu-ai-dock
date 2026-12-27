@@ -29,8 +29,8 @@
 
 1. 从验证码接口批量获取样本（不要在登录接口上反复试错）；标注答案，重复答案可能是真实重复验证码，保留。临时样本与脚本用完清理。
 2. 离线训练后导出权重与 `captcha_models.<name>`，保持 `alphabet` 顺序与训练类别一致。
-3. 登录包内用 `captcha(...)` 读取识别结果，配合 `login.attempts`（1–6）重试；`stop` 命中「密码错误/锁定/冻结」立即停止。
-4. `validate_pack.py` 通过后，用真实账号做 HTTP 实测；确认识别失败时不会误判为成功。
+3. 登录包内用 `captcha(...)` 读取识别结果，配合 `login.attempts`（协议允许 1–6，建议 ≤4，超过 4 次校验器会提示风控风险）重试；`stop` 命中「密码错误/锁定/冻结」立即停止。
+4. `validate_pack.py` 通过后，用真实账号做 HTTP 实测；确认识别失败时不会误判为成功。注意部分消费端单包下载上限为 1 MB，新模型建议优先使用 `weights_dtype: "float16"` 并控制总包体积。
 5. 现有包示例：`fafu` / `fafu_jsxy` 使用 `linear_char`（GIF）；`gdust` 使用 `cnn_char` + `split_slots`（CAS 返回 Base64 JPEG）。
 
 ## 降级 Cookie 模式
