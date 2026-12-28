@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "empty-classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {
+    "body": []
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

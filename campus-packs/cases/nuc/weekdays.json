@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "weekdays",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "kbList": [
+        { "kcmc": "示例课甲", "xqj": " 2 ", "jcs": "1-2节", "zcd": "1-5周(单)" },
+        { "kcmc": "错误星期", "xqj": "周三", "jcs": "3-4", "zcd": "1" },
+        { "kcmc": "越界", "xqj": "8", "jcs": "5-6", "zcd": "1" },
+        { "kcmc": "缺星期", "jcs": "3-4", "zcd": "1" },
+        { "kcmc": "示例课乙", "xqj": 7, "jcor": "7-8", "zcd": "2,4周" }
+      ]
+    }
+  },
+  "context": { "maxSections": 14 },
+  "expect": {
+    "count": 2,
+    "items": [
+      { "name": "示例课甲", "day": 2, "sections": [1, 2], "weeks": [1, 3, 5] },
+      { "name": "示例课乙", "day": 7, "sections": [7, 8], "weeks": [2, 4] }
+    ]
+  }
+}

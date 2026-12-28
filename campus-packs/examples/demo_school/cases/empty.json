@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "empty",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": { "ok": true, "term": "2026-2027-1", "start": "2026-09-07", "weeks": 18, "courses": [] }
+  },
+  "expect": true
+}

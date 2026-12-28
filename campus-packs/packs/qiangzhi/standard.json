@@ -1,0 +1,259 @@
+{
+  "protocol_version": 2,
+  "id": "qiangzhi",
+  "name": "强智教务（智校园接口）",
+  "description": "强智教务（智校园）通用适配：填写学号、密码和教务接口地址（app.do 或 app/app.ashx）后，可同步课表、查询成绩、考试安排与空教室。",
+  "version": "1.3.0",
+  "maintainer": "NexioSchedule",
+  "category": "tool",
+  "fields": [
+    {
+      "key": "xh",
+      "kind": "text",
+      "required": true,
+      "label": "学号",
+      "group": "账号配置"
+    },
+    {
+      "key": "pwd",
+      "kind": "secret",
+      "required": true,
+      "label": "密码",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "kind": "url",
+      "required": true,
+      "label": "教务接口地址",
+      "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "kind": "text",
+      "required": false,
+      "default": "20",
+      "label": "总周数",
+      "group": "教务设置"
+    }
+  ],
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "qzApi",
+        "body": [
+          [
+            "method",
+            "\"authUser\""
+          ],
+          [
+            "xh",
+            "trim(xh)"
+          ],
+          [
+            "pwd",
+            "trim(pwd)"
+          ]
+        ]
+      },
+      "check": "str(body[\"token\"]) != \"\"",
+      "message": "str(body[\"msg\"])",
+      "error": "登录失败：请检查学号、密码与接口地址",
+      "outputs": [
+        [
+          "token",
+          "str(body[\"token\"])"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "qzApi",
+        "headers": {
+          "token": "str(token)"
+        },
+        "body": [
+          [
+            "method",
+            "\"getCurrentTime\""
+          ],
+          [
+            "currDate",
+            "today()"
+          ]
+        ]
+      },
+      "outputs": [
+        [
+          "termId",
+          "str(body[\"xnxqh\"])"
+        ],
+        [
+          "currentWeek",
+          "str(body[\"zc\"])"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "qzApi",
+        "headers": {
+          "token": "str(token)"
+        },
+        "body": [
+          [
+            "method",
+            "\"getKbcxAzc\""
+          ],
+          [
+            "xh",
+            "trim(xh)"
+          ],
+          [
+            "xnxqid",
+            "str(termId)"
+          ],
+          [
+            "zc",
+            "str(week)"
+          ]
+        ]
+      },
+      "probe": false,
+      "totalWeeks": "let w = int(weeks); let cw = str(currentWeek); cw == '' ? w : (int(cw) > w ? int(cw) : w)",
+      "term": "str(termId)",
+      "maxSections": "14",
+      "rows": "body",
+      "row": {
+        "day": "let t = trim(str(row['kcsj'])); len(t) >= 5 ? int(substring(t, 0, 1)) : (let x = pick(row, ['xqj', 'xq']); x != '' ? int(x) : 0)",
+        "name": "trim(str(row[\"kcmc\"]))",
+        "code": "pick(row, [\"kcbh\", \"kcdm\"])",
+        "group": "pick(row, [\"jxbmc\", \"bjmc\"])",
+        "teacher": "pick(row, [\"jsxm\", \"rkjs\"])",
+        "room": "pick(row, [\"jsmc\", \"cdmc\", \"skdd\"])",
+        "sections": "let t = trim(str(row['kcsj'])); let j = trim(str(pick(row, ['jcs']))); let ws = weekRanges(str(row['kkzc'])); let inWeek = len(ws) == 0 || has(ws, week); inWeek ? (len(t) >= 5 ? [int(substring(t, 1, 3)), int(substring(t, 3, 5))] : (len(t) == 4 ? [int(substring(t, 0, 2)), int(substring(t, 2, 4))] : (len(j) > 0 ? sections('', replace(replace(j, '—', '-'), '，', ',')) : null))) : null",
+        "note": "pick(row, ['bz'])"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "rowTitle": "pick(row, ['kcmc'])",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "qzApi",
+        "headers": {
+          "token": "str(token)"
+        },
+        "body": [
+          [
+            "method",
+            "\"getCjcx\""
+          ],
+          [
+            "xh",
+            "trim(xh)"
+          ],
+          [
+            "xnxqid",
+            "\"\""
+          ]
+        ]
+      },
+      "rows": "let r = largestRows(body); len(r) > 0 ? r : [body]",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['zcj', 'cj'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['xf'])",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['xqmc', 'xnxqid', 'xnxq'])",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['kcxzmc', 'kcxz', 'kxz'])",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['kclbmc'])",
+          "key": "category"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "rowTitle": "pick(row, ['kcmc', 'ksmc'])",
+      "action": "查询考试",
+      "request": {
+        "method": "GET",
+        "url": "qzApi",
+        "headers": {
+          "token": "str(token)"
+        },
+        "body": [
+          [
+            "method",
+            "\"getKscx\""
+          ],
+          [
+            "xh",
+            "trim(xh)"
+          ]
+        ]
+      },
+      "rows": "let r = largestRows(body); len(r) > 0 ? r : [body]",
+      "columns": [
+        {
+          "label": "时间",
+          "expr": "pick(row, ['ksqssj', 'ksrq'])",
+          "key": "time"
+        },
+        {
+          "label": "节次",
+          "expr": "pick(row, ['ksjc'])",
+          "key": "session"
+        },
+        {
+          "label": "地点",
+          "expr": "pick(row, ['jsmc', 'kscd', 'ksdd'])",
+          "key": "location"
+        },
+        {
+          "label": "座位",
+          "expr": "pick(row, ['zwh'])",
+          "key": "seat"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, ['bz'])",
+          "key": "note"
+        }
+      ]
+    }
+  ],
+  "defs": {
+    "qzApi": "regexReplace(trim(baseUrl), '/+$', '')"
+  }
+}

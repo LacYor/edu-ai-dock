@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "code": "40001",
+      "message": "操作成功",
+      "otherMsg": null,
+      "content": {
+        "list": [
+          {
+            "roomCode": "08-0301",
+            "roomName": "08-0301",
+            "campusCode": "1",
+            "campusName": "北碚校区",
+            "buildingCode": "08",
+            "buildingName": "08教",
+            "floorNo": "3楼",
+            "roomUsage": "多媒体教室",
+            "capacity": 80
+          },
+          {
+            "roomCode": "08-0302",
+            "roomName": "08-0302",
+            "campusCode": "1",
+            "campusName": "北碚校区",
+            "buildingCode": "08",
+            "buildingName": "08教",
+            "floorNo": "3楼",
+            "roomUsage": "多媒体教室",
+            "capacity": 80
+          }
+        ],
+        "pageNum": 1,
+        "pageSize": 200,
+        "total": 2
+      }
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "08-0301",
+        "fields": {
+          "campus": "北碚校区",
+          "building": "08教",
+          "capacity": "80"
+        }
+      },
+      {
+        "title": "08-0302",
+        "fields": {
+          "campus": "北碚校区",
+          "building": "08教",
+          "capacity": "80"
+        }
+      }
+    ]
+  }
+}

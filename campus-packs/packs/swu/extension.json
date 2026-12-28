@@ -1,0 +1,149 @@
+{
+  "protocol_version": 2,
+  "id": "swu",
+  "version": "2.0.6",
+  "authProfiles": {
+    "academic": {
+      "mode": "standard",
+      "label": "教务账号"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "classrooms",
+      "kind": "records",
+      "auth": "academic",
+      "title": "空教室查询",
+      "action": "查询空教室",
+      "rowTitle": "str(row['roomName'])",
+      "parameters": [
+        {
+          "key": "date",
+          "label": "日期",
+          "widget": "date"
+        },
+        {
+          "key": "campus",
+          "label": "校区",
+          "default": "1",
+          "widget": "dropdown",
+          "options": [
+            {
+              "value": "1",
+              "label": "北碚校区"
+            },
+            {
+              "value": "3",
+              "label": "荣昌校区"
+            }
+          ]
+        },
+        {
+          "key": "building",
+          "label": "教学楼",
+          "required": false,
+          "widget": "dropdown",
+          "options": [
+            {
+              "value": "",
+              "label": "全部教学楼"
+            }
+          ],
+          "optionsSource": {
+            "url": "trim(baseUrl) + '/new-light-app/room/buildingList'",
+            "headers": {
+              "Cookie": "trim(cookie)"
+            },
+            "body": {
+              "campusCode": "query['campus']"
+            },
+            "dependsOn": [
+              "campus"
+            ],
+            "check": "str(body['code']) == '40001' && body['content'] != null",
+            "rows": "body['content']"
+          }
+        },
+        {
+          "key": "floor",
+          "label": "楼层",
+          "required": false,
+          "widget": "dropdown",
+          "options": [
+            {
+              "value": "",
+              "label": "全部楼层"
+            }
+          ],
+          "optionsSource": {
+            "url": "trim(baseUrl) + '/new-light-app/room/floorList'",
+            "headers": {
+              "Cookie": "trim(cookie)"
+            },
+            "body": {
+              "campusCode": "query['campus']",
+              "buildingCode": "query['building']"
+            },
+            "dependsOn": [
+              "campus",
+              "building"
+            ],
+            "check": "str(body['code']) == '40001' && body['content'] != null",
+            "rows": "body['content']"
+          }
+        },
+        {
+          "key": "period",
+          "label": "时间",
+          "required": false,
+          "widget": "time"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/new-light-app/room/emptyRoomPageList'",
+        "contentType": "application/json;charset=UTF-8",
+        "headers": {
+          "Cookie": "trim(cookie)"
+        },
+        "bodyJson": "let buildings = query['building'];\nlet floor = replace(query['floor'], '楼', '');\nlet periods = weekRanges(query['period']);\n{\n  pageNum: page, pageSize: pageSize, date: query['date'],\n  campusCode: query['campus'],\n  buildingCodes: buildings == '' ? null : map(split(buildings, ','), fn(code) { trim(code) }),\n  floorNo: floor == '' ? null : floor,\n  periodNos: len(periods) == 0 ? null : periods\n}"
+      },
+      "pagination": {
+        "size": 200,
+        "total": "int(body['content']['total'])",
+        "maxPages": 20
+      },
+      "check": "str(body['code']) == '40001' && body['content'] != null && body['content']['list'] != null",
+      "message": "str(body['message'])",
+      "error": "空教室查询失败：请重新登录西南大学融合门户后更新 Cookie",
+      "rows": "body['content']['list']",
+      "columns": [
+        {
+          "label": "校区",
+          "expr": "str(row['campusName'])",
+          "key": "campus"
+        },
+        {
+          "label": "教学楼",
+          "expr": "str(row['buildingName'])",
+          "key": "building"
+        },
+        {
+          "label": "楼层",
+          "expr": "str(row['floorNo'])",
+          "key": "floor"
+        },
+        {
+          "label": "用途",
+          "expr": "str(row['roomUsage'])",
+          "key": "usage"
+        },
+        {
+          "label": "容量",
+          "expr": "str(row['capacity'])",
+          "key": "capacity"
+        }
+      ]
+    }
+  ]
+}

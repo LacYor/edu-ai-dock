@@ -1,0 +1,19 @@
+{
+  "cases": [
+    {"expr":"academicTerm('2027-01-31')", "expect":{"year":2026,"number":1,"schoolYear":"2026-2027","id":"2026-2027-1"}},
+    {"expr":"academicTerm('2027-02-01')['id']", "expect":"2026-2027-2"},
+    {"expr":"academicTerm('2027-08-01', -1)['id']", "expect":"2026-2027-2"},
+    {"expr":"academicTerm('2027-07-31', 1)['id']", "expect":"2027-2028-1"},
+    {"expr":"academicTerm('2027-01-01', 0, 1)['number']", "expect":2},
+    {"expr":"academicTerm('2027-02-28', 0, 3)['number']", "expect":1},
+    {"expr":"academicTerm('2027-08-01', 0, 1, 9)['year']", "expect":2026},
+    {"expr":"map([-1,-2,1], fn(n) { academicTerm('2027-09-01', n)['id'] })", "expect":["2026-2027-2","2026-2027-1","2027-2028-2"]},
+    {"expr":"daysBetween('2024-02-28', '2024-03-01')", "expect":2},
+    {"expr":"daysBetween('2026-01-01', '2025-12-31')", "expect":-1},
+    {"expr":"addDays('2024-03-01', -1)", "expect":"2024-02-29"},
+    {"expr":"addDays('2026-12-31', 1)", "expect":"2027-01-01"},
+    {"expr":"map([830, '8:05', ' 2359 ', '24:01', '08:60', null], fn(t) { clockTime(t) })", "expect":["08:30","08:05","23:59","","",""]},
+    {"expr":"htmlOptionValues(body, 'a.b')", "input":{"body":"<select id='axb'><option value=wrong></select><SELECT data-id='other' id = 'a.b'><option value=''>全部</option><option selected VALUE = ' 03 '>春</option><option value=12>秋</option><option value=\"12\"></select>"}, "expect":["03","12","12"]},
+    {"expr":"htmlOptionValues('<select id=x><option value=1></select>', 'missing')", "expect":[]}
+  ]
+}

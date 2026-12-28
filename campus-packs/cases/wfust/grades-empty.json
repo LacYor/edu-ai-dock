@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "grades-empty",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "body": "<html><body><div>潍坊科技学院学生成绩明细[有效]</div><div>没有检索到记录!</div></body></html>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

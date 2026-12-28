@@ -1,0 +1,44 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "body": "<html><body><div>潍坊科技学院学生成绩明细[有效]</div><div>学年学期:2025-2026学年第一学期</div><table><tbody><tr><td>序号</td><td>课程/环节</td><td>学分</td><td>总学时</td><td>课程性质/类别</td><td>修读性质</td><td>考核方式</td><td>取得方式</td><td>成绩</td><td>获得学分</td><td>绩点</td><td>学分绩点</td><td>备注</td></tr><tr><td>1</td><td>[TEST101]测试课程甲</td><td>2.0</td><td>32</td><td>公共基础/必修</td><td>初修</td><td>考试</td><td>正常考试</td><td>90</td><td>2.0</td><td>4.0</td><td>8.0</td><td></td></tr><tr><td>2</td><td>[TEST202]测试课程乙</td><td>3.0</td><td>48</td><td>专业教育/选修</td><td>初修</td><td>考查</td><td>正常考试</td><td>良</td><td>3.0</td><td>3.5</td><td>10.5</td><td>合成样例</td></tr></tbody></table><div>学年学期:2025-2026学年第二学期</div><table><tbody><tr><td>序号</td><td>课程/环节</td><td>学分</td><td>总学时</td><td>课程性质/类别</td><td>修读性质</td><td>考核方式</td><td>取得方式</td><td>成绩</td><td>获得学分</td><td>绩点</td><td>学分绩点</td><td>备注</td></tr><tr><td>1</td><td>[TEST303]测试课程丙</td><td>1.5</td><td>24</td><td>通识教育/选修</td><td>初修</td><td>考查</td><td>正常考试</td><td>及格</td><td>1.5</td><td>2.0</td><td>3.0</td><td></td></tr></tbody></table></body></html>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "title": "测试课程甲",
+        "fields": {
+          "term": "2025-2026学年第一学期",
+          "score": "90",
+          "credits": "2.0",
+          "type": "必修",
+          "category": "公共基础"
+        }
+      },
+      {
+        "title": "测试课程乙",
+        "fields": {
+          "term": "2025-2026学年第一学期",
+          "score": "良",
+          "credits": "3.0",
+          "type": "选修",
+          "category": "专业教育"
+        }
+      },
+      {
+        "title": "测试课程丙",
+        "fields": {
+          "term": "2025-2026学年第二学期",
+          "score": "及格",
+          "credits": "1.5",
+          "type": "选修",
+          "category": "通识教育"
+        }
+      }
+    ]
+  }
+}

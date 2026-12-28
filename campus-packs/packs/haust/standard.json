@@ -1,0 +1,515 @@
+{
+  "protocol_version": 2,
+  "id": "haust",
+  "name": "河南科技大学教务（WebVPN）",
+  "description": "河南科技大学树维教务：学号密码自动登录，自动推断当前学年学期，支持学期课表、全学期成绩查询与考试安排查询。",
+  "version": "1.0.3",
+  "maintainer": "NexioSchedule",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwgl-haust-edu-cn-s.haust.edu.cn/eams",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "casOrigin": "'https://cas.haust.edu.cn'",
+    "vpnOrigin": "'https://vpn.haust.edu.cn'",
+    "eamsBase": "let u = trim(baseUrl); let i = indexOf(u, '/eams'); i > 0 ? substring(u, 0, i + 5) : regexReplace(u, '/+$', '') + '/eams'",
+    "casLoginUrl": "'https://cas.haust.edu.cn/cas/login?service=https%3A%2F%2Fvpn.haust.edu.cn%3A443%2Fpassport%2Fv1%2Fauth%2Fcas%3FsfDomain%3Dxkp'",
+    "casPublicKeyUrl": "casOrigin + '/cas/jwt/publicKey'",
+    "passportReportEnvUrl": "vpnOrigin + '/controller/v1/public/reportEnv?clientType=SDPBrowserClient&platform=Mac&lang=zh-CN'",
+    "passportSessionUrl": "vpnOrigin + '/passport/v1/auth/authCheck?clientType=SDPBrowserClient&platform=Mac&lang=zh-CN'",
+    "publicKeyDer": "regexReplace(body, '-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\\s', '')",
+    "monthNumber": "fn(m) { m == 'Jan' ? 1 : m == 'Feb' ? 2 : m == 'Mar' ? 3 : m == 'Apr' ? 4 : m == 'May' ? 5 : m == 'Jun' ? 6 : m == 'Jul' ? 7 : m == 'Aug' ? 8 : m == 'Sep' ? 9 : m == 'Oct' ? 10 : m == 'Nov' ? 11 : m == 'Dec' ? 12 : 0 }",
+    "targetSchoolYear": "academicTerm(today())['schoolYear']",
+    "targetTermName": "str(academicTerm(today(), 0, 1)['number'])",
+    "preferredSemesterId": "''",
+    "semesterEntriesParsed": "map(regexAll(body, '\\{id:(\\d+),schoolYear:\"([^\"]+)\",name:\"([^\"]+)\"\\}', 0), fn(m) { {'id': regexFirst(m, 'id:(\\d+)', 1), 'schoolYear': regexFirst(m, 'schoolYear:\"([^\"]+)\"', 1), 'name': regexFirst(m, 'name:\"([^\"]+)\"', 1)} })",
+    "pickedSemester": "let pref = trim(str(preferredSemesterId)); len(pref) > 0 ? filter(semesterEntries, fn(x) { str(x['id']) == pref }) : filter(semesterEntries, fn(x) { str(x['schoolYear']) == targetSchoolYear && str(x['name']) == targetTermName })",
+    "fallbackSemesters": "let cur = filter(semesterEntries, fn(x) { str(x['id']) == str(semesterId) });\nlet cy = len(cur) > 0 ? str(cur[0]['schoolYear']) : targetSchoolYear;\nlet cn = len(cur) > 0 ? str(cur[0]['name']) : targetTermName;\nlet sy = int(substring(cy, 0, 4));\nlet prevY = str(sy - 1) + '-' + str(sy);\nlet nextY = str(sy + 1) + '-' + str(sy + 2);\nlet wants = cn == '1' ? [{'schoolYear': cy, 'name': '2'}, {'schoolYear': prevY, 'name': '2'}, {'schoolYear': nextY, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}] : [{'schoolYear': cy, 'name': '1'}, {'schoolYear': prevY, 'name': '1'}, {'schoolYear': prevY, 'name': '2'}, {'schoolYear': nextY, 'name': '2'}];\nflatMap(wants, fn(w) { map(filter(semesterEntries, fn(x) { str(x['schoolYear']) == w['schoolYear'] && str(x['name']) == w['name'] }), fn(x) { {'preferredSemesterId': str(x['id'])} }) })",
+    "sessionExpired": "httpStatus == 401 || httpStatus == 403 || contains(body, 'id=\"fm1\"') || contains(body, '/cas/login') || contains(body, 'name=\"execution\"') || contains(body, 'loginExt.action')"
+  },
+  "login": {
+    "attempts": 1,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "casLoginUrl",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true
+        },
+        "check": "contains(body, 'name=\"execution\"')",
+        "error": "统一身份认证登录页加载失败，请检查网络后重试",
+        "outputs": [
+          [
+            "casExecution",
+            "regexFirst(regexFirst(body, '<input[^>]*name=\"execution\"[^>]*>', 0), 'value=\"([^\"]*)\"', 1)"
+          ],
+          [
+            "casFp",
+            "regexFirst(regexFirst(body, '<input[^>]*name=\"fpVisitorId\"[^>]*>', 0), 'value=\"([^\"]*)\"', 1)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "casPublicKeyUrl",
+          "headers": {
+            "Accept": "'*/*'"
+          },
+          "raw": true
+        },
+        "check": "contains(body, 'BEGIN PUBLIC KEY')",
+        "error": "统一身份认证公钥获取失败，请稍后重试",
+        "outputs": [
+          [
+            "publicKeyDer",
+            "publicKeyDer"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "casLoginUrl",
+          "contentType": "application/x-www-form-urlencoded",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "casOrigin",
+            "Referer": "casLoginUrl"
+          },
+          "body": [
+            [
+              "username",
+              "trim(username)"
+            ],
+            [
+              "password",
+              "'__RSA__' + rsaEncrypt(password, publicKeyDer)"
+            ],
+            [
+              "captcha",
+              "''"
+            ],
+            [
+              "currentMenu",
+              "'1'"
+            ],
+            [
+              "failN",
+              "'-1'"
+            ],
+            [
+              "mfaState",
+              "''"
+            ],
+            [
+              "execution",
+              "casExecution"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ],
+            [
+              "geolocation",
+              "''"
+            ],
+            [
+              "fpVisitorId",
+              "casFp"
+            ]
+          ],
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true
+        },
+        "check": "contains(finalUrl, 'shortcut.html') || contains(body, 'shortcut_main.js')",
+        "error": "统一身份认证失败：学号或密码错误，或需要验证码验证，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "passportReportEnvUrl",
+          "contentType": "application/json",
+          "headers": {
+            "Accept": "'application/json, text/plain, */*'",
+            "Origin": "vpnOrigin",
+            "Referer": "vpnOrigin + '/portal/shortcut.html'"
+          },
+          "vars": [
+            [
+              "deviceId",
+              "randomString('0123456789abcdef', 64)"
+            ]
+          ],
+          "bodyJson": "{'deviceId': deviceId, 'env': {'endpoint': {'device_id': deviceId, 'device': {'type': 'browser'}}}}",
+          "acceptHttpError": true
+        },
+        "check": "str(body['code']) == '0'",
+        "error": "WebVPN 会话初始化失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "passportSessionUrl",
+          "headers": {
+            "Accept": "'application/json, text/plain, */*'",
+            "Referer": "vpnOrigin + '/portal/'"
+          }
+        },
+        "check": "str(body['code']) == '0' && body['data'] != null",
+        "error": "统一身份认证已通过，但 WebVPN 会话建立失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "eamsBase + '/loginExt.action'",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true,
+          "manualRedirect": true
+        },
+        "check": "contains(body, '统一身份认证') || contains(body, 'loginExt.action')",
+        "error": "教务系统入口加载失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "eamsBase + '/sso/login.action'",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true,
+          "manualRedirect": true
+        },
+        "check": "contains(body, 'homeExt') || contains(body, 'logoutExt.action') || contains(finalUrl, 'homeExt')",
+        "error": "教务系统统一身份认证登录失败，请稍后重试"
+      }
+    ],
+    "success": "contains(body, 'homeExt') || contains(body, 'logoutExt.action')",
+    "message": "(contains(body, 'id=\"msg\"') || contains(body, '用户名或密码错误') || contains(body, '密码错误')) ? '统一身份认证失败：学号或密码错误' : ''",
+    "stop": "true",
+    "error": "河南科技大学统一身份认证登录失败：请检查学号与密码是否正确，或稍后重试",
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "sessionExpired"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/dataQuery.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'text/javascript, text/html, application/xml, text/xml, */*'",
+          "Referer": "eamsBase + '/courseTableForStd.action'"
+        },
+        "body": [
+          [
+            "dataType",
+            "'semesterCalendar'"
+          ],
+          [
+            "tagId",
+            "'semesterBar'"
+          ],
+          [
+            "empty",
+            "'true'"
+          ]
+        ],
+        "raw": true
+      },
+      "check": "contains(body, 'semesters')",
+      "error": "学期信息加载失败：登录状态可能已失效，请稍后重试",
+      "outputs": [
+        [
+          "semesterEntries",
+          "semesterEntriesParsed"
+        ],
+        [
+          "semesterId",
+          "len(pickedSemester) > 0 ? str(pickedSemester[0]['id']) : ''"
+        ],
+        [
+          "termLabel",
+          "len(pickedSemester) > 0 ? str(pickedSemester[0]['schoolYear']) + '-' + str(pickedSemester[0]['name']) : targetSchoolYear + '-' + targetTermName"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/courseTableForStd.action'",
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "eamsBase + '/homeExt.action'"
+        },
+        "raw": true
+      },
+      "check": "len(str(semesterId)) > 0 && len(regexFirst(body, 'addInput\\(form,\\s*\"ids\"', 0)) > 0",
+      "error": "课表页面加载失败或未找到当前学期，请稍后重试",
+      "outputs": [
+        [
+          "studentId",
+          "regexFirst(body, 'addInput\\(form,\\s*\"ids\",\\s*\"(\\d+)\"', 1)"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/base/calendar-info.action?version=1&semesterId=' + semesterId",
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "eamsBase + '/homeExt.action'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "outputs": [
+        [
+          "totalWeeks",
+          "let s = regexFirst(body, '~[A-Za-z]{3}\\s+\\d{1,2},\\s*\\d{4}\\s*\\((\\d+)\\)', 1); len(s) > 0 ? int(s) : 20"
+        ],
+        [
+          "startDate",
+          "let smRaw = regexFirst(body, '([A-Za-z]{3})\\s+\\d{1,2},\\s*\\d{4}~', 1); let sdRaw = regexFirst(body, '[A-Za-z]{3}\\s+(\\d{1,2}),\\s*\\d{4}~', 1); let sy = regexFirst(body, '[A-Za-z]{3}\\s+\\d{1,2},\\s*(\\d{4})~', 1); (len(smRaw) == 3 && len(sdRaw) > 0 && len(sy) == 4) ? sy + '-' + padStart(str(monthNumber(smRaw)), 2, '0') + '-' + padStart(sdRaw, 2, '0') : ''"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/dataQuery.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'text/javascript, text/html, application/xml, text/xml, */*'",
+          "Referer": "eamsBase + '/stdExamTable.action'"
+        },
+        "body": [
+          [
+            "dataType",
+            "'projectId'"
+          ]
+        ],
+        "raw": true
+      },
+      "check": "len(trim(body)) > 0",
+      "error": "考试项目信息加载失败，请稍后重试",
+      "outputs": [
+        [
+          "projectId",
+          "trim(body)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/courseTableForStd!courseTable.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'text/html, */*; q=0.01'",
+          "Referer": "eamsBase + '/courseTableForStd.action'"
+        },
+        "body": [
+          [
+            "ignoreHead",
+            "'1'"
+          ],
+          [
+            "semester.id",
+            "semesterId"
+          ],
+          [
+            "setting.kind",
+            "'std'"
+          ],
+          [
+            "startWeek",
+            "''"
+          ],
+          [
+            "ids",
+            "studentId"
+          ]
+        ],
+        "raw": true
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "int(totalWeeks)",
+      "term": "termLabel",
+      "maxSections": "let s = regexFirst(body, 'var\\s+unitCount\\s*=\\s*(\\d+)', 1); len(s) > 0 ? int(s) : 14",
+      "startDate": "trim(str(startDate))",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "pick(row, ['code'])",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      },
+      "rows": "let blocks = filter(split(body, 'var teachers ='), fn(b) { contains(b, 'new TaskActivity') });\nlet settings = map(regexAll(body, 'table(\\d+)\\.marshalTable\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)', 0), fn(m) {\n  { table: regexFirst(m, 'table(\\d+)', 1), from: int(regexFirst(m, '\\.marshalTable\\(\\s*(\\d+)', 1)), end: int(regexFirst(m, ',\\s*(\\d+)\\s*\\)', 1)) }\n});\nlet unitCount = int(regexFirst(body, 'var\\s+unitCount\\s*=\\s*(\\d+)', 1));\nflatMap(blocks, fn(block) {\n  let argsPattern = 'actTeacherName\\.join\\([\\s\\S]*?\\)\\s*,\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\s*,\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\s*,\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\s*,\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"\\s*,\\s*\"([01]{1,54})\"';\n  let rawName = trim(regexAll(block, argsPattern, 2)[0]);\n  let codeRaw = trim(regexAll(block, argsPattern, 1)[0]);\n  let code = regexFirst(codeRaw, '\\(([^()]*)\\)\\s*$', 1);\n  let suffix = '(' + code + ')';\n  let name = stripTags(len(code) > 0 && len(rawName) >= len(suffix) && substring(rawName, len(rawName) - len(suffix), len(rawName)) == suffix ? substring(rawName, 0, len(rawName) - len(suffix)) : rawName);\n  let location = stripTags(trim(regexAll(block, argsPattern, 4)[0]));\n  let bits = regexAll(block, argsPattern, 5)[0];\n  let teacherText = regexFirst(block, 'var\\s+actTeachers\\s*=\\s*(\\[[\\s\\S]*?\\]);', 1);\n  let teacher = join(regexAll(teacherText, '\"?name\"?\\s*:\\s*\"((?:[^\"\\\\\\\\]|\\\\\\\\.)*)\"', 1), '、');\n  let unitHits = regexAll(block, '\"(\\d+)\"\\s*,\\s*\"(\\d+)\"\\s*\\)\\s*;', 0);\n  let startSec = len(unitHits) > 0 ? int(regexFirst(unitHits[0], '\"(\\d+)\"', 1)) : 0;\n  let endSec = len(unitHits) > 0 ? int(regexFirst(unitHits[0], '\"(\\d+)\"\\s*,\\s*\"(\\d+)\"', 2)) : 0;\n  let dayVals = regexAll(block, 'index\\s*=\\s*(\\d+)\\s*\\*\\s*unitCount', 1);\n  let tables = regexAll(block, 'table(\\d+)\\.activities', 1);\n  let tid = len(tables) > 0 ? tables[0] : '0';\n  let cfgs = filter(settings, fn(s) { str(s['table']) == str(tid) });\n  let cfg = len(cfgs) > 0 ? cfgs[0] : null;\n  let weeks = cfg == null ? [] : map(filter(range(1, int(cfg['end']) + 1), fn(w) { charAt(bits, int(cfg['from']) + w - 2) == '1' }), fn(w) { w });\n  let days = filter(range(1, 8), fn(d) { len(filter(dayVals, fn(x) { int(x) + 1 == d })) > 0 });\n  len(name) > 0 && len(bits) > 0 && startSec > 0 && endSec >= startSec && len(weeks) > 0 ? map(days, fn(d) {\n    { name: name, code: code, teacher: teacher, room: location, day: d, startSection: startSec, endSection: endSec, weeks: weeks }\n  }) : []\n})",
+      "fallback": {
+        "candidates": "fallbackSemesters",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/teach/grade/course/person!historyCourseGrade.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'text/html, */*; q=0.01'",
+          "Referer": "eamsBase + '/teach/grade/course/person.action'"
+        },
+        "body": [
+          [
+            "projectType",
+            "'MAJOR'"
+          ]
+        ],
+        "raw": true
+      },
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '最终' })) > 0 && len(filter(cells, fn(c) { contains(trim(c['text']), '学年学期') })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '学年学期' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cTerm = colOf('学年学期');\nlet cCode = colOf('课程代码');\nlet cName = colOf('课程名称');\nlet cType = colOf('课程类别');\nlet cCredit = colOf('学分');\nlet cProcess = colOf('过程性成绩');\nlet cResult = colOf('结果性成绩');\nlet cFinal = colOf('最终');\nlet cGpa = colOf('绩点');\nlet cCreditGpa = colOf('学分绩点');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 200\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  let term = cellAt(rc, cTerm);\n  let score = cellAt(rc, cFinal);\n  len(name) > 0 && len(term) > 0 && !contains(name, '课程名称') && !contains(name, '合计') && !contains(name, '统计时间') ? [{\n    title: name, score: score, credits: cellAt(rc, cCredit), gpa: cellAt(rc, cGpa),\n    term: term, type: cellAt(rc, cType), code: cellAt(rc, cCode),\n    note: trim(join(filter([cellAt(rc, cProcess), cellAt(rc, cResult), cellAt(rc, cCreditGpa)], fn(x) { len(x) > 0 }), ' / '))\n  }] : []\n})",
+      "rowTitle": "row['title']",
+      "columns": [
+        {
+          "key": "score",
+          "label": "成绩",
+          "expr": "row['score']"
+        },
+        {
+          "key": "credits",
+          "label": "学分",
+          "expr": "row['credits']"
+        },
+        {
+          "key": "gpa",
+          "label": "绩点",
+          "expr": "row['gpa']"
+        },
+        {
+          "key": "term",
+          "label": "学期",
+          "expr": "row['term']"
+        },
+        {
+          "key": "type",
+          "label": "课程类别",
+          "expr": "row['type']"
+        },
+        {
+          "key": "code",
+          "label": "课程代码",
+          "expr": "row['code']"
+        },
+        {
+          "key": "note",
+          "label": "分项",
+          "expr": "row['note']"
+        }
+      ],
+      "check": "contains(body, 'gridtable') && contains(body, '学年学期')",
+      "message": "contains(body, '未评教') || contains(body, '教学质量评价') ? '请先完成教学质量评价后再查询成绩' : ''",
+      "error": "成绩查询失败：登录状态可能已失效，请稍后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/stdExamTable!print.action?semester.id=' + semesterId + '&project.id=' + projectId",
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "eamsBase + '/stdExamTable.action'"
+        },
+        "raw": true
+      },
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '考试日期' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '课程名称' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '考试日期' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cCode = colOf('课程序号');\nlet cName = colOf('课程名称');\nlet cType = colOf('考试类别');\nlet cDate = colOf('考试日期');\nlet cRoom = colOf('考试地点');\nlet cSeat = colOf('考场座位号');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && r <= headerRow + 200\n}), fn(rc) {\n  let name = cellAt(rc, cName);\n  let date = cellAt(rc, cDate);\n  let room = cellAt(rc, cRoom);\n  let seat = cellAt(rc, cSeat);\n  len(name) > 0 && !contains(name, '课程名称') ? [{\n    title: name, code: cellAt(rc, cCode), examType: cellAt(rc, cType),\n    time: contains(date, '未安排') ? '' : date,\n    location: contains(room, '未安排') ? '' : room,\n    seat: contains(seat, '未安排') ? '' : seat,\n    note: contains(date, '未安排') ? '考试时间地点尚未安排' : ''\n  }] : []\n})",
+      "rowTitle": "row['title']",
+      "columns": [
+        {
+          "key": "time",
+          "label": "时间",
+          "expr": "row['time']"
+        },
+        {
+          "key": "location",
+          "label": "地点",
+          "expr": "row['location']"
+        },
+        {
+          "key": "seat",
+          "label": "座位号",
+          "expr": "row['seat']"
+        },
+        {
+          "key": "examType",
+          "label": "考试类别",
+          "expr": "row['examType']"
+        },
+        {
+          "key": "code",
+          "label": "课程序号",
+          "expr": "row['code']"
+        },
+        {
+          "key": "note",
+          "label": "备注",
+          "expr": "row['note']"
+        }
+      ],
+      "check": "contains(body, 'tableStyle') && contains(body, '课程名称')",
+      "error": "考试安排查询失败：登录状态可能已失效，请稍后重试"
+    }
+  ]
+}

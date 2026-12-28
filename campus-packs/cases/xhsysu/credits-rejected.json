@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "credits-rejected",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "body": "<html><title>学生学业情况查询</title><body>yqzdxf jdkcsx= 暂无数据</body></html>\n",
+    "httpStatus": 200
+  },
+  "expect": false
+}

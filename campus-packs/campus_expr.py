@@ -3,12 +3,7 @@
 """
 campus_expr.py — 校园功能包表达式引擎的 Python 忠实镜像。
 
-⚠️ 本脚本不可进行任何修改 ⚠️
-本文件是 NexioSchedule 客户端 CampusExpr.kt / CampusCrypto.kt 的逐语义镜像，
-供功能包作者在「接触不到客户端代码」的环境里真实求值包内表达式、核对解析结果。
-任何改动都会使校验失去与真实引擎的一致性，因此禁止修改本文件（包括增删函数、
-调整语义、放宽限制）。如发现与引擎不一致，应修订引擎或经维护者重新同步本镜像，
-而不是就地改这里。功能包作者只使用它，不改它。
+只在跨仓维护引擎时同步 Kotlin 内置函数和共用样例。适配学校时禁止改动镜像。
 
 用法：
     from campus_expr import eval_expr
@@ -27,7 +22,7 @@ import math
 import random as _random
 import re
 import sys
-from datetime import date
+from datetime import date, timedelta
 
 MAX_STEPS = 1_000_000
 MAX_DEPTH = 120
@@ -1584,6 +1579,7 @@ def rsa_encrypt(plain, public_key_der):
 BUILTIN_NAMES = {
     "len", "str", "int", "charAt", "charCodeAt", "substring", "padStart", "takeLast", "chunk",
     "join", "map", "range", "md5", "base36", "pick", "largestRows", "sections", "weekRanges",
+    "academicTerm", "daysBetween", "addDays", "clockTime", "htmlOptionValues",
     "trim", "replace", "today", "has", "max", "min", "filter", "stripTags", "regexFirst", "regexAll",
     "contains", "split", "flatMap", "indexOf", "htmlGrid", "htmlGrids", "regexReplace", "urlEncode",
     "captcha", "toMap", "reverse", "base64Encode", "base64Decode", "base64DecodeBytes",
@@ -1611,6 +1607,46 @@ def _need_fn(v, name):
     if not isinstance(v, (_Closure, _Builtin)):
         raise ExprError(f"{name} 需要函数")
     return v
+
+
+def _date(raw):
+    text = to_text(raw)
+    try:
+        if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", text):
+            return date.fromisoformat(text)
+    except ValueError as exc:
+        raise ExprError("日期无效") from exc
+    raise ExprError("需要 YYYY-MM-DD 日期")
+
+
+def _academic_term(args):
+    day = _date(_arg(args, 0))
+
+    def integer(index, default):
+        value = _arg(args, index)
+        return default if value is None else to_long(value)
+
+    offset, spring, autumn = integer(1, 0), integer(2, 2), integer(3, 8)
+    if not (-100 <= offset <= 100 and 1 <= spring < autumn <= 12):
+        raise ExprError("学期偏移或分界月份无效")
+    years, half = divmod(offset + int(spring <= day.month < autumn), 2)
+    year = day.year - int(day.month < autumn) + years
+    school_year = f"{year}-{year + 1}"
+    return dict(year=year, number=half + 1, schoolYear=school_year, id=f"{school_year}-{half + 1}")
+
+
+def _html_option_values(html, target):
+    attribute = r"""\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))"""
+    for attrs, block in re.findall(r"(?is)<select\s+([^>]*)>(.*?)</select\s*>", html):
+        match = re.search(r"(?i)(?:^|\s)id" + attribute, attrs)
+        if match and "".join(match.groups("")) == target:
+            options = re.finditer(r"(?i)<option(?:\s+[^>]*?)?\svalue" + attribute, block)
+            values = ["".join(m.groups("")).strip() for m in options]
+            result = [v for v in values if v]
+            if len(result) > MAX_LIST_SIZE:
+                raise ExprError("选项过多")
+            return result
+    return []
 
 
 def call_builtin(name, args, evaluator):
@@ -1712,6 +1748,17 @@ def call_builtin(name, args, evaluator):
         return to_text(_arg(args, 0)).strip()
     if name == "replace":
         return to_text(_arg(args, 0)).replace(to_text(_arg(args, 1)), to_text(_arg(args, 2)))
+    if name == "academicTerm":
+        return _academic_term(args)
+    if name == "daysBetween":
+        return (_date(_arg(args, 1)) - _date(_arg(args, 0))).days
+    if name == "addDays":
+        return (_date(_arg(args, 0)) + timedelta(days=to_long(_arg(args, 1)))).isoformat()
+    if name == "clockTime":
+        clock = re.fullmatch(r"([01]?[0-9]|2[0-3]):?([0-5][0-9])", to_text(_arg(args, 0)).strip())
+        return f"{clock[1].zfill(2)}:{clock[2]}" if clock else ""
+    if name == "htmlOptionValues":
+        return _html_option_values(to_text(_arg(args, 0)), to_text(_arg(args, 1)))
     if name == "today":
         return date.today().isoformat()
     if name == "has":

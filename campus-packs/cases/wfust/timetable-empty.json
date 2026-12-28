@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "timetable-empty",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "body": "<html><body><div>潍坊科技学院学生个人课表</div><div>没有检索到记录!</div></body></html>"
+  },
+  "context": {
+    "maxSections": 12
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

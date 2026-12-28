@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "grades-rejected",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 901,
+    "body": "",
+    "finalUrl": "https://jwxt.stbu.edu.cn/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005"
+  },
+  "expect": false
+}

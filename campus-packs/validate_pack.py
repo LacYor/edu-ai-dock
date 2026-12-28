@@ -10,7 +10,7 @@ timeSlots 槽位缺 end、sessionExpired 仅凭 csrftoken 判断等）。campus_
 
 用法：
     python3 validate_pack.py                 # 校验 index.json 与 packs/ 下所有包
-    python3 validate_pack.py packs/x.json    # 只校验指定包
+    python3 validate_pack.py packs/x/standard.json    # 只校验指定包
     python3 validate_pack.py --index-only    # 只校验 index.json
 """
 import base64
@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import campus_expr
-from tools.contracts import CAP_KEYS, VERSION, display, generate, load, ROOT
+from tools.contracts import extension_specs, CAP_KEYS, SERVICES, VERSION, display, generate, load, ROOT
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 FIELD_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
@@ -33,8 +33,10 @@ CATEGORIES = {"school", "tool"}
 ACTIVATIONS = {"linear", "relu", "leaky_relu", "sigmoid", "tanh"}
 TOP_LEVEL_KEYS = {
     "protocol_version", "id", "name", "description", "version", "maintainer",
-    "category", "fields", "prepare", "login", "defs", "captcha_models", "capabilities",
+    "category", "fields", "prepare", "login", "webLogin", "defs", "captcha_models", "capabilities",
 }
+# 与 CampusWebLogin 的目录格式和学校域分组一致。
+WEB_DIRECTORY = re.compile(r"https://[a-z0-9-]+\.([a-z0-9-]+\.edu\.cn)/(?:[a-zA-Z0-9_-]+/)*")
 
 # 运行时注入的变量（与 CampusPackRuntime stepEnv 一致）：响应体/最终地址/状态码
 RUNTIME_VARS = {"body", "finalUrl", "httpStatus"}
@@ -141,7 +143,7 @@ def _collect_output_sources(node, sources):
             _collect_output_sources(item, sources)
 
 
-def _walk_ast(node):
+def _walk_ast(node, *, skip_bound=None):
     """遍历 campus_expr.parse 返回的 AST（node 为 (kind, ...) 元组）。"""
     if not isinstance(node, tuple) or not node:
         return
@@ -151,7 +153,8 @@ def _walk_ast(node):
     if kind == "array":
         children = node[1]
     elif kind == "lambda":
-        children = [node[2]]
+        if skip_bound not in node[1]:
+            children = [node[2]]
     elif kind == "index":
         children = [node[1], node[2]]
     elif kind == "call":
@@ -163,18 +166,19 @@ def _walk_ast(node):
     elif kind == "ternary":
         children = [node[1], node[2], node[3]]
     elif kind == "let":
-        children = [node[2], node[3]]
+        children = [node[2]] if node[1] == skip_bound else [node[2], node[3]]
     elif kind == "object":
         children = [v for _, v in node[1]]
     elif kind == "block":
         children = list(node[1])
     for child in children:
-        yield from _walk_ast(child)
+        yield from _walk_ast(child, skip_bound=skip_bound)
 
 
 class Checker:
-    def __init__(self, path: Path, data: dict, errors: list, warnings: list):
+    def __init__(self, path: Path, data: dict, errors: list, warnings: list, profile=None):
         self.path = path
+        self.location = f"{path} authProfiles.{profile}" if profile else str(path)
         self.data = data
         self.errors = errors
         self.warnings = warnings
@@ -188,6 +192,14 @@ class Checker:
         self._shadow_warned = set()
         self.output_sources = {}
         self.def_refs = {}
+        self.extension = path.name == "extension.json"
+        self.query_keys = None
+        self.def_query_keys = {}
+
+    def check_query_keys(self, where, keys):
+        if self.query_keys is not None:
+            for key in sorted(keys - self.query_keys):
+                self.err(f"QUERY_UNKNOWN {where} 引用了未声明的查询参数：{key}")
 
     def check_dependencies(self, where, free, allowed):
         """defs 延迟求值，调用点必须能提供传递依赖。"""
@@ -205,16 +217,17 @@ class Checker:
                 if key not in allowed:
                     self.err(f"EXPR_SCOPE {where} 未定义：" + " → ".join(chain + [key]))
                 return
+            self.check_query_keys(f"{where} → defs.{key}", self.def_query_keys.get(key, set()))
             for dep in sorted(self.def_refs[key]):
                 visit(dep, chain + [key])
         for name in sorted(free & self.def_names):
             visit(name, [])
 
     def err(self, msg):
-        self.errors.append(f"{self.path}: {msg}")
+        self.errors.append(f"{self.location}: {msg}")
 
     def warn(self, msg):
-        self.warnings.append(f"{self.path}: {msg}")
+        self.warnings.append(f"{self.location}: {msg}")
 
     def expr(self, value, where, allowed=None):
         if not is_nonempty_str(value):
@@ -234,6 +247,15 @@ class Checker:
                 free = campus_expr.free_variables(value)
             except Exception:
                 free = set()
+            if self.extension and "query" in free:
+                # 只核对直接索引的字面量，跳过 let / fn 内同名局部变量。
+                keys = {node[2][1] for node in _walk_ast(root, skip_bound="query")
+                        if node[0] == "index" and node[1] == ("ident", "query")
+                        and node[2][0] == "lit" and isinstance(node[2][1], str)}
+                if where.startswith("defs."):
+                    self.def_query_keys[where[5:]] = keys
+                else:
+                    self.check_query_keys(where, keys)
             if not where.startswith("defs."):
                 self.check_dependencies(where, free, allowed)
             for name in sorted(free - allowed - self.def_names):
@@ -322,6 +344,29 @@ class Checker:
         if not is_nonempty_str(v):
             self.err(f"{where}.{key} 必须是非空字符串表达式")
 
+    def check_web_login(self, fields):
+        web = self.data["webLogin"]
+        if not isinstance(web, dict) or set(web) != {"entry", "guide"}:
+            self.err("webLogin 需要且仅允许 entry 和 guide")
+            return
+        if not display(web["guide"]):
+            self.err("webLogin.guide 必须为非空文案或语言对象")
+        if self.data.get("login") is not None:
+            self.err("webLogin 与 login 不能并用")
+        steps = self.data.get("prepare")
+        if not (isinstance(steps, list) and steps and isinstance(steps[0], dict)
+                and is_nonempty_str(steps[0].get("check"))):
+            self.err("webLogin 需要 prepare[0].check 验证教务会话")
+        for key, kind in (("cookie", "secret"), ("baseUrl", "url")):
+            field = fields.get(key, {})
+            if str(field.get("kind", "")).strip().lower() != kind or not field.get("required", True):
+                self.err(f"webLogin 需要必填的 {key} 字段（{kind}）")
+        url = fields.get("baseUrl", {}).get("default")
+        target = WEB_DIRECTORY.fullmatch(url) if isinstance(url, str) else None
+        entry = WEB_DIRECTORY.fullmatch(web["entry"]) if isinstance(web["entry"], str) else None
+        if not target or not entry or target[1] != entry[1]:
+            self.err("webLogin.entry 与 baseUrl.default 须为同一学校域下以 / 结尾的 HTTPS 目录")
+
     def check_request(self, req, where, base_allowed):
         if not isinstance(req, dict):
             self.err(f"{where} 缺少 request 对象")
@@ -353,6 +398,8 @@ class Checker:
         method = str(req.get("method", "GET")).strip().upper() or "GET"
         if method not in METHODS:
             self.err(f"{where}.request.method 不支持：{method}")
+        elif self.extension and where.startswith("capabilities[") and method not in ("GET", "POST"):
+            self.err(f"{where}.request.method 拓展查询只支持 GET 或 POST")
         if method in ("POST", "PUT", "DELETE"):
             body = req.get("body")
             has_body = (isinstance(body, dict) and len(body) > 0) or (isinstance(body, list) and len(body) > 0)
@@ -377,6 +424,12 @@ class Checker:
             val = req.get(key)
             if val is None:
                 continue
+            if key == "headers" and "webLogin" in self.data and isinstance(val, (dict, list)):
+                names = val.keys() if isinstance(val, dict) else [
+                    pair[0] for pair in val if isinstance(pair, list) and pair
+                ]
+                if any(str(name).strip().lower() == "cookie" for name in names):
+                    self.err(f"{where}.request.headers 在 webLogin 模式下禁止显式设置 Cookie")
             if isinstance(val, dict):
                 for k, v in val.items():
                     if not isinstance(v, str):
@@ -592,6 +645,21 @@ class Checker:
                 if isinstance(max_tries, bool) or not isinstance(max_tries, int) or not 1 <= max_tries <= 12:
                     self.err(f"{where}.fallback.maxTries 必须是 1-12 的整数")
 
+    def check_option_sources(self, params, where, env):
+        for param in params:
+            if "optionsSource" not in param:
+                continue
+            source = param["optionsSource"]
+            path = f"{where}.parameters[{param['key']}].optionsSource"
+            # 只有 dependsOn 的值变化才会触发重新加载。
+            self.query_keys = set(source.get("dependsOn", []))
+            self.check_request(source, path, env)
+            for field in ("check", "rows", "value", "label"):
+                allowed = env | RUNTIME_VARS
+                if field in ("value", "label"):
+                    allowed.add("row")
+                self.expr(source.get(field), f"{path}.{field}", allowed)
+
     def check_records(self, cap, where, base_env):
         pg = cap.get("pagination")
         if pg is not None and not isinstance(pg, dict):
@@ -609,6 +677,9 @@ class Checker:
         # 能力级 prepare 先执行，outputs 进入后续 request/rows/columns 环境
         env = self.check_steps(cap.get("prepare"), f"{where}.prepare", require_effect=True,
                                base_allowed=set(base_env))
+        if self.extension:
+            self.check_option_sources(cap.get("parameters", []), where, env)
+            self.query_keys = {p["key"] for p in cap.get("parameters", [])}
         request_env = set(env)
         if isinstance(pg, dict):
             request_env |= {"page", "pageSize"}
@@ -884,8 +955,8 @@ class Checker:
         pid = d.get("id", "")
         if not isinstance(pid, str) or not ID_RE.match(pid):
             self.err(f"id 不合法：{pid!r}")
-        elif self.path.stem != pid and self.path.parent.name == "packs":
-            self.err(f"文件名 {self.path.name} 必须与 id 一致：packs/{pid}.json")
+        elif self.path.name in ("standard.json", "extension.json") and self.path.parent.name != pid:
+            self.err(f"文件名 {self.path.name} 必须与 id 一致：packs/{pid}/standard.json")
         if not isinstance(d.get("version"), str) or not VERSION.fullmatch(d["version"]):
             self.err("VERSION version 版本号需为三段数字")
         for key in ("name", "description"):
@@ -899,7 +970,7 @@ class Checker:
         if not isinstance(d.get("fields", []), list):
             self.err("fields 必须是数组")
         else:
-            seen = set()
+            fields = {}
             for i, f in enumerate(d.get("fields", [])):
                 if not isinstance(f, dict):
                     self.err(f"fields[{i}] 必须是对象")
@@ -908,9 +979,9 @@ class Checker:
                 if not isinstance(key, str) or not FIELD_KEY_RE.match(key):
                     self.err(f"fields[{i}].key 不合法：{key!r}")
                     continue
-                if key in seen:
+                if key in fields:
                     self.err(f"fields key 重复：{key}")
-                seen.add(key)
+                fields[key] = f
                 if isinstance(key, str) and FIELD_KEY_RE.match(key):
                     self.field_keys.add(key)
                 kind = str(f.get("kind", "text")).strip().lower() or "text"
@@ -920,11 +991,16 @@ class Checker:
                     self.err(f"fields[{i}].kind 不支持：{kind}")
                 if "required" in f and not isinstance(f["required"], bool):
                     self.err(f"fields[{i}].required 必须是 true/false")
+            if "webLogin" in d:
+                self.check_web_login(fields)
 
         outputs_all, vars_all = set(), set()
         _collect_declared_names(d, outputs_all, vars_all)
         self.all_output_names = outputs_all
         defs = d.get("defs")
+        if self.extension and ("query" in self.field_keys | outputs_all | vars_all
+                               or isinstance(defs, dict) and "query" in defs):
+            self.err("query 是拓展查询参数的保留名，不能作为字段、定义、输出或请求变量")
         if defs is not None:
             if not isinstance(defs, dict):
                 self.err("defs 必须是对象")
@@ -934,6 +1010,8 @@ class Checker:
                     set(self.field_keys) | set(self.def_names) | set(outputs_all) | set(vars_all)
                     | DYNAMIC_VARS
                 )
+                if self.extension:
+                    def_allowed.add("query")
                 for k, v in defs.items():
                     if not DEF_NAME_RE.match(k):
                         self.warn(f"defs 名称不合法会被忽略：{k}")
@@ -1069,11 +1147,18 @@ class Checker:
             elif cid in seen_ids:
                 self.err(f"能力 id 重复：{cid}")
             seen_ids.add(cid)
+            if self.extension:
+                w = f"capabilities[{cid}]"
+            if not self.extension and cid in SERVICES:
+                self.err(f"{w} 拓展服务 {cid} 只能在 extension.json 声明")
             kind = cap.get("kind")
             if not isinstance(kind, str):
                 self.err(f"{w}.kind 必须是字符串")
                 continue
-            for k in sorted(cap.keys() - CAP_KEYS.get(kind, set())):
+            allowed_keys = CAP_KEYS.get(kind, set())
+            if self.extension and kind == "records":
+                allowed_keys = allowed_keys | {"parameters"}
+            for k in sorted(cap.keys() - allowed_keys):
                 self.err(f"CAP_UNKNOWN {w}.{k} 未定义")
             if (cid == "timetable") != (kind == "timetable"):
                 self.err(f"{w} 课表 id 和 kind 必须同时为 timetable")
@@ -1081,11 +1166,18 @@ class Checker:
                 timetable_count += 1
                 self.check_timetable(cap, w, env_after_prepare)
             elif kind == "records":
-                self.check_records(cap, w, env_after_prepare)
+                env = env_after_prepare
+                if self.extension:
+                    self.query_keys = {p["key"] for p in cap.get("parameters", [])}
+                    env = env | {"query"}
+                    if not cap.get("check"):
+                        self.warn(f"{w} 建议声明 check，区分授权失败与正常空结果")
+                self.check_records(cap, w, env)
+                self.query_keys = None
             else:
                 self.err(f"{w} 不支持的 kind：{kind!r}（只能是 timetable 或 records）")
 
-        if timetable_count != 1:
+        if not self.extension and timetable_count != 1:
             self.err("CAP_TIMETABLE_COUNT 需要且只能有一个 timetable 能力")
         if "credits" in seen_ids and "grades" not in seen_ids:
             self.err("credits 需同时声明 grades")
@@ -1096,7 +1188,16 @@ def check_files(paths):
     errors, warnings = [], []
     for path in paths:
         try:
-            Checker(path, load(path), errors, warnings).check()
+            if path.name != "extension.json":
+                Checker(path, load(path), errors, warnings).check()
+            extra = path.with_name("extension.json")
+            if path.name in ("standard.json", "extension.json") and (extra.exists() or path == extra):
+                path = extra
+                specs = extension_specs(load(path.with_name("standard.json")), load(extra))
+                for name, spec in specs.items():
+                    Checker(extra, spec, errors, warnings, profile=name).check()
+                if not specs:
+                    errors.extend(f"{extra}: {problem}" for problem in json_file_hygiene(extra))
         except (ValueError, TypeError, KeyError, AttributeError, OSError, RecursionError) as exc:
             errors.append(f"{path}: FILE_INVALID {exc}")
     return errors, warnings
@@ -1119,7 +1220,7 @@ def main(argv):
     args = parser.parse_args(argv)
     if args.files and args.index_only:
         parser.error("--index-only 不接受包路径")
-    paths = args.files or sorted((ROOT / "packs").glob("*.json"))
+    paths = args.files or sorted((ROOT / "packs").glob("*/standard.json"))
     errors, warnings = check_files([] if args.index_only else paths)
     if not args.files:
         check_index(ROOT, errors)

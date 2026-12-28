@@ -1,28 +1,26 @@
 # 功能包协议 v2
 
-字段、能力与表达式完整参考。适配流程见 [AGENTS.md](../AGENTS.md)，按需扩展见 [扩展文档](extensions/)。
+新增学校先读 [AI 指引](../AGENTS.md) 和 [接入手册](authoring.md)。本页按字段查询。可直接校验的完整文件见 [示例大学](../examples/demo_school/standard.json)，下文其余片段分别演示可选配置。
 
 ## 1. 目录索引 index.json
 
-目录由 `pack.py finish` 生成。`catalog.json` 仅供作者使用。包文件和索引各自上限为 1,048,576 字节。见 [维护手册](authoring.md)。
+目录由 `pack.py finish` 生成。`catalog.json` 仅供作者使用。包文件和索引各自上限为 1,048,576 字节。下例为示例大学单独生成的索引。
 
 ```json
 {
   "protocol_version": 2,
   "packs": [
     {
-      "id": "demo_university",
-      "name": "示例大学教务",
-      "description": "示例大学教务系统：自动登录并同步学期课表，支持成绩与考试查询。",
+      "id": "demo_school",
+      "name": "示例大学",
+      "description": "同步公开的学期课表",
       "version": "1.0.0",
-      "maintainer": "你的名字",
+      "maintainer": "示例维护者",
       "category": "school",
       "capabilities": [
-        { "id": "timetable", "title": "学期课表" },
-        { "id": "grades", "title": "成绩查询" },
-        { "id": "exams", "title": "考试安排" }
+        { "id": "timetable", "title": "学期课表" }
       ],
-      "path": "packs/demo_university.json"
+      "path": "packs/demo_school/standard.json"
     }
   ]
 }
@@ -31,34 +29,37 @@
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `protocol_version` | 是 | 固定 `2`；高于客户端支持的版本时整体忽略 |
-| `packs[].id` | 是 | 小写字母、数字、`-`、`_`，≤64 字符，与包内 `id` 一致 |
+| `packs[].id` | 是 | 1–64 位小写字母、数字、`-`、`_`，以字母或数字开头，与包内 `id` 一致 |
 | `packs[].name` | 是 | 列表展示名称（字符串或多语言对象） |
 | `packs[].description` | 否 | 列表简介 |
 | `packs[].version` | 是 | 版本号，更新内容时递增 |
 | `packs[].maintainer` | 否 | 维护者 |
 | `packs[].category` | 否 | `school`（默认）或 `tool` |
 | `packs[].capabilities` | 否 | 能力摘要列表，每项 `{ "id", "title" }` |
-| `packs[].path` | 是 | 必须为 `packs/<id>.json` |
+| `packs[].path` | 是 | 必须为 `packs/<id>/standard.json` |
 
-## 2. 功能包清单
+可选 `packs[].extension` 为 `{ "version": "1.0.0", "path": "packs/<id>/extension.json", "capabilities": ["classrooms"] }`。由工具从同目录拓展包生成。拓展包用 `authProfiles` 按组声明身份，直查能力通过 `auth` 绑定一组。组内登录与预请求沿用 2.3、2.4，独立组的会话、字段和输出必须分组隔离。详见[多认证与表单](extensions/services.md#多认证与表单)。
+
+## 2. 标准包清单
 
 ### 2.1 顶层字段
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
 | `protocol_version` | 是 | 固定 `2` |
-| `id` | 是 | 包唯一标识，与文件名、索引一致 |
+| `id` | 是 | 包唯一标识，与目录名、索引一致 |
 | `name` | 是 | 展示名称（字符串或多语言对象） |
-| `description` | 否 | 展示简介 |
+| `description` | 是 | 展示简介 |
 | `version` | 是 | 版本号，如 `1.0.0` |
-| `maintainer` | 否 | 维护者 |
-| `category` | 否 | `school`（默认）或 `tool` |
-| `fields` | 否 | 账号配置表单，见 2.2 |
+| `maintainer` | 是 | 维护者 |
+| `category` | 是 | `school`或 `tool` |
+| `fields` | 是 | 账号配置表单，见 2.2 |
 | `prepare` | 否 | 同步/查询前预请求步骤，见 2.3 |
 | `login` | 否 | 自动登录流程，见 2.4 |
+| `webLogin` | 否 | 网页认证入口 `entry` 与操作提示 `guide`。与 `login` 互斥，见[网页登录提案](extensions/web-login.md) |
 | `defs` | 否 | 包内复用函数：`{ "函数名": "表达式" }`，如 `"fn(s) { trim(stripTags(s)) }"` |
 | `captcha_models` | 否 | 验证码识别模型，见 2.5 |
-| `capabilities` | 是 | 能力列表，至少包含一个 `timetable` 能力 |
+| `capabilities` | 是 | 能力列表，恰好包含一个 `timetable` 能力 |
 
 展示文案（`name`、`description`、`title`、`action`、`label`、`group`、`error` 等）可写纯字符串或多语言对象，如 `{ "zh-CN": "学号", "en": "Student ID" }`；缺省回退到 `zh-CN`，再取第一个非空值。
 
@@ -69,7 +70,7 @@
   { "key": "username", "label": "学号", "kind": "text", "required": true, "group": "账号配置" },
   { "key": "password", "label": "教务密码", "kind": "secret", "required": true, "group": "账号配置" },
   { "key": "baseUrl", "label": "教务地址", "kind": "url", "required": true,
-    "default": "https://jw.example.edu.cn", "group": "教务设置" }
+    "default": "https://demo.example.invalid", "group": "教务设置" }
 ]
 ```
 
@@ -86,22 +87,19 @@
 
 > **Cookie 字段免手动复制（参考客户端能力）**：`key` 或 `label` 含 `cookie`（不区分大小写）的字段，界面会显示「前往获取」；用户在内嵌网页登录后点「导入」，客户端按该地址域名读取 WebView Cookie 并自动回填。功能包无需额外声明。
 
+**网页登录模式**。声明 `webLogin` 时，`fields` 须包含必填的 `cookie`（`secret`）与 `baseUrl`（`url`）。客户端以 `baseUrl.default` 为教务请求目录，使用 `prepare[0].check` 验证会话。包内不得自行读取或拼接会话，也不得设置 `Cookie` 请求头。完整约束见[网页登录提案](extensions/web-login.md)。
+
 ### 2.3 预请求步骤 `prepare`
 
-同步课表或查询记录前按顺序执行一次，用于登录取 token、取当前学期等。
+登录后、同步课表或查询记录前执行。每步先求 `check`，通过后再按顺序生成 `outputs`。同一步的检查不能读取本步新输出。
 
 ```json
 "prepare": [
   {
-    "request": {
-      "method": "POST",
-      "url": "trim(baseUrl) + '/auth/login'",
-      "body": [["username", "trim(username)"], ["password", "password"]]
-    },
-    "check": "str(body['token']) != ''",
-    "message": "str(body['msg'])",
-    "error": "登录失败：请检查学号、密码与教务地址",
-    "outputs": [["token", "str(body['token'])"]]
+    "request": { "url": "trim(baseUrl) + '/calendar'" },
+    "check": "body['ok'] == true && body['term'] != null && body['weeks'] != null",
+    "error": "无法读取校历",
+    "outputs": [["currentTerm", "body['term']"], ["termWeeks", "int(body['weeks'])"]]
   }
 ]
 ```
@@ -120,28 +118,19 @@
 
 ```json
 "login": {
-  "attempts": 4,
+  "attempts": 1,
   "steps": [
-    {
-      "request": { "method": "GET", "url": "trim(baseUrl) + '/login'", "raw": true },
-      "outputs": [["token", "regexFirst(body, 'name=\"token\" value=\"([^\"]+)\"', 1)"]]
-    },
-    {
-      "request": { "method": "GET", "url": "trim(baseUrl) + '/captcha.gif'", "binary": true },
-      "outputs": [["code", "captcha(body, 'zf')"]]
-    },
     {
       "request": {
         "method": "POST",
         "url": "trim(baseUrl) + '/login'",
-        "body": [["username", "trim(username)"], ["password", "password"], ["code", "code"]]
+        "body": [["username", "trim(username)"], ["password", "password"]]
       }
     }
   ],
-  "success": "str(body['code']) == '0' || contains(finalUrl, '/home')",
-  "message": "str(body['msg'])",
-  "stop": "contains(str(body['msg']), '密码错误')",
-  "error": "登录失败：请检查学号、密码或稍后再试"
+  "success": "httpStatus == 200 && body['authenticated'] == true",
+  "stop": "body['code'] == 'INVALID_PASSWORD' || body['code'] == 'LOCKED'",
+  "error": "登录失败，请在学校官方入口确认账号状态"
 }
 ```
 
@@ -159,13 +148,12 @@
 - 任一步骤的 `check` 为假时，本轮提前中止并重试下一轮。
 - 登录成功后，步骤 `outputs` 会保留给 `prepare` 与所有能力请求。
 - 同一次会话里 `Set-Cookie` 进入内存 Cookie 罐，仅匹配签发来源和路径时发送，跨来源跳转不继承显式凭据头；显式写了 `Cookie` 请求头时以声明为准。
-- 会话复用：声明了 `login` 的包，引擎按「功能包 id + 包版本 + 凭据指纹（MD5，不存明文密码）」在内存缓存登录后的 Cookie 罐与登录步骤 `outputs`。同一轮刷新课表/成绩/考试只登录一次；`sessionTtlMinutes` 到期自动重登；能力请求返回 401 或 `sessionExpired` 为真（如被重定向回登录页）时清掉该缓存并自动重登一次重试；并发调用同一凭据走单飞互斥，只触发一次登录。预请求 `prepare` 仍每次执行。包版本或任一配置字段变化时缓存键变化。
-
-多跳登录链（如 WebVPN → 统一身份认证 CAS）：运行时默认逐跳吸收 `Set-Cookie`，仅在确认需要将 307/308 后续请求改为 GET 时才加 `"manualRedirect": true`；失败时仍返回登录页 HTML/401 的接口加 `"acceptHttpError": true`，再用 `check`/`message`（可引用 `httpStatus`）判定并给提示。登录密码需要 AES 等加密时用 `aesCbcEncrypt` / `randomString` / `base64Encode` 组合在 `vars` 或 `body` 中计算；登录页用 RSA 公钥加密密码时用 `rsaEncrypt(password, publicKey)`（公钥常由 `auth/policy` 等接口动态下发，Base64 DER；派拉 esc-sso 还需把同次响应里的 `publicKeyId` 与密文一起提交，嵌套 JSON 请求体用 `bodyJson`）。
+- 同一包、版本与配置复用登录会话。超时、配置或版本变更后重新登录。并发调用共享一次登录结果，每次查询仍执行预请求。拓展认证组按 [身份隔离规则](integration.md#拓展认证隔离) 处理。
+- 重定向、非 2xx 响应和请求体格式见 [请求规格](#26-通用请求规格-request)。登录方式与失效处理见 [认证指引](extensions/login.md)。
 
 ### 2.5 验证码模型 `captcha_models`
 
-客户端不内置验证码模型。需要验证码的包在顶层声明 `captcha_models`，用 `captcha(图片, '模型名')` 识别；第一个参数可以是 `binary: true` 请求返回的图片字节，也可以是图片的 data URI / 裸 Base64 字符串（如 `data:image/jpeg;base64,...`）。支持 GIF / JPEG / PNG 图像解码。
+新校涉及交互验证时先读 [验证方式](extensions/captcha.md)。以下是已有模型的兼容性参考。客户端不内置验证码模型。需要验证码的包在顶层声明 `captcha_models`，用 `captcha(图片, '模型名')` 识别；第一个参数可以是 `binary: true` 请求返回的图片字节，也可以是图片的 data URI / 裸 Base64 字符串（如 `data:image/jpeg;base64,...`）。支持 GIF / JPEG / PNG 图像解码。
 
 `linear_char`（固定字符窗口灰度线性分类）：
 
@@ -235,9 +223,9 @@
   "method": "POST",
   "url": "trim(baseUrl) + '/course/list'",
   "contentType": "application/x-www-form-urlencoded",
-  "vars": [["term", "str(body['term'])"]],
-  "headers": { "X-Token": "str(token)" },
-  "body": [["term", "term"], ["username", "trim(username)"]],
+  "vars": [["term", "str(currentTerm)"]],
+  "headers": { "Accept": "'application/json'" },
+  "body": [["term", "term"]],
   "raw": false,
   "charset": "",
   "binary": false,
@@ -277,15 +265,16 @@
   "action": "同步课表",
   "request": {
     "method": "GET",
-    "url": "trim(baseUrl) + '/timetable?week=' + str(week)",
-    "headers": { "token": "str(token)" }
+    "url": "trim(baseUrl) + '/timetable'",
+    "body": [["term", "currentTerm"], ["week", "str(week)"]]
   },
   "once": false,
-  "probe": true,
+  "probe": false,
+  "check": "body['ok'] == true && body['week'] != null",
   "mergeAdjacent": false,
-  "totalWeeks": "int(weeks)",
+  "totalWeeks": "termWeeks",
   "weekNumber": "int(body['week'])",
-  "term": "str(body['term'])",
+  "term": "currentTerm",
   "maxSections": "14",
   "days": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
   "row": {
@@ -315,14 +304,14 @@
 | `term` | 是 | 学期标识（用于课程归组） |
 | `maxSections` | 是 | 节次上限（1–30）；运行时过滤超限课程，并暴露为 `maxSections` 变量 |
 | `startDate` | 否 | 开学日期 `YYYY-MM-DD`，同步后写入目标课表 |
-| `timeSlots` | 否 | 作息列表，支持 `["08:00-08:45", ...]` 或 `{number, start, end}` / `{number, startTime, endTime}`；每项需为 `HH:mm` 且 `end > start`，否则该节次会被客户端丢弃 |
+| `timeSlots` | 否 | 作息列表，支持 `["08:00-08:45", ...]` 或 `{number, start, end}` / `{number, startTime, endTime}`；字符串时段用 `HH:mm`，对象中的起止值也支持 `clockTime` 的紧凑格式。须满足 `end > start`，否则该节次会被客户端丢弃 |
 | `days` | 二选一 | 7 个天桶在响应里的键名数组（周一到周日，可少于 7 项）；与 `rows` 互斥 |
 | `rows` | 二选一 | 表达式：响应体 → 平铺行数组；与 `days` 互斥 |
 | `row` | 是 | 行字段映射，见 3.2 |
 
 **两种数据形态：**
 
-- **按天分桶 `days`**：响应按周一到周日给出数组/对象，行内不带星期。
+- **按天分桶 `days`**：响应按周一到周日给出各自的课程数组，行内不带星期。
 - **平铺行 `rows`**：响应是行数组，每行用 `row.day` 表示星期（1=周一 … 7=周日）。按周模式下每行属于当前 `week`；`once: true` 时用 `row.weeks` 返回周次数组（如 `weekRanges(row['weeks'])`）。
   - 正常空结果请显式返回 `[]`。仅为兼容强智类接口，按周平铺且整个响应体和 `rows` 均为 JSON `null` 时按该周无课处理。对象缺少列表导致的 `null`、整学期和记录的 `null` 均视为格式错误，不能作为空列表继续写入。
 
@@ -335,7 +324,7 @@
 | `group` | 否 | 教学班/分组，默认空串 |
 | `teacher` | 否 | 教师，默认空串 |
 | `room` | 否 | 教室，默认空串 |
-| `sections` | 是 | `[起始节, 结束节]`；返回 `null` 则跳过该行；可用 `sections(parts, range)` 解析 `1,2` / `1-2` / `第1-2节` 等 |
+| `sections` | 是 | `[起始节, 结束节]`；返回 `null` 则跳过该行；可用 `sections(parts, range)` 解析 `1,2` 或 `1-2`，带“第”“节”的文本先去掉这些字 |
 | `note` | 否 | 备注，默认空串 |
 | `day` | 平铺必填 | 星期几（1–7） |
 | `weeks` | once 必填 | 周次数组（通常用 `weekRanges(...)`） |
@@ -356,8 +345,8 @@
 
 | 能力 | `id` | 作用 | 语义键 |
 |---|---|---|---|
-| 成绩查询 | `grades` | 成绩页；参与学分进度计算 | `score`、`credits`、`term`、`type`/`category` |
-| 考试安排 | `exams` | 考试页；可同步为考试日程 | `time`、`location`、`seat`、`examName`、`note` |
+| 成绩查询 | `grades` | 成绩页；参与学分进度计算 | `score`、`credits`、`term`、`type`/`category`、`summary`、`note` |
+| 考试安排 | `exams` | 考试页；可同步为考试日程 | `time`、`location`、`seat`、`examName`、`summary`、`note` |
 | 学分要求 | `credits` | 学分要求进度（需同时有 `grades`） | `required`、`group`、`match` |
 
 ### 4.1 `records` 字段
@@ -370,10 +359,9 @@
   "action": "查询成绩",
   "request": {
     "method": "GET",
-    "url": "trim(baseUrl) + '/grades'",
-    "headers": { "token": "str(token)" }
+    "url": "trim(baseUrl) + '/grades'"
   },
-  "rows": "largestRows(body)",
+  "rows": "body['rows']",
   "rowTitle": "str(row['course'])",
   "columns": [
     { "label": "学期", "expr": "str(row['term'])", "key": "term" },
@@ -382,27 +370,27 @@
     { "label": "学分", "expr": "str(row['credit'])", "key": "credits" },
     { "label": "性质", "expr": "str(row['type'])", "key": "type" }
   ],
-  "prepare": [],
-  "check": "body['rows'] != null",
-  "message": "str(body['msg'])",
+  "check": "body['ok'] == true && body['rows'] != null",
   "error": "查询失败，请稍后重试"
 }
 ```
 
 | 字段 | 必填 | 说明 |
 |---|---|---|
-| `id` / `kind` | 是 | `grades` / `exams` / `credits` 或自定义 id；`kind` 固定 `records` |
+| `id` / `kind` | 是 | 标准包用 `grades` / `exams` / `credits` 或自定义 id。`classrooms` / `water` / `electricity` / `utilities` 保留给[拓展服务](extensions/services.md)。直查时 `kind` 固定 `records` |
 | `title` / `action` | 否 | 展示标题 / 按钮文案 |
 | `request` | 是 | 通用请求规格 |
 | `rows` | 是 | 响应 → 原始行数组（常用 `largestRows(body)` 或 `body['rows']`） |
 | `rowTitle` | 是 | 一行 → 标题文本 |
 | `columns` | 是 | 列数组，每项 `{ "label"?, "expr", "key"? }`；`expr` 从 `row` 取值，空值自动省略 |
 | `prepare` | 否 | 能力专属预请求步骤，结构同 2.3 |
+| `auth` | 拓展直查必填 | 引用本拓展 `authProfiles` 中的组名。标准包及网页、应用入口不使用此字段 |
+| `parameters` | 否 | 仅拓展包的 `records` 可声明。最多 12 个文本参数，通过 `query['参数名']` 在当前能力内读取，见[拓展查询](extensions/services.md#查询) |
 | `check` | 否 | 响应是否为正常页面；为假时用 `message` 抛错，避免把提示页当「暂无数据」 |
 | `message` / `error` | 否 | 服务端错误文案 / 兜底错误文案 |
-| `pagination` | 否 | 分页查询：`{ "size": 100, "total": 可选表达式, "maxPages": 20 }`；启用后引擎逐页请求并把请求环境变量 `page`（从 1 起）与 `pageSize` 写入 `request.body` 可用；`total` 从当页响应取总数（如 `int(pick(body, ['totalResult']))`），取满即停；无 `total` 时当页不足 `size` 行停止；多页行合并后再解析 `columns` |
+| `pagination` | 否 | 分页查询：`{ "size": 100, "total": 可选表达式, "maxPages": 20 }`；启用后引擎逐页请求并把请求环境变量 `page`（从 1 起）与 `pageSize` 写入 `request.body` 可用；`total` 从当页响应取总数（如 `int(pick(body, ['totalResult']))`），取满即停；无 `total` 时当页不足 `size` 行停止；每页按当页响应解析 `columns`，全部成功后统一返回 |
 
-行/列表达式环境：账号字段、全局与能力 `prepare` 输出、请求 `body`、当前行 `row`；启用 `pagination` 时请求表达式另有 `page`、`pageSize`。
+行/列表达式环境：账号字段、全局与能力 `prepare` 输出、响应 `body`、当前行 `row`；启用 `pagination` 时请求表达式另有 `page`、`pageSize`。
 
 ### 4.2 列语义键 `columns[].key`
 
@@ -414,11 +402,14 @@
 | grades | `credits` | 学分 |
 | grades | `term` | 学期（可选；省略时客户端从详情行「学期/学年学期/Term」等常见列名解析） |
 | grades | `type` / `category` | 课程性质 / 课程归属（用于学分要求匹配） |
+| grades | `summary` | 可选：卡片第一行摘要；省略时由未排除的详情列自动拼接 |
+| grades | `note` | 可选：卡片第二行备注（默认 `primary` 色显示） |
 | exams | `time` | 考试时间文本；客户端内置常见日期时间解析，如 `2026-01-10 09:00`、`2026年1月10日 09:00-11:00` |
 | exams | `location` | 考试地点 |
 | exams | `seat` | 座位号 |
 | exams | `examName` | 考试名称/类型，会写进日程备注 |
-| exams | `note` | 备注 |
+| exams | `summary` | 可选：卡片第一行摘要；省略时用「地点 ｜ 座位」拼接 |
+| exams | `note` | 卡片第二行备注（默认 `primary` 色显示） |
 | credits | `required` | 要求学分 |
 | credits | `done` | 已修/实修学分（可选；用于教务直接返回培养方案总已修学分且无法按课程性质逐门匹配汇总的场景） |
 | credits | `group` | 要求分组（默认「毕业学分要求」；总览优先展示「毕业学分要求」，其次「公选课学分要求」，其他展示第一组） |
@@ -449,3 +440,19 @@
   - AES-ECB：`aesEcbEncrypt(text, key)` `aesEcbDecrypt(base64 或字节, key)`（AES-128/192/256 ECB + PKCS7，key 可为 UTF-8 文本或原始字节 16/24/32 字节，输出 Base64）
   - DES / 3DES：`desEcbEncrypt(text, key)` `desEcbDecrypt(base64 或字节, key)` `desCbcEncrypt(text, key, iv)` `desCbcDecrypt(base64 或字节, key, iv)` `tripleDesEcbEncrypt(text, key)` `tripleDesEcbDecrypt(base64 或字节, key)` `tripleDesCbcEncrypt(text, key, iv)` `tripleDesCbcDecrypt(base64 或字节, key, iv)`（PKCS7；DES key 8 字节、3DES key 16/24 字节（16 字节为 K1K2K1）、CBC iv 8 字节，可为 UTF-8 文本或原始字节，输出 Base64；3DES 为 EDE 顺序）
   - 验证码：`captcha(imageBytes 或 data URI/Base64 字符串, modelName)`
+
+### 5.1 日期、学期和选项
+
+日期用本地公历 `YYYY-MM-DD`。优先使用学校返回的当前学期与校历。需要日期推算时，由学校指定月份、学期编码和回退顺序。
+
+| 表达式 | 结果 |
+|---|---|
+| `academicTerm(date[, offset, spring, autumn])` | 两学期制，默认偏移 0、春季 2 月、秋季 8 月。偏移范围 −100 至 100，月份满足 `1 ≤ spring < autumn ≤ 12`。秋季为第 1 学期，春季为第 2 学期 |
+| `daysBetween(start, end)` | 结束日减开始日的天数，可为负数 |
+| `addDays(date, days)` | 按自然日偏移，返回日期字符串 |
+| `clockTime(value)` | 将 `830`、`0830`、`8:30` 或 `08:30` 规范为 `08:30`，无效值返回空串 |
+| `htmlOptionValues(html, id)` | 取首个 id 匹配的 select 中所有非空 value，去首尾空格，保留顺序和重复项。无匹配返回空数组 |
+
+`academicTerm('2027-01-31')` 返回 `{"year":2026,"number":1,"schoolYear":"2026-2027","id":"2026-2027-1"}`。1 月切换春季的学校用 `academicTerm(today(), 0, 1)`。候选学期按学校指定的偏移顺序生成，例如 `map([-1, -2, 1], fn(n) { {termId: academicTerm(today(), n)['id']} })`。
+
+[共用样例](../examples/expressions.json) 由客户端和仓库工具分别求值。依赖这些函数或动态选项默认映射的包需要配套客户端，先升级应用再发布包。

@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "id": "grades-rows",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "items": [
+        {
+          "kcmc": "示例课程",
+          "kch": "DEMO101",
+          "cj": "92",
+          "jd": "4.0",
+          "xf": "3.0",
+          "xnmmc": "2025-2026",
+          "xqmmc": "1",
+          "kcxzmc": "必修",
+          "kclbmc": "专业基础课",
+          "kcgsmc": "示例模块",
+          "khfsmc": "考试",
+          "ksxz": "正常",
+          "jsxm": "示例教师"
+        },
+        {
+          "kcmc": "示例实践课",
+          "kch": "DEMO202",
+          "cj": "良好",
+          "jd": "",
+          "xf": "1.0",
+          "xnmmc": "2025-2026",
+          "xqmmc": "2",
+          "kcxzmc": "选修",
+          "kclbmc": "实践课",
+          "kcgsmc": "",
+          "khfsmc": "考查",
+          "ksxz": "正常",
+          "jsxm": ""
+        }
+      ],
+      "totalResult": 2
+    },
+    "finalUrl": "https://jwxt.stbu.edu.cn/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程",
+        "fields": {
+          "score": "92",
+          "gpa": "4.0",
+          "credits": "3.0",
+          "term": "2025-2026 第1学期",
+          "type": "必修",
+          "category": "专业基础课"
+        }
+      },
+      {
+        "title": "示例实践课",
+        "fields": {
+          "score": "良好",
+          "credits": "1.0",
+          "term": "2025-2026 第2学期",
+          "type": "选修",
+          "category": "实践课"
+        }
+      }
+    ]
+  }
+}

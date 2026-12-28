@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "timetable-login-page",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!doctype html><html><head><title>教学管理信息服务平台</title></head><body><form class=\"form-horizontal\" action=\"/xtgl/login_slogin.html\" method=\"post\"><input id=\"csrftoken\" name=\"csrftoken\" type=\"hidden\" value=\"sample-token-value\"><input id=\"yhm\" name=\"yhm\" type=\"text\" class=\"form-control\" placeholder=\"用户名\"><input id=\"mm\" name=\"mm\" type=\"text\" class=\"form-control\" placeholder=\"密码\"></form></body></html>",
+    "finalUrl": "https://jwxt.stbu.edu.cn/xtgl/login_slogin.html"
+  },
+  "expect": false
+}

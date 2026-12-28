@@ -5,7 +5,8 @@ import json
 import subprocess
 import sys
 
-from tools.contracts import ID, ROOT, VERSION, decode, encode, generate, load, replace, require
+from tools.contracts import (SERVICES, standards, ID, ROOT, VERSION, decode, encode, extension_specs,
+                             generate, load, replace, require)
 from validate_pack import check_files
 from tools.cases import run_cases
 
@@ -58,16 +59,17 @@ def check_versions(root, base, files):
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=root, stderr=subprocess.DEVNULL)
     ref = git("rev-parse", "--verify", base + "^{commit}").decode().strip()
-    previous = git("ls-tree", "--name-only", ref + ":campus-packs/packs").decode().splitlines()
-    by_name = {p.name: p for p in files}
+    previous = git("ls-tree", "-r", "--name-only", ref + ":campus-packs/packs").decode().splitlines()
+    by_name = {p.relative_to(root / "packs").as_posix(): p for p in files}
     errors = []
     for name in previous:
         if not name.endswith(".json"):
             continue
-        if name not in by_name:
+        current = name if "/" in name else name[:-5] + "/standard.json"
+        if current not in by_name:
             errors.append(f"REMOVED {name} 下架需单独审核")
             continue
-        path = by_name[name]
+        path = by_name[current]
         old = git("show", ref + ":campus-packs/packs/" + name)
         if old != path.read_bytes():
             version = decode(old)["version"]
@@ -82,26 +84,47 @@ def run(args, root=ROOT):
     target = root / "index.json"
     ids = set(args.ids)
     require(all(ID.fullmatch(i) for i in ids), "无效包 id")
+    if args.command == "extend":
+        pid, = ids
+        folder = root / "packs" / pid
+        require((folder / "standard.json").is_file(), "请先创建标准包")
+        path = folder / "extension.json"
+        with path.open("xb") as out:
+            out.write(encode(dict(protocol_version=2, id=pid, version="1.0.0",
+                                  capabilities=[dict(id=args.service, kind="web", title="__TODO__", url="__TODO__")])))
+        return [], [], {"created": str(path)}
     if args.command == "new":
         pid, = ids
-        path = root / "packs" / (pid + ".json")
+        path = root / "packs" / pid / "standard.json"
+        path.parent.mkdir(exist_ok=True)
         with path.open("xb") as out:
             out.write(encode(skeleton(pid, args.mode, args.auth)))
         return [], [], {"created": str(path), "next": "按实测填写所有 __TODO__，再执行 check"}
     if args.command == "inspect":
         pid, = ids
-        path = root / "packs" / (pid + ".json")
+        path = root / "packs" / pid / "standard.json"
         pack = load(path)
+        extra = path.with_name("extension.json")
+        ext = {}
+        profiles = {}
+        if extra.is_file():
+            ext = load(extra)
+            for name, spec in extension_specs(pack, ext).items():
+                profiles[name] = dict(mode=ext["authProfiles"][name]["mode"],
+                                      capabilities=[c["id"] for c in spec["capabilities"]])
         return [], [], dict(id=pid, version=pack["version"], bytes=path.stat().st_size,
                             fields=[f["key"] for f in pack["fields"]], defs=list(pack.get("defs", {})),
                             capabilities=[c["id"] for c in pack["capabilities"]],
-                            models=list(pack.get("captcha_models", {})))
+                            models=list(pack.get("captcha_models", {})),
+                            extension=[c["id"] for c in ext.get("capabilities", [])],
+                            authProfiles=profiles)
     full = args.command != "check" or not ids
-    files = sorted((root / "packs").glob("*.json"))
-    paths = files if full else [root / "packs" / (pid + ".json") for pid in sorted(ids)]
-    require(ids <= {p.stem for p in files} and paths, "包不存在")
+    files = standards(root)
+    paths = files if full else [root / "packs" / pid / "standard.json" for pid in sorted(ids)]
+    require(ids <= {p.parent.name for p in files} and paths, "包不存在")
     old = target.read_bytes() if target.exists() else None
-    snapshot = {p: p.read_bytes() for p in [*files, root / "catalog.json"]} if full else {}
+    sources = files + sorted((root / "packs").glob("*/extension.json"))
+    snapshot = {p: p.read_bytes() for p in [*sources, root / "catalog.json"]} if full else {}
     errors, warnings = check_files(paths)
     case_errors, counts = run_cases(root, None if full else ids)
     errors.extend(case_errors)
@@ -110,7 +133,7 @@ def run(args, root=ROOT):
         return errors, warnings, info
     if args.base:
         require(full, "--base 需要 --all")
-        errors.extend(check_versions(root, args.base, files))
+        errors.extend(check_versions(root, args.base, sources))
     raw = generate(root)
     new_doc = decode(raw)
     try:
@@ -118,7 +141,7 @@ def run(args, root=ROOT):
         changes = affected(old_doc, new_doc)
     except (ValueError, TypeError, KeyError):
         require(args.command == "index" and args.write, "旧索引有误，请复核源文件后执行 index --write")
-        changes = [p.stem for p in files]
+        changes = [p.parent.name for p in files]
         warnings.append("旧索引无法比较，已使用包和 catalog.json 完整重建")
     info["indexChanges"] = changes
     if old != raw:
@@ -129,7 +152,7 @@ def run(args, root=ROOT):
                     return dict(doc, packs=[item for item in doc["packs"] if item["id"] not in ids])
                 require(unrelated(old_doc) == unrelated(new_doc), "索引顺序或元数据变化，请复核后执行 index --write")
             require(all(p.read_bytes() == data for p, data in snapshot.items()) and
-                    files == sorted((root / "packs").glob("*.json")), "检查期间文件发生变化")
+                    sources == standards(root) + sorted((root / "packs").glob("*/extension.json")), "检查期间文件发生变化")
             if not errors:
                 replace(target, raw, old)
                 info["written"] = "index.json"
@@ -142,7 +165,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.set_defaults(base=None, write=False, ids=[])
     sub = parser.add_subparsers(dest="command", required=True)
-    for cmd in ("new", "check", "finish", "inspect", "index"):
+    for cmd in ("new", "extend", "check", "finish", "inspect", "index"):
         p = sub.add_parser(cmd)
         p.add_argument("--json", action="store_true")
         if cmd == "index":
@@ -155,6 +178,8 @@ def main():
             p.add_argument("--base")
         else:
             p.add_argument("ids", nargs="+" if cmd == "finish" else 1)
+        if cmd == "extend":
+            p.add_argument("--service", required=True, choices=sorted(SERVICES))
         if cmd == "new":
             p.add_argument("--mode", choices=("once", "weekly", "days"), required=True)
             p.add_argument("--auth", choices=("login", "cookie", "custom"), required=True)

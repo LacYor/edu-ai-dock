@@ -1,0 +1,367 @@
+{
+  "protocol_version": 2,
+  "id": "jsnu",
+  "name": "江苏师范大学",
+  "description": "江苏师范大学统一身份认证（校园卡号 + 密码）登录，同步教务课表、课程成绩与考试安排。",
+  "version": "1.2.3",
+  "maintainer": "HaloYu01",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "校园卡号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务系统地址",
+      "kind": "url",
+      "required": true,
+      "default": "http://jsnujw.jsnu.edu.cn/jsxsd",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "origin": "let u = trim(str(baseUrl));let j = indexOf(u, '/jsxsd');let s = indexOf(u, '://');let rest = substring(u, s + 3);let slash = indexOf(rest, '/');j > 0 ? substring(u, 0, j) : (slash >= 0 ? substring(u, 0, s + 3 + slash) : u)",
+    "base": "origin + '/jsxsd'",
+    "casOrigin": "'https://sid.jsnu.edu.cn'",
+    "serviceUrl": "origin + '/sso.jsp'",
+    "casLoginUrl": "casOrigin + '/cas/login?service=' + urlEncode(serviceUrl)",
+    "termId": "academicTerm(today())['id']",
+    "termCandidates": "map([-1, -2, 1], fn(n) { {termId: academicTerm(today(), n)['id']} })",
+    "parseCalendarWeeks": "fn(html) {\n  let rows = flatMap(htmlGrids(html), fn(g) { g['rows'] });\n  let weekRows = filter(rows, fn(rc) {\n    let first = len(rc) > 0 ? trim(rc[0]['text']) : '';\n    let n = regexFirst(first, '^(?:第\\\\s*)?([1-9]|[12][0-9]|30)(?:\\\\s*周)?$', 1);\n    let txt = join(map(rc, fn(c) { trim(c['text']) }), ' ');\n    let hasDate = len(regexFirst(txt, '20[0-9]{2}\\\\s*[-/.年]\\\\s*[0-9]{1,2}\\\\s*[-/.月]\\\\s*[0-9]{1,2}', 0)) > 0;\n    len(n) > 0 && hasDate\n  });\n  let text = stripTags(html);\n  let ms = map(regexAll(text, '第\\\\s*([0-9]{1,2})\\\\s*周', 1), fn(x) { int(x) });\n  let ns = filter(range(1, 31), fn(n) { len(filter(ms, fn(x) { x == n })) > 0 });\n  len(weekRows) > 0 ? len(weekRows) : len(ns)\n}",
+    "parseCalendarStartDate": "fn(html) {\n  let text = stripTags(html);\n  let seg = regexFirst(text, '第\\\\s*1\\\\s*周([\\\\s\\\\S]{0,160})', 1);\n  let src = len(seg) > 0 ? seg : text;\n  let raw = regexFirst(src, '20[0-9]{2}\\\\s*[-/.年]\\\\s*[0-9]{1,2}\\\\s*[-/.月]\\\\s*[0-9]{1,2}', 0);\n  let y = regexFirst(raw, '^(20[0-9]{2})', 1);\n  let m = regexFirst(raw, '[年/.-]([0-9]{1,2})', 1);\n  let d = regexFirst(raw, '[月/.-]([0-9]{1,2})日?$', 1);\n  len(y) > 0 && len(m) > 0 && len(d) > 0 ? y + '-' + padStart(m, 2, '0') + '-' + padStart(d, 2, '0') : ''\n}",
+    "hasCasFields": "fn(b) { regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-croypto[\"\\']', 0) != '' && regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-page-flowkey[\"\\']', 0) != '' }",
+    "isLoginForm": "fn(b) { regexFirst(b, '(?i)id\\s*=\\s*[\"\\']loginForm[\"\\']', 0) != '' || regexFirst(b, '(?i)name\\s*=\\s*[\"\\']loginForm[\"\\']', 0) != '' }",
+    "hasErrorPage": "fn(b) { regexFirst(b, '(?i)<title>\\s*出错页面\\s*</title>', 0) != '' }",
+    "hasLoginError": "fn(b) { regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-error-msg[\"\\']', 0) != '' }",
+    "fallbackWeeks": "termId == '2026-2027-1' ? 19 : (termId == '2026-2027-2' ? 18 : 20)",
+    "fallbackStartDate": "termId == '2026-2027-1' ? '2026-09-07' : (termId == '2026-2027-2' ? '2027-02-22' : '')"
+  },
+  "login": {
+    "attempts": 1,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "serviceUrl",
+          "raw": true,
+          "manualRedirect": true
+        },
+        "check": "httpStatus == 200",
+        "message": "'教务系统初始化页面加载失败，请检查网络后重试'",
+        "error": "教务系统初始化页面加载失败，请检查网络后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "casLoginUrl",
+          "raw": true,
+          "manualRedirect": true
+        },
+        "check": "httpStatus == 200 && hasCasFields(body)",
+        "message": "'统一身份认证页面加载失败，请检查网络后重试'",
+        "outputs": [
+          [
+            "loginCroypto",
+            "trim(regexFirst(body, '(?i)id\\s*=\\s*[\"\\']login-croypto[\"\\'][^>]*>([^<]*)<', 1))"
+          ],
+          [
+            "loginExecution",
+            "trim(regexFirst(body, '(?i)id\\s*=\\s*[\"\\']login-page-flowkey[\"\\'][^>]*>([^<]*)<', 1))"
+          ]
+        ],
+        "error": "统一身份认证页面加载失败，请检查网络后重试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "casLoginUrl",
+          "body": [
+            [
+              "username",
+              "trim(str(username))"
+            ],
+            [
+              "password",
+              "aesEcbEncrypt(str(password), base64DecodeBytes(loginCroypto))"
+            ],
+            [
+              "type",
+              "'UsernamePassword'"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ],
+            [
+              "geolocation",
+              "''"
+            ],
+            [
+              "execution",
+              "loginExecution"
+            ],
+            [
+              "captcha_code",
+              "''"
+            ],
+            [
+              "croypto",
+              "loginCroypto"
+            ],
+            [
+              "captcha_payload",
+              "aesEcbEncrypt('{}', base64DecodeBytes(loginCroypto))"
+            ]
+          ],
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true
+        },
+        "check": "httpStatus == 200 && contains(str(finalUrl), '/jsxsd') && !contains(str(finalUrl), 'sid.jsnu.edu.cn') && !hasCasFields(body) && !hasLoginError(body) && !isLoginForm(body) && !hasErrorPage(body) && !contains(body, '用户没有登录') && !contains(body, '请先登录系统')",
+        "message": "let m = regexFirst(body, 'id=\"login-error-msg\"[^>]*>([\\s\\S]*?)</', 1); trim(stripTags(m))",
+        "error": "江苏师范大学统一身份认证登录失败，请检查校园卡号与密码"
+      }
+    ],
+    "success": "httpStatus == 200 && contains(str(finalUrl), '/jsxsd') && !contains(str(finalUrl), 'sid.jsnu.edu.cn') && !hasCasFields(body) && !hasLoginError(body) && !isLoginForm(body) && !hasErrorPage(body) && !contains(body, '用户没有登录') && !contains(body, '请先登录系统')",
+    "message": "let m = regexFirst(body, '(?i)id\\s*=\\s*[\"\\']login-error-msg[\"\\'][^>]*>([\\s\\S]*?)</', 1); trim(stripTags(m))",
+    "stop": "contains(body, '密码错误') || contains(body, '账号不存在') || contains(body, '帐号不存在') || contains(body, '用户名不存在') || contains(body, '验证码') || contains(body, '锁定')",
+    "error": "江苏师范大学统一身份认证登录失败，请检查校园卡号与密码",
+    "sessionExpired": "isLoginForm(body) || hasCasFields(body) || hasErrorPage(body) || contains(body, '请先登录系统')"
+  },
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "base + '/xskb/xskb_list.do'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/framework/xsMainV.jsp'"
+        },
+        "body": [
+          [
+            "cj0701id",
+            "''"
+          ],
+          [
+            "zc",
+            "''"
+          ],
+          [
+            "xnxq01id",
+            "termId"
+          ],
+          [
+            "sfFD",
+            "'1'"
+          ],
+          [
+            "wkbkc",
+            "'1'"
+          ],
+          [
+            "kbjcmsid",
+            "'DEE2F46CCA284D86BC26B3D0198DB76D'"
+          ]
+        ],
+        "raw": true
+      },
+      "once": true,
+      "probe": false,
+      "totalWeeks": "let n = int(calendarWeeks);n > 0 ? min(max(n, 1), 30) : fallbackWeeks",
+      "term": "termId",
+      "maxSections": "14",
+      "rows": "let cells = htmlGrid(body, 'timetable');\nlet dayCells = flatMap(cells, fn(c) {\n  let d = regexFirst(trim(c['text']), '^(?:星期|周)([一二三四五六日天])$', 1);\n  len(d) > 0 ? [{ row: c['row'], col: c['col'], day: indexOf('一二三四五六日', replace(d, '天', '日')) + 1 }] : []\n});\nlet headerRow = len(dayCells) > 0 ? dayCells[0]['row'] : -1;\nlet dayCols = filter(dayCells, fn(d) { d['row'] == headerRow });\nlet courseCells = filter(cells, fn(c) { c['row'] > headerRow && len(filter(dayCols, fn(d) { d['col'] == c['col'] })) > 0 });\nflatMap(courseCells, fn(c) {\n  let day = int(filter(dayCols, fn(d) { d['col'] == c['col'] })[0]['day']);\n  let rowLabel = join(map(filter(cells, fn(x) { x['row'] == c['row'] && x['col'] == 0 }), fn(x) { x['text'] }), ' ');\n  let big = regexFirst(rowLabel, '第?([0-9一二三四五六七八九十]+)大节', 1);\n  let bigN = len(big) > 0 ? (len(regexFirst(big, '^[0-9]+$', 0)) > 0 ? int(big) : indexOf('一二三四五六七八九十', charAt(big, 0)) + 1) : 0;\n  let rowSec = bigN > 0 ? [2 * bigN - 1, 2 * bigN] : [];\n  let cellHtml = c['html'];\n  let marked0 = regexReplace(cellHtml, '(?i)<div[^>]*class\\s*=\\s*[\"\\']kbcontent1[\"\\'][^>]*>', '@@VIS@@');\n  let marked = regexReplace(marked0, '(?i)<div[^>]*class\\s*=\\s*[\"\\']kbcontent[\"\\'][^>]*>', '@@DET@@');\n  let parts = split(marked, '@@DET@@');\n  let blocks = len(parts) > 1 ? map(filter(range(len(parts)), fn(i) { i > 0 }), fn(i) { parts[i] }) : [cellHtml];\n  flatMap(blocks, fn(blk) {\n    let entries = split(regexReplace(blk, '-{5,}', '@@E@@'), '@@E@@');\n    flatMap(entries, fn(ent) {\n      let name = trim(stripTags(regexFirst(ent, '(?is)<font[^>]*>([\\s\\S]*?)</font>', 1)));\n      let combined = trim(regexFirst(ent, '(?is)<font[^>]*title\\s*=\\s*[\"\\']周次\\(节次\\)[\"\\'][^>]*>([\\s\\S]*?)</font>', 1));\n      let oldWeek = trim(regexFirst(ent, '(?is)<font[^>]*title\\s*=\\s*[\"\\'](?:周次|时间)[\"\\'][^>]*>([\\s\\S]*?)</font>', 1));\n      let oldSec = trim(regexFirst(ent, '(?is)<font[^>]*title\\s*=\\s*[\"\\'](?:节次|时间)[\"\\'][^>]*>([\\s\\S]*?)</font>', 1));\n      let weekSrc = len(combined) > 0 ? regexReplace(combined, '\\[[^\\]]*\\]', '') : oldWeek;\n      let weekText = trim(stripTags(weekSrc));\n      let weeks = weekRanges(weekText);\n      let bracket = len(combined) > 0 ? regexFirst(combined, '\\[([^\\]]*?)节\\]', 1) : '';\n      let secNums = len(bracket) > 0 ? regexAll(bracket, '([0-9]{1,2})') : regexAll(oldSec, '([0-9]{1,2})');\n      let spans = len(secNums) >= 2 ? [int(secNums[0]), int(secNums[len(secNums) - 1])] : (len(secNums) == 1 ? [int(secNums[0]), int(secNums[0])] : rowSec);\n      let teacher = trim(stripTags(regexFirst(ent, '(?is)<font[^>]*title\\s*=\\s*[\"\\'](?:老师|教师)[\"\\'][^>]*>([\\s\\S]*?)</font>', 1)));\n      let room = trim(stripTags(regexFirst(ent, '(?is)<font[^>]*title\\s*=\\s*[\"\\'](?:教室|地点|上课地点)[\"\\'][^>]*>([\\s\\S]*?)</font>', 1)));\n      len(name) > 0 && len(weeks) > 0 && len(spans) >= 2 ? [{\n        name: name, teacher: teacher, room: room, day: day,\n        startSection: int(spans[0]), endSection: int(spans[1]), weeks: weeks\n      }] : []\n    })\n  })\n})",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      },
+      "fallback": {
+        "candidates": "termCandidates",
+        "maxTries": 4
+      },
+      "startDate": "let d = trim(str(calendarStartDate));len(d) > 0 ? d : fallbackStartDate"
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "课程成绩",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "base + '/kscj/cjcx_list'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/framework/xsMainV.jsp'"
+        },
+        "body": [
+          [
+            "kksj",
+            "''"
+          ],
+          [
+            "kcxz",
+            "''"
+          ],
+          [
+            "kcmc",
+            "''"
+          ],
+          [
+            "fxkc",
+            "'0'"
+          ],
+          [
+            "xsfs",
+            "'all'"
+          ]
+        ],
+        "raw": true
+      },
+      "rows": "flatMap(htmlGrids(body), fn(g) {\n  let rows = g['rows'];\n  let headerRows = filter(rows, fn(rc) {\n    let names = filter(rc, fn(c) {\n      let t = trim(c['text']);\n      contains(t, '课程名称') || contains(t, '课程名')\n    });\n    len(names) > 0 && len(filter(rc, fn(x) { contains(x['text'], '成绩') })) > 0\n  });\n  let headerCells = len(headerRows) > 0 ? headerRows[0] : [];\n  let headerRow = len(headerCells) > 0 ? headerCells[0]['row'] : -1;\n  let headerMap = toMap(map(headerCells, fn(h) { [str(h['col']), trim(h['text'])] }));\n  let headerOf = fn(cell) {\n    let v = headerMap[str(cell['col'])];\n    v != null ? str(v) : ''\n  };\n  headerRow >= 0 ? flatMap(filter(rows, fn(rc) {\n    let r = len(rc) > 0 ? rc[0]['row'] : -1;\n    r > headerRow && r <= headerRow + 300\n  }), fn(rc) {\n    let rowCells = filter(rc, fn(c) { len(trim(c['text'])) > 0 });\n    let nameCells = filter(rowCells, fn(c) { contains(headerOf(c), '课程名称') || contains(headerOf(c), '课程名') });\n    let name = len(nameCells) > 0 ? trim(nameCells[0]['text']) : '';\n    let codeCells = filter(rowCells, fn(c) { contains(headerOf(c), '课程编号') || contains(headerOf(c), '课程代码') });\n    let code = len(codeCells) > 0 ? trim(codeCells[0]['text']) : '';\n    let scoreCells = filter(rowCells, fn(c) { contains(headerOf(c), '总成绩') || contains(headerOf(c), '总评') || headerOf(c) == '成绩' });\n    let anyScoreCells = filter(rowCells, fn(c) {\n      let h = headerOf(c);\n      contains(h, '成绩') && !contains(h, '平时') && !contains(h, '期末') && !contains(h, '期中') && !contains(h, '补考') && !contains(h, '重修')\n    });\n    let score = len(scoreCells) > 0 ? trim(scoreCells[0]['text']) : (len(anyScoreCells) > 0 ? trim(anyScoreCells[0]['text']) : '');\n    let creditCells = filter(rowCells, fn(c) { contains(headerOf(c), '学分') });\n    let credits = len(creditCells) > 0 ? trim(creditCells[0]['text']) : '';\n    let gpaCells = filter(rowCells, fn(c) { contains(headerOf(c), '绩点') });\n    let gpa = len(gpaCells) > 0 ? trim(gpaCells[0]['text']) : '';\n    let termCells = filter(rowCells, fn(c) {\n      let h = headerOf(c);\n      contains(h, '开课时间') || contains(h, '学年学期') || contains(h, '学期')\n    });\n    let term = len(termCells) > 0 ? trim(termCells[0]['text']) : '';\n    let typeCells = filter(rowCells, fn(c) { contains(headerOf(c), '课程性质') });\n    let type = len(typeCells) > 0 ? trim(typeCells[0]['text']) : '';\n    let catCells = filter(rowCells, fn(c) { contains(headerOf(c), '课程类别') });\n    let category = len(catCells) > 0 ? trim(catCells[0]['text']) : '';\n    len(name) > 0 && !contains(name, '合计') && !contains(name, '平均') ? [{\n      name: name, code: code, score: score, credits: credits, gpa: gpa, term: term, type: type, category: category\n    }] : []\n  }) : []\n})",
+      "rowTitle": "pick(row, ['name'])",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['score'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['credits'])",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['gpa'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['term'])",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['type'])",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['category'])",
+          "key": "category"
+        }
+      ],
+      "check": "regexFirst(body, '(?i)id\\s*=\\s*[\"\\']dataList[\"\\']', 0) != '' || contains(body, '课程名称') || contains(body, '课程成绩')",
+      "message": "let m = regexFirst(body, '(?i)id\\s*=\\s*[\"\\']showMsg[\"\\'][^>]*>([\\s\\S]*?)</font>', 1); trim(stripTags(m))",
+      "error": "查询成绩失败，请稍后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "base + '/xsks/xsksap_list'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/framework/xsMainV.jsp'"
+        },
+        "body": [
+          [
+            "xnxqid",
+            "termId"
+          ],
+          [
+            "xqlb",
+            "'3'"
+          ],
+          [
+            "xqlbmc",
+            "'期末'"
+          ]
+        ],
+        "raw": true
+      },
+      "rows": "flatMap(htmlGrids(body), fn(g) {\n  let rows = g['rows'];\n  let headerRows = filter(rows, fn(rc) {\n    let names = filter(rc, fn(c) {\n      let t = trim(c['text']);\n      contains(t, '课程名称') || contains(t, '课程名')\n    });\n    len(names) > 0 && len(filter(rc, fn(x) {\n      let t = trim(x['text']);\n      contains(t, '考试时间') || contains(t, '考试地点') || contains(t, '考场') || t == '时间'\n    })) > 0\n  });\n  let headerCells = len(headerRows) > 0 ? headerRows[0] : [];\n  let headerRow = len(headerCells) > 0 ? headerCells[0]['row'] : -1;\n  let headerMap = toMap(map(headerCells, fn(h) { [str(h['col']), trim(h['text'])] }));\n  let headerOf = fn(cell) {\n    let v = headerMap[str(cell['col'])];\n    v != null ? str(v) : ''\n  };\n  headerRow >= 0 ? flatMap(filter(rows, fn(rc) {\n    let r = len(rc) > 0 ? rc[0]['row'] : -1;\n    r > headerRow && r <= headerRow + 300\n  }), fn(rc) {\n    let rowCells = filter(rc, fn(c) { len(trim(c['text'])) > 0 });\n    let nameCells = filter(rowCells, fn(c) { contains(headerOf(c), '课程名称') || contains(headerOf(c), '课程名') });\n    let name = len(nameCells) > 0 ? trim(nameCells[0]['text']) : '';\n    let codeCells = filter(rowCells, fn(c) { contains(headerOf(c), '课程编号') || contains(headerOf(c), '课程代码') });\n    let code = len(codeCells) > 0 ? trim(codeCells[0]['text']) : '';\n    let timeCells = filter(rowCells, fn(c) { let h = headerOf(c); contains(h, '考试时间') || h == '时间' });\n    let time = len(timeCells) > 0 ? trim(timeCells[0]['text']) : '';\n    let locCells = filter(rowCells, fn(c) { let h = headerOf(c); contains(h, '考试地点') || contains(h, '考场') || contains(h, '地点') });\n    let location = len(locCells) > 0 ? trim(locCells[0]['text']) : '';\n    let seatCells = filter(rowCells, fn(c) { let h = headerOf(c); contains(h, '座位号') || contains(h, '座号') || contains(h, '座位') });\n    let seat = len(seatCells) > 0 ? trim(seatCells[0]['text']) : '';\n    let examNameCells = filter(rowCells, fn(c) { let h = headerOf(c); contains(h, '考试名称') || contains(h, '考试场次') || contains(h, '场次') });\n    let periodCells = filter(rowCells, fn(c) { contains(headerOf(c), '节次') });\n    let examName = len(examNameCells) > 0 ? trim(examNameCells[0]['text']) : (len(periodCells) > 0 ? trim(periodCells[0]['text']) : '');\n    let noteCells = filter(rowCells, fn(c) { contains(headerOf(c), '备注') });\n    let note = join(map(noteCells, fn(c) { trim(c['text']) }), ' ');\n    len(name) > 0 && !contains(name, '合计') ? [{\n      name: name, code: code, time: time, location: location, seat: seat, examName: examName, note: note\n    }] : []\n  }) : []\n})",
+      "rowTitle": "pick(row, ['name'])",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "pick(row, ['time'])",
+          "key": "time"
+        },
+        {
+          "label": "考试地点",
+          "expr": "pick(row, ['location'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['seat'])",
+          "key": "seat"
+        },
+        {
+          "label": "考试名称/场次",
+          "expr": "pick(row, ['examName'])",
+          "key": "examName"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, ['note'])",
+          "key": "note"
+        }
+      ],
+      "check": "regexFirst(body, '(?i)id\\s*=\\s*[\"\\']dataList[\"\\']', 0) != '' || contains(body, '考试时间') || contains(body, '考试安排')",
+      "message": "let m = regexFirst(body, '(?i)id\\s*=\\s*[\"\\']showMsg[\"\\'][^>]*>([\\s\\S]*?)</font>', 1); trim(stripTags(m))",
+      "error": "查询考试安排失败，请稍后重试"
+    }
+  ],
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "base + '/jxzl/jxzl_query'",
+        "headers": {
+          "Referer": "base + '/framework/xsMainV.jsp'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "outputs": [
+        [
+          "calendarWeeks",
+          "parseCalendarWeeks(body)"
+        ],
+        [
+          "calendarStartDate",
+          "parseCalendarStartDate(body)"
+        ]
+      ]
+    }
+  ]
+}

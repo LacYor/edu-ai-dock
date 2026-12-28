@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "timetable-normal",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": [],
+      "sjkList": [],
+      "xsxx": {
+        "XNM": "2030",
+        "XQM": "3"
+      }
+    },
+    "finalUrl": "https://jwxt.stbu.edu.cn/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151"
+  },
+  "expect": true
+}

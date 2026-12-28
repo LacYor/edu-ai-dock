@@ -1,0 +1,252 @@
+{
+  "protocol_version": 2,
+  "id": "hbue",
+  "name": "湖北第二师范学院",
+  "description": "湖北第二师范学院统一身份认证（学号 + 密码）自动登录，同步强智教务学期课表。",
+  "version": "1.0.1",
+  "maintainer": "ZenithLiteAura",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务系统地址（含 /jsxsd）",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwxt.hue.edu.cn/jsxsd",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "origin": "let u = trim(str(baseUrl));let j = indexOf(u, '/jsxsd');let s = indexOf(u, '://');let rest = substring(u, s + 3);let slash = indexOf(rest, '/');j > 0 ? substring(u, 0, j) : (slash >= 0 ? substring(u, 0, s + 3 + slash) : u)",
+    "base": "origin + '/jsxsd'",
+    "ssoEntryUrl": "origin + '/sso.jsp'",
+    "termId": "academicTerm(today())['id']",
+    "termCandidates": "map([-1, -2, 1], fn(n) { {termId: academicTerm(today(), n)['id']} })",
+    "fallbackWeeks": "22",
+    "hasCasFields": "fn(b) { regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-croypto[\"\\']', 0) != '' && regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-page-flowkey[\"\\']', 0) != '' }",
+    "hasLoginError": "fn(b) { regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-error-msg[\"\\']', 0) != '' }",
+    "isLoginForm": "fn(b) { regexFirst(b, '(?i)<title>\\s*登录\\s*</title>', 0) != '' || regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login_content[\"\\']', 0) != '' || contains(b, '请先登录系统') }",
+    "parseCalendarWeeks": "fn(html) {\n  let rows = flatMap(htmlGrids(html), fn(g) { g['rows'] });\n  len(filter(rows, fn(rc) { len(rc) > 0 && len(regexFirst(trim(rc[0]['text']), '^[0-9]{1,2}$', 0)) > 0 }))\n}",
+    "parseCalendarStartDate": "fn(html) {\n  let y = regexFirst(html, 'title=.([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})', 1);\n  let m = regexFirst(html, 'title=.([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})', 2);\n  let d = regexFirst(html, 'title=.([0-9]{4})年([0-9]{1,2})月([0-9]{1,2})', 3);\n  len(y) > 0 && len(m) > 0 && len(d) > 0 ? y + '-' + padStart(m, 2, '0') + '-' + padStart(d, 2, '0') : ''\n}",
+    "extractCroypto": "fn(b) { trim(regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-croypto[\"\\'][^>]*>([^<]*)<', 1)) }",
+    "extractExecution": "fn(b) { trim(regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-page-flowkey[\"\\'][^>]*>([^<]*)<', 1)) }",
+    "extractLoginError": "fn(b) { let m = regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-error-msg[\"\\'][^>]*>([\\s\\S]*?)</', 1); trim(stripTags(m)) }",
+    "timeSlotList": "['08:00-09:40','08:00-09:40','10:00-11:40','10:00-11:40','14:00-15:40','14:00-15:40','16:00-17:40','16:00-17:40','18:30-20:10','18:30-20:10','20:20-21:05']",
+    "extractRzUrl": "fn(b) { regexFirst(b, 'location[.]href\\s*=\\s*[\"\\'](https?://[^\"\\']+)[\"\\']', 1) }"
+  },
+  "login": {
+    "attempts": 1,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "ssoEntryUrl",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "outputs": [
+          [
+            "rzUrl",
+            "let u = extractRzUrl(body); len(u) > 0 ? u : (hasCasFields(body) ? finalUrl : '')"
+          ]
+        ],
+        "check": "len(extractRzUrl(body)) > 0 || hasCasFields(body) || contains(str(finalUrl), '/jsxsd')",
+        "message": "'教务系统统一认证入口解析失败，请稍后重试'",
+        "error": "教务系统统一认证入口解析失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "rzUrl",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "outputs": [
+          [
+            "casUrl",
+            "finalUrl"
+          ],
+          [
+            "loginCroypto",
+            "extractCroypto(body)"
+          ],
+          [
+            "loginExecution",
+            "extractExecution(body)"
+          ]
+        ],
+        "check": "hasCasFields(body)",
+        "message": "'统一身份认证页面加载失败，请稍后重试'",
+        "error": "统一身份认证页面加载失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "casUrl",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "'https://sso.hue.edu.cn'",
+            "Referer": "casUrl"
+          },
+          "body": [
+            [
+              "username",
+              "trim(str(username))"
+            ],
+            [
+              "password",
+              "aesEcbEncrypt(str(password), base64DecodeBytes(loginCroypto))"
+            ],
+            [
+              "type",
+              "'UsernamePassword'"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ],
+            [
+              "geolocation",
+              "''"
+            ],
+            [
+              "execution",
+              "loginExecution"
+            ],
+            [
+              "captcha_code",
+              "''"
+            ],
+            [
+              "rememberMe",
+              "'false'"
+            ],
+            [
+              "croypto",
+              "loginCroypto"
+            ],
+            [
+              "captcha_payload",
+              "aesEcbEncrypt('{}', base64DecodeBytes(loginCroypto))"
+            ]
+          ]
+        },
+        "check": "!hasLoginError(body) && !hasCasFields(body)",
+        "message": "extractLoginError(body)",
+        "error": "湖北第二师范学院统一身份认证登录失败，请检查学号与密码"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "base + '/framework/xsMain.jsp'",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Referer": "ssoEntryUrl"
+          }
+        },
+        "check": "httpStatus == 200 && contains(str(finalUrl), origin) && !isLoginForm(body) && !hasCasFields(body) && (contains(body, '教学一体化服务平台') || contains(body, '学期理论课表') || contains(body, 'xsMain'))",
+        "error": "教务系统登录失败，请稍后重试"
+      }
+    ],
+    "success": "httpStatus == 200 && contains(str(finalUrl), origin) && !isLoginForm(body) && !hasCasFields(body) && (contains(body, '教学一体化服务平台') || contains(body, '学期理论课表') || contains(body, 'xsMain'))",
+    "message": "extractLoginError(body)",
+    "stop": "contains(body, '密码错误') || contains(body, '账号不存在') || contains(body, '帐号不存在') || contains(body, '锁定')",
+    "error": "湖北第二师范学院统一身份认证登录失败，请检查学号与密码，或稍后重试",
+    "sessionExpired": "httpStatus == 401 || hasCasFields(body) || isLoginForm(body) || contains(body, '请先登录系统') || contains(str(finalUrl), '/LoginToXk')"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "base + '/jxzl/jxzl_query?xnxq01id=' + urlEncode(termId)",
+        "raw": true,
+        "acceptHttpError": true,
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/framework/xsMain.jsp'"
+        }
+      },
+      "outputs": [
+        [
+          "calendarWeeks",
+          "parseCalendarWeeks(body)"
+        ],
+        [
+          "calendarStartDate",
+          "parseCalendarStartDate(body)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "GET",
+        "url": "base + '/xskb/xskb_list.do?xnxq01id=' + urlEncode(termId) + '&zc='",
+        "raw": true,
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/framework/xsMain.jsp'"
+        }
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "let n = int(calendarWeeks); n > 0 ? min(max(n, 1), 30) : fallbackWeeks",
+      "term": "termId",
+      "maxSections": "11",
+      "startDate": "trim(str(calendarStartDate))",
+      "timeSlots": "timeSlotList",
+      "rows": "flatMap(htmlGrid(body, 'kbtable'), fn(cell) {\n  let col = int(cell['col']);\n  let raw = cell['html'];\n  let marked = regexReplace(raw, '(?i)<div[^>]*class\\s*=\\s*[\"\\']kbcontent[\"\\'][^>]*>', '@@DET@@');\n  let parts = split(marked, '@@DET@@');\n  let block = len(parts) < 2 ? '' : split(parts[1], '</div>')[0];\n  let pieces = len(parts) < 2 || col < 1 || col > 7 ? [] : filter(split(regexReplace(block, '-{5,}', '@@E@@'), '@@E@@'), fn(piece) {\n    len(regexFirst(piece, 'title=.周次.节次.[^>]*>([^<]+)<', 1)) > 0 && len(regexFirst(piece, '\\[[^\\]]*节\\]', 0)) > 0\n  });\n  map(pieces, fn(piece) {\n    let first = split(regexReplace(piece, '(?i)<br\\s*/?>', '@@BR@@'), '@@BR@@')[0];\n    let nm = trim(regexReplace(regexReplace(stripTags(first), '&nbsp;?[PO]$', ''), ' [PO]$', ''));\n    let ws = regexFirst(piece, 'title=.周次.节次.[^>]*>([^<]+)<', 1);\n    let brackets = split(ws, '[');\n    let weekText = brackets[0];\n    let secRaw = replace(split(brackets[1], ']')[0], '节', '');\n    let parsedSecs = sections(secRaw, '');\n    let secs = parsedSecs != null ? parsedSecs : [int(secRaw), int(secRaw)];\n    { day: col, name: nm, teacher: trim(stripTags(regexFirst(piece, 'title=.老师.[^>]*>([^<]+)<', 1))), room: trim(stripTags(regexFirst(piece, 'title=.教室.[^>]*>([^<]+)<', 1))), startSection: int(secs[0]), endSection: int(secs[1]), weeks: weekRanges(weekText) }\n  })\n})",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      },
+      "fallback": {
+        "candidates": "termCandidates",
+        "maxTries": 3
+      }
+    }
+  ]
+}

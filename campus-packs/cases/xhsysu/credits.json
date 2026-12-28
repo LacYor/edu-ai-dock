@@ -1,0 +1,71 @@
+{
+  "format": 1,
+  "id": "credits",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "body": "<ul class=\"treeview\">\n  <li class=\"\" fxfyqjd_id=\"\" xfyqzjdgx=\"\">\n    <div class=\"title\" xfyqjd_id=\"req-01\" jdkcsx=\"\" sfmjd=\"\">\n      <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"153.5\" sftg=\"0\">示例专业 要求学分:153.5 获得学分:0.0 未获得学分:153.5</p>\n    </div>\n    <ul>\n      <li class=\"\" fxfyqjd_id=\"req-01\" xfyqzjdgx=\"\">\n        <div class=\"title\" xfyqjd_id=\"req-02\" jdkcsx=\"1\" sfmjd=\"1\">\n          <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"17\" sftg=\"0\">思想政治理论课程 要求学分:17 获得学分:0.0 未获得学分:17.0</p>\n        </div>\n      </li>\n      <li class=\"\" fxfyqjd_id=\"req-01\" xfyqzjdgx=\"1\">\n        <div class=\"title\" xfyqjd_id=\"req-03\" jdkcsx=\"\" sfmjd=\"0\">\n          <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"30.5\" sftg=\"0\">公共基础课程 要求学分:30.5 获得学分:0.0 未获得学分:30.5</p>\n        </div>\n        <ul>\n          <li class=\"\" fxfyqjd_id=\"req-03\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-04\" jdkcsx=\"1\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"27\" sftg=\"0\">公共基础课程 要求学分:27 获得学分:0.0 未获得学分:27.0</p>\n            </div>\n          </li>\n          <li class=\"\" fxfyqjd_id=\"req-03\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-05\" jdkcsx=\"1\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"3.5\" sftg=\"0\">计算机课程 要求学分:3.5 获得学分:0.0 未获得学分:3.5</p>\n            </div>\n          </li>\n        </ul>\n      </li>\n      <li class=\"\" fxfyqjd_id=\"req-01\" xfyqzjdgx=\"1\">\n        <div class=\"title\" xfyqjd_id=\"req-06\" jdkcsx=\"\" sfmjd=\"0\">\n          <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"96\" sftg=\"0\">方向节点 要求学分:96 获得学分:0.0 未获得学分:96.0</p>\n        </div>\n        <ul>\n          <li class=\"\" fxfyqjd_id=\"req-06\" xfyqzjdgx=\"1\">\n            <div class=\"title\" xfyqjd_id=\"req-07\" jdkcsx=\"\" sfmjd=\"0\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"96\" sftg=\"0\">音乐教育 要求学分:96 获得学分:0.0 未获得学分:96.0</p>\n            </div>\n            <ul>\n              <li class=\"\" fxfyqjd_id=\"req-07\" xfyqzjdgx=\"\">\n                <div class=\"title\" xfyqjd_id=\"req-08\" jdkcsx=\"1\" sfmjd=\"1\">\n                  <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"38.5\" sftg=\"0\">专业基础课程 要求学分:38.5 获得学分:0.0 未获得学分:38.5</p>\n                </div>\n              </li>\n              <li class=\"\" fxfyqjd_id=\"req-07\" xfyqzjdgx=\"\">\n                <div class=\"title\" xfyqjd_id=\"req-09\" jdkcsx=\"1\" sfmjd=\"1\">\n                  <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"37.5\" sftg=\"0\">专业必修课程 要求学分:37.5 获得学分:0.0 未获得学分:37.5</p>\n                </div>\n              </li>\n              <li class=\"\" fxfyqjd_id=\"req-07\" xfyqzjdgx=\"1\">\n                <div class=\"title\" xfyqjd_id=\"req-10\" jdkcsx=\"\" sfmjd=\"0\">\n                  <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"20\" sftg=\"0\">专业选修课程 要求学分:20 获得学分:0.0 未获得学分:20.0</p>\n                </div>\n                <ul>\n                  <li class=\"\" fxfyqjd_id=\"req-10\" xfyqzjdgx=\"\">\n                    <div class=\"title\" xfyqjd_id=\"req-11\" jdkcsx=\"1\" sfmjd=\"1\">\n                      <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">专业资质认证与技能应用能力模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n                    </div>\n                  </li>\n                  <li class=\"\" fxfyqjd_id=\"req-10\" xfyqzjdgx=\"\">\n                    <div class=\"title\" xfyqjd_id=\"req-12\" jdkcsx=\"1\" sfmjd=\"1\">\n                      <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">交叉学科与专业能力拓展模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n                    </div>\n                  </li>\n                  <li class=\"\" fxfyqjd_id=\"req-10\" xfyqzjdgx=\"\">\n                    <div class=\"title\" xfyqjd_id=\"req-13\" jdkcsx=\"1\" sfmjd=\"1\">\n                      <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">艺术团实践模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n                    </div>\n                  </li>\n                </ul>\n              </li>\n            </ul>\n          </li>\n        </ul>\n      </li>\n      <li class=\"\" fxfyqjd_id=\"req-01\" xfyqzjdgx=\"1\">\n        <div class=\"title\" xfyqjd_id=\"req-14\" jdkcsx=\"\" sfmjd=\"0\">\n          <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"10\" sftg=\"0\">通识教育选修课程 要求学分:10 获得学分:0.0 未获得学分:10.0</p>\n        </div>\n        <ul>\n          <li class=\"\" fxfyqjd_id=\"req-14\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-15\" jdkcsx=\"4\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">人文与社会素养模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n            </div>\n          </li>\n          <li class=\"\" fxfyqjd_id=\"req-14\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-16\" jdkcsx=\"4\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">科学精神与数智未来模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n            </div>\n          </li>\n          <li class=\"\" fxfyqjd_id=\"req-14\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-17\" jdkcsx=\"4\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">艺术与审美模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n            </div>\n          </li>\n          <li class=\"\" fxfyqjd_id=\"req-14\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-18\" jdkcsx=\"4\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">劳动教育与实践模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n            </div>\n          </li>\n          <li class=\"\" fxfyqjd_id=\"req-14\" xfyqzjdgx=\"\">\n            <div class=\"title\" xfyqjd_id=\"req-19\" jdkcsx=\"4\" sfmjd=\"1\">\n              <p class=\"title1\" yxxf=\"0.0\" yqzdxf=\"0\" sftg=\"1\">创新思维与实践能力模块 要求学分:0 获得学分:0.0 未获得学分:0.0</p>\n            </div>\n          </li>\n        </ul>\n      </li>\n    </ul>\n  </li>\n</ul>\n",
+    "httpStatus": 200
+  },
+  "expect": {
+    "count": 7,
+    "items": [
+      {
+        "title": "思想政治理论课程",
+        "fields": {
+          "required": "17",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "公共基础课程",
+        "fields": {
+          "required": "27",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "计算机课程",
+        "fields": {
+          "required": "3.5",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "专业基础课程",
+        "fields": {
+          "required": "38.5",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "专业必修课程",
+        "fields": {
+          "required": "37.5",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "专业选修课程",
+        "fields": {
+          "required": "20",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "通识教育选修课程",
+        "fields": {
+          "required": "10",
+          "done": "0.0",
+          "group": "毕业学分要求"
+        }
+      }
+    ]
+  }
+}

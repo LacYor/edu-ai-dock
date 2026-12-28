@@ -1,0 +1,435 @@
+{
+  "protocol_version": 2,
+  "id": "stbu",
+  "name": "四川工商学院教务",
+  "description": "四川工商学院教务（正方）：点 Cookie 的「前往获取」，在统一身份认证页用密码、微信或 QQ 登录并回到教务系统后点「导入」，自动同步当前学期课表（含校历与作息），并可查询成绩与考试安排。",
+  "version": "1.0.0",
+  "maintainer": "forkeve",
+  "category": "school",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "教务 Cookie",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务登录入口",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwxt.stbu.edu.cn/sso/mhtloginc",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "jwOrigin": "let o = regexFirst(trim(baseUrl), '^(https?://[^/]+)', 1); len(o) > 0 ? o : 'https://jwxt.stbu.edu.cn'",
+    "year": "let y = substring(today(), 0, 4); let m = int(substring(today(), 5, 7)); m >= 8 ? y : str(int(y) - 1)",
+    "termNo": "let m = int(substring(today(), 5, 7)); m >= 8 || m == 1 ? '3' : '12'",
+    "fallbackXnm": "''",
+    "fallbackXqm": "''",
+    "selectedYear": "let pickYear = trim(str(fallbackXnm)); len(pickYear) > 0 ? pickYear : year",
+    "selectedTerm": "let pickTerm = trim(str(fallbackXqm)); len(pickTerm) > 0 ? pickTerm : termNo",
+    "termName": "selectedYear + '-' + selectedTerm",
+    "fallbackTerms": "let py = str(int(year) - 1); let pp = str(int(year) - 2); termNo == '3' ? [{'fallbackXnm': py, 'fallbackXqm': '16'}, {'fallbackXnm': py, 'fallbackXqm': '12'}, {'fallbackXnm': py, 'fallbackXqm': '3'}, {'fallbackXnm': pp, 'fallbackXqm': '16'}] : [{'fallbackXnm': year, 'fallbackXqm': '3'}, {'fallbackXnm': py, 'fallbackXqm': '16'}, {'fallbackXnm': py, 'fallbackXqm': '12'}, {'fallbackXnm': py, 'fallbackXqm': '3'}]",
+    "indexUrl": "jwOrigin + '/kbcx/xskbcx_cxXskbcxIndex.html?gnmkdm=N2151'",
+    "kbReferer": "indexUrl + '&layout=default'",
+    "sessionLost": "httpStatus == 901 || httpStatus == 401 || httpStatus == 403 || httpStatus == 302 || contains(finalUrl, 'login_slogin') || (regexFirst(str(body), \"id\\\\s*=\\\\s*[\\\"']yhm[\\\"']\", 0) != '' && regexFirst(str(body), \"id\\\\s*=\\\\s*[\\\"']csrftoken[\\\"']\", 0) != '')",
+    "expiredMessage": "sessionLost ? '教务登录已失效：请点「前往获取」重新登录教务并导入 Cookie' : ''",
+    "bodyLost": "trim(str(body)) == '' || (regexFirst(str(body), \"id\\\\s*=\\\\s*[\\\"']yhm[\\\"']\", 0) != '' && regexFirst(str(body), \"id\\\\s*=\\\\s*[\\\"']csrftoken[\\\"']\", 0) != '')",
+    "bodyLostMessage": "bodyLost ? '教务登录已失效：请点「前往获取」重新登录教务并导入 Cookie' : ''",
+    "weekPowers": "[1, 2, 4, 8, 16, 32, 64, 128, 256, 512, 1024, 2048, 4096, 8192, 16384, 32768, 65536, 131072, 262144, 524288, 1048576, 2097152, 4194304, 8388608, 16777216, 33554432, 67108864, 134217728, 268435456, 536870912]",
+    "maskWeeks": "fn(v) { let s = trim(str(v)); let bit = regexFirst(s, '^[01]+$', 0); let m = regexFirst(s, '^[0-9]{1,10}$', 0); len(m) > 0 ? filter(range(1, 31), fn(w) { int(int(m) / weekPowers[w - 1]) % 2 == 1 }) : (len(bit) > 0 ? flatMap(range(0, len(bit)), fn(i) { substring(bit, i, i + 1) == '1' ? [i + 1] : [] }) : []) }",
+    "textWeeks": "fn(v) { let s = replace(regexReplace(str(v), '[~—－至]', '-'), '第', ''); weekRanges(replace(replace(s, ';', ','), '；', ',')) }",
+    "rowWeeksOf": "fn(r) { let byMask = maskWeeks(pick(r, ['oldzc'])); len(byMask) > 0 ? byMask : textWeeks(pick(r, ['zcd'])) }",
+    "sectionsOf": "fn(r) { let raw = replace(replace(str(pick(r, ['jcs', 'jc', 'jcor'])), '第', ''), '节', ''); let direct = sections(raw, ''); let token = replace(regexFirst(raw, '([0-9]{1,2}\\\\s*[-—~－至]\\\\s*[0-9]{1,2})', 1), '至', '-'); let sec = sections(token, ''); let one = regexFirst(trim(raw), '^([0-9]{1,2})$', 1); direct != null ? direct : (sec != null ? sec : (len(one) > 0 ? [int(one), int(one)] : null)) }",
+    "recordRows": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let list = b['items']; (list != null && substring(trim(str(list)), 0, 1) == '[') ? list : []",
+    "recordCheck": "body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && body['items'] != null && substring(trim(str(body['items'])), 0, 1) == '['",
+    "recordTotal": "let s = trim(str(pick(body, ['totalResult', 'totalCount']))); regexFirst(s, '^[0-9]+$', 0) != '' ? int(s) : 0",
+    "semesterStarts": "let list = body; let hit = filter(list, fn(x) { str(pick(x, ['zs', 'zsmc'])) == '1' }); let first = len(hit) > 0 ? hit[0] : (len(list) > 0 ? list[0] : toMap([])); let d = regexFirst(str(pick(first, ['rq'])), '\\\\d{4}-\\\\d{2}-\\\\d{2}', 0); len(d) > 0 ? d : regexFirst(str(pick(first, ['zcrq'])), '(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)",
+    "slotsFromBody": "fn(data) { let list = (data != null && data != str(data) && substring(trim(str(data)), 0, 1) == '[') ? data : []; let valid = filter(list, fn(x) { let n = trim(str(pick(x, ['jcmc']))); let s = trim(str(pick(x, ['qssj']))); let e = trim(str(pick(x, ['jssj']))); regexFirst(n, '^[0-9]+$', 0) != '' && int(n) >= 1 && int(n) <= 30 && regexFirst(s, '^([01][0-9]|2[0-3]):[0-5][0-9]$', 0) != '' && regexFirst(e, '^([01][0-9]|2[0-3]):[0-5][0-9]$', 0) != '' && e > s }); flatMap(range(1, 31), fn(k) { let hit = filter(valid, fn(x) { int(trim(str(pick(x, ['jcmc'])))) == k }); len(hit) > 0 ? [{'number': k, 'start': substring(trim(str(pick(hit[0], ['qssj']))), 0, 5), 'end': substring(trim(str(pick(hit[0], ['jssj']))), 0, 5)}] : [] }) }"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "indexUrl",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && regexFirst(body, \"<select[^>]*id\\\\s*=\\\\s*[\\\"']xnm[\\\"']\", 0) != '' && regexFirst(body, \"<select[^>]*id\\\\s*=\\\\s*[\\\"']xqm[\\\"']\", 0) != ''",
+      "message": "expiredMessage",
+      "error": "教务课表页面未能加载：请重新登录教务后导入 Cookie"
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwOrigin + '/kbcx/xskbcxZccx_cxZcByXnxq.html?gnmkdm=N2154'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "kbReferer"
+        },
+        "body": [
+          [
+            "xnm",
+            "selectedYear"
+          ],
+          [
+            "xqm",
+            "selectedTerm"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && body != null && substring(trim(str(body)), 0, 1) == '['",
+      "message": "expiredMessage",
+      "error": "校历读取失败：请稍后再试",
+      "outputs": [
+        [
+          "semesterStartDate",
+          "semesterStarts"
+        ],
+        [
+          "weekCount",
+          "len(body) >= 1 && len(body) <= 30 ? len(body) : 20"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwOrigin + '/kbcx/xskbcx_cxRjc.html?gnmkdm=N2151'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "kbReferer"
+        },
+        "body": [
+          [
+            "xnm",
+            "selectedYear"
+          ],
+          [
+            "xqm",
+            "selectedTerm"
+          ],
+          [
+            "xqh_id",
+            "''"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "message": "expiredMessage",
+      "error": "作息时间读取失败：请稍后再试",
+      "outputs": [
+        [
+          "timeSlotList",
+          "slotsFromBody(body)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "jwOrigin + '/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "kbReferer"
+        },
+        "body": [
+          [
+            "xnm",
+            "selectedYear"
+          ],
+          [
+            "xqm",
+            "selectedTerm"
+          ],
+          [
+            "kzlx",
+            "'ck'"
+          ],
+          [
+            "xsdm",
+            "''"
+          ],
+          [
+            "kclbdm",
+            "''"
+          ],
+          [
+            "kclxdm",
+            "''"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); b['kbList'] != null && substring(trim(str(b['kbList'])), 0, 1) == '['",
+      "message": "bodyLostMessage",
+      "error": "课表获取失败：请重新登录教务后导入 Cookie，或稍后再试",
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "totalWeeks": "int(weekCount)",
+      "startDate": "trim(str(semesterStartDate))",
+      "timeSlots": "timeSlotList",
+      "term": "termName",
+      "maxSections": "let nums = filter(range(1, 31), fn(n) { len(filter(timeSlotList, fn(s) { int(s['number']) == n })) > 0 }); len(nums) > 0 ? str(nums[len(nums) - 1]) : '13'",
+      "rows": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let list = b['kbList']; let arr = (list != null && substring(trim(str(list)), 0, 1) == '[') ? list : []; filter(arr, fn(r) { let sec = sectionsOf(r); let weeks = rowWeeksOf(r); len(trim(str(pick(r, ['kcmc'])))) > 0 && regexFirst(trim(str(pick(r, ['xqj']))), '^[1-7]$', 0) != '' && sec != null && sec[0] >= 1 && sec[1] >= sec[0] && sec[1] <= 20 && len(weeks) > 0 })",
+      "row": {
+        "name": "trim(str(pick(row, ['kcmc'])))",
+        "code": "''",
+        "group": "''",
+        "teacher": "trim(str(pick(row, ['xm'])))",
+        "room": "trim(str(pick(row, ['cdmc', 'cdbh'])))",
+        "sections": "let raw = replace(replace(str(pick(row, ['jcs', 'jc', 'jcor'])), '第', ''), '节', ''); let direct = sections(raw, ''); let token = replace(regexFirst(raw, '([0-9]{1,2}\\\\s*[-—~－至]\\\\s*[0-9]{1,2})', 1), '至', '-'); let sec = sections(token, ''); let one = regexFirst(trim(raw), '^([0-9]{1,2})$', 1); direct != null ? direct : (sec != null ? sec : (len(one) > 0 ? [int(one), int(one)] : null))",
+        "note": "''",
+        "day": "int(pick(row, ['xqj']))",
+        "weeks": "let byMask = maskWeeks(pick(row, ['oldzc'])); len(byMask) > 0 ? byMask : textWeeks(pick(row, ['zcd']))"
+      },
+      "fallback": {
+        "candidates": "fallbackTerms",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "jwOrigin + '/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwOrigin + '/cjcx/cjcx_cxDgXscj.html?gnmkdm=N305005'"
+        },
+        "body": [
+          [
+            "xnm",
+            "''"
+          ],
+          [
+            "xqm",
+            "''"
+          ],
+          [
+            "kcbj",
+            "''"
+          ],
+          [
+            "pkey",
+            "''"
+          ],
+          [
+            "sfzgcj",
+            "''"
+          ],
+          [
+            "_search",
+            "'false'"
+          ],
+          [
+            "queryModel.showCount",
+            "str(pageSize)"
+          ],
+          [
+            "queryModel.currentPage",
+            "str(page)"
+          ],
+          [
+            "queryModel.sortName",
+            "''"
+          ],
+          [
+            "queryModel.sortOrder",
+            "'asc'"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "rows": "recordRows",
+      "rowTitle": "pick(row, ['kcmc', 'kch'])",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['cj'])",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['jd'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['xf'])",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "let xn = trim(str(pick(row, ['xnmmc']))); let xq = trim(str(pick(row, ['xqmmc']))); len(xn) > 0 ? xn + (len(xq) > 0 ? ' 第' + xq + '学期' : '') : xq",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['kcxzmc'])",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['kclbmc'])",
+          "key": "category"
+        },
+        {
+          "label": "课程归属",
+          "expr": "pick(row, ['kcgsmc'])"
+        },
+        {
+          "label": "考核方式",
+          "expr": "pick(row, ['khfsmc'])"
+        },
+        {
+          "label": "成绩性质",
+          "expr": "pick(row, ['ksxz'])"
+        },
+        {
+          "label": "任课教师",
+          "expr": "pick(row, ['jsxm'])"
+        }
+      ],
+      "check": "recordCheck",
+      "message": "bodyLostMessage",
+      "error": "成绩查询失败：请重新登录教务后导入 Cookie，或稍后再试",
+      "pagination": {
+        "size": 100,
+        "total": "recordTotal",
+        "maxPages": 20
+      }
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "jwOrigin + '/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwOrigin + '/kwgl/kscx_cxXsksxxIndex.html?gnmkdm=N358105'"
+        },
+        "body": [
+          [
+            "xnm",
+            "selectedYear"
+          ],
+          [
+            "xqm",
+            "selectedTerm"
+          ],
+          [
+            "ksmcdmb_id",
+            "''"
+          ],
+          [
+            "kch",
+            "''"
+          ],
+          [
+            "kc",
+            "''"
+          ],
+          [
+            "ksrq",
+            "''"
+          ],
+          [
+            "kkbm_id",
+            "''"
+          ],
+          [
+            "_search",
+            "'false'"
+          ],
+          [
+            "queryModel.showCount",
+            "str(pageSize)"
+          ],
+          [
+            "queryModel.currentPage",
+            "str(page)"
+          ],
+          [
+            "queryModel.sortName",
+            "' '"
+          ],
+          [
+            "queryModel.sortOrder",
+            "'asc'"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "rows": "recordRows",
+      "rowTitle": "pick(row, ['kcmc', 'ksmc'])",
+      "columns": [
+        {
+          "label": "考试",
+          "expr": "pick(row, ['ksmc'])",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "let t = trim(str(pick(row, ['kssj', 'ksqssj']))); let n = trim(replace(replace(replace(replace(replace(t, '（', ' '), '）', ' '), '：', ':'), '(', ' '), ')', ' ')); let y = regexFirst(n, '(\\\\d{4})[-/年]\\\\d{1,2}[-/月]\\\\d{1,2}', 1); let mo = regexFirst(n, '\\\\d{4}[-/年](\\\\d{1,2})[-/月]\\\\d{1,2}', 1); let da = regexFirst(n, '\\\\d{4}[-/年]\\\\d{1,2}[-/月](\\\\d{1,2})', 1); let n2 = regexReplace(n, '(^|[^0-9])([0-9]):([0-9]{2})', '${1}0$2:$3'); let times = regexAll(n2, '([01][0-9]|2[0-3]):[0-5][0-9]', 0); len(y) > 0 && len(mo) > 0 && len(da) > 0 && len(times) >= 2 && times[1] > times[0] ? y + '-' + padStart(mo, 2, '0') + '-' + padStart(da, 2, '0') + ' ' + times[0] + '-' + times[1] : ''",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "let campus = trim(str(pick(row, ['cdxqmc', 'xqmc']))); let room = trim(str(pick(row, ['cdmc']))); trim(campus + ' ' + room)",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['zwh', 'zwxh'])",
+          "key": "seat"
+        },
+        {
+          "label": "考核方式",
+          "expr": "pick(row, ['khfs'])",
+          "key": "note"
+        }
+      ],
+      "check": "recordCheck",
+      "message": "bodyLostMessage",
+      "error": "考试安排查询失败：请重新登录教务后导入 Cookie，或稍后再试",
+      "pagination": {
+        "size": 100,
+        "total": "recordTotal",
+        "maxPages": 5
+      }
+    }
+  ]
+}

@@ -1,0 +1,415 @@
+{
+  "protocol_version": 2,
+  "id": "jxutcm",
+  "name": "江西中医药大学教务",
+  "description": "江西中医药大学乘方教务：统一身份认证自动登录，支持学期课表同步、全学期成绩查询与考试安排查询。",
+  "version": "1.0.1",
+  "maintainer": "AwakeningIce",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jiaowu.jxutcm.edu.cn",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "casOrigin": "'https://cas1.jxutcm.edu.cn'",
+    "casLoginUrl": "casOrigin + '/cas/login?service=' + urlEncode(trim(baseUrl) + '/new/ssoLogin')",
+    "casPublicKeyUrl": "casOrigin + '/cas/jwt/publicKey'",
+    "publicKeyDer": "regexReplace(body, '-----BEGIN PUBLIC KEY-----|-----END PUBLIC KEY-----|\\s', '')",
+    "termByDate": "let t = academicTerm(today(), 0, 1); str(t['year']) + '0' + str(t['number'])",
+    "fallbackTerm": "''",
+    "effectiveTerm": "let f = trim(str(fallbackTerm)); len(f) > 0 ? f : (len(trim(str(pageTerm))) > 0 ? trim(str(pageTerm)) : termByDate)",
+    "sessionExpired": "httpStatus == 401 || httpStatus == 403 || contains(str(finalUrl), 'cas1.jxutcm.edu.cn') || contains(body, 'id=\"login-form\"') || contains(body, 'name=\"execution\"')"
+  },
+  "login": {
+    "attempts": 1,
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "sessionExpired",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "casLoginUrl",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true
+        },
+        "check": "contains(body, 'name=\"execution\"')",
+        "error": "统一身份认证登录页加载失败，请检查网络后重试",
+        "outputs": [
+          [
+            "casExecution",
+            "regexFirst(regexFirst(body, '<input[^>]*name=\"execution\"[^>]*>', 0), 'value=\"([^\"]*)\"', 1)"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "casPublicKeyUrl",
+          "headers": {
+            "Accept": "'*/*'"
+          },
+          "raw": true
+        },
+        "check": "contains(body, 'BEGIN PUBLIC KEY')",
+        "error": "统一身份认证公钥获取失败，请稍后重试",
+        "outputs": [
+          [
+            "publicKeyDer",
+            "publicKeyDer"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "casLoginUrl",
+          "contentType": "application/x-www-form-urlencoded",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "casOrigin",
+            "Referer": "casLoginUrl"
+          },
+          "body": [
+            [
+              "username",
+              "trim(username)"
+            ],
+            [
+              "password",
+              "'__RSA__' + rsaEncrypt(password, publicKeyDer)"
+            ],
+            [
+              "captcha",
+              "''"
+            ],
+            [
+              "rememberMe",
+              "'true'"
+            ],
+            [
+              "mfaState",
+              "''"
+            ],
+            [
+              "currentMenu",
+              "'1'"
+            ],
+            [
+              "failN",
+              "'-1'"
+            ],
+            [
+              "execution",
+              "casExecution"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ]
+          ],
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true
+        },
+        "check": "httpStatus == 200",
+        "error": "统一身份认证提交失败，请稍后重试"
+      }
+    ],
+    "success": "httpStatus == 200 && contains(str(finalUrl), '/new/welcome.page')",
+    "message": "regexFirst(body, '(?:密码错误|账号不存在|验证码错误|账号已锁定)[^<]{0,40}', 0)",
+    "stop": "contains(body, '密码错误') || contains(body, '账号不存在') || contains(body, '账号已锁定')",
+    "error": "登录失败：请检查学号与统一身份认证密码"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "trim(baseUrl) + '/new/student/xsgrkb/week.page'",
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "trim(baseUrl) + '/new/welcome.page'"
+        },
+        "raw": true
+      },
+      "check": "contains(body, 'xnxqdm') && contains(body, 'option')",
+      "error": "无法读取学期信息：请确认教务会话有效",
+      "outputs": [
+        [
+          "pageTerm",
+          "let opts = filter(regexAll(body, '(?i)<option[^>]*>', 0), fn(o) { contains(o, 'selected') }); len(opts) > 0 ? regexFirst(opts[0], '(?i)value\\s*=\\s*[\"\\']([0-9]{6})[\"\\']', 1) : ''"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/new/xlxx/getDatesOfWeek'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "trim(baseUrl) + '/new/student/xsgrkb/week.page'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "effectiveTerm"
+          ],
+          [
+            "zc",
+            "'1'"
+          ]
+        ]
+      },
+      "outputs": [
+        [
+          "calendarStartDate",
+          "len(body) > 0 ? str(body[0]['rq']) : ''"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/new/student/xsgrkb/getCalendarWeekDatas'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "trim(baseUrl) + '/new/student/xsgrkb/week.page'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "effectiveTerm"
+          ],
+          [
+            "zc",
+            "''"
+          ],
+          [
+            "szxqdm",
+            "''"
+          ],
+          [
+            "yxdm",
+            "''"
+          ],
+          [
+            "d1",
+            "''"
+          ],
+          [
+            "d2",
+            "''"
+          ]
+        ]
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "term": "effectiveTerm",
+      "startDate": "calendarStartDate",
+      "maxSections": "14",
+      "rows": "flatMap(largestRows(body), fn(row) {\n  let t = trim(str(pick(row, ['teaxms', 'teaxm'])));\n  let loc2 = trim(str(pick(row, ['jxcdmc2'])));\n  let base = { kcmc: pick(row, ['kcmc']), kcrwdm: pick(row, ['kcrwdm']), kcbh: pick(row, ['kcbh']), jxbdm: pick(row, ['jxbdm']), teaxms: t, xq: pick(row, ['xq']), ps: pick(row, ['ps']), pe: pick(row, ['pe']), zc: pick(row, ['zc']), jxcdmc: pick(row, ['jxcdmc']) };\n  len(loc2) > 0 ? flatMap(split(loc2, ','), fn(pair) {\n    let room = trim(regexFirst(trim(pair), '^(.*)-([0-9]+)$', 1));\n    let wk = trim(regexFirst(trim(pair), '^(.*)-([0-9]+)$', 2));\n    len(room) > 0 && len(wk) > 0 ? [{ kcmc: base['kcmc'], kcrwdm: base['kcrwdm'], kcbh: base['kcbh'], jxbdm: base['jxbdm'], teaxms: t, xq: base['xq'], ps: base['ps'], pe: base['pe'], zc: wk, jxcdmc: room }] : []\n  }) : [base]\n})",
+      "row": {
+        "name": "trim(str(pick(row, ['kcmc'])))",
+        "code": "trim(str(pick(row, ['kcrwdm', 'kcbh'])))",
+        "group": "trim(str(pick(row, ['jxbdm'])))",
+        "teacher": "trim(str(pick(row, ['teaxms', 'teaxm'])))",
+        "room": "trim(str(pick(row, ['jxcdmc', 'jxcdmc2'])))",
+        "sections": "sections('', str(pick(row, ['ps'])) + '-' + str(pick(row, ['pe'])))",
+        "note": "''",
+        "day": "int(pick(row, ['xq']))",
+        "weeks": "weekRanges(pick(row, ['zc']))"
+      },
+      "fallback": {
+        "candidates": "let base = trim(str(effectiveTerm)); let y = int(substring(base, 0, 4)); let s = substring(base, 4, 6); let prev = s == '01' ? str(y - 1) + '02' : str(y) + '01'; let prev2 = s == '01' ? str(y - 1) + '01' : str(y - 1) + '02'; let next = s == '01' ? str(y) + '02' : str(y + 1) + '01'; [{'fallbackTerm': prev}, {'fallbackTerm': prev2}, {'fallbackTerm': next}]",
+        "maxTries": 3
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/new/student/xskccj/kccjDatas'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "trim(baseUrl) + '/new/student/xskccj/kccj.page'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "''"
+          ],
+          [
+            "source",
+            "'kccjlist'"
+          ],
+          [
+            "sort",
+            "'xnxqdm,kcmc'"
+          ],
+          [
+            "order",
+            "'asc'"
+          ],
+          [
+            "page",
+            "str(page)"
+          ],
+          [
+            "rows",
+            "str(pageSize)"
+          ]
+        ]
+      },
+      "rows": "body['rows'] == null ? [] : body['rows']",
+      "rowTitle": "trim(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "trim(str(pick(row, ['zcj'])))",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "trim(str(pick(row, ['xf'])))",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "trim(str(pick(row, ['cjjd'])))",
+          "key": "gpa"
+        },
+        {
+          "label": "学期",
+          "expr": "trim(str(pick(row, ['xnxqdm'])))",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "trim(str(pick(row, ['xdfsmc'])))",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "trim(str(pick(row, ['kcdlmc'])))",
+          "key": "category"
+        }
+      ],
+      "pagination": {
+        "size": 200,
+        "total": "let t = body['total']; t == null ? 0 : int(t)",
+        "maxPages": 10
+      }
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "trim(baseUrl) + '/new/student/xsksrw/paginateXsksrw'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "trim(baseUrl) + '/new/student/xsksrw/'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "effectiveTerm"
+          ],
+          [
+            "ksaplxdm",
+            "''"
+          ],
+          [
+            "kslbdm",
+            "''"
+          ],
+          [
+            "page",
+            "str(page)"
+          ],
+          [
+            "rows",
+            "str(pageSize)"
+          ]
+        ]
+      },
+      "rows": "body['rows'] == null ? [] : body['rows']",
+      "rowTitle": "trim(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "时间",
+          "expr": "let d = trim(str(pick(row, ['ksrq']))); let t = trim(str(pick(row, ['kssj']))); let s = regexFirst(t, '([0-9]{1,2}:[0-9]{2})', 1); let e = regexFirst(t, '[-~—至]([0-9]{1,2}:[0-9]{2})', 1); len(d) > 0 && len(s) > 0 ? trim(d + ' ' + s + (len(e) > 0 ? '-' + e : '')) : '暂未安排'",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "trim(trim(str(pick(row, ['xqmc']))) + ' ' + trim(str(pick(row, ['kscdmc']))))",
+          "key": "location"
+        },
+        {
+          "label": "座位",
+          "expr": "trim(str(pick(row, ['zwh'])))",
+          "key": "seat"
+        },
+        {
+          "label": "考试类型",
+          "expr": "trim(str(pick(row, ['kslbmc'])))",
+          "key": "examName"
+        },
+        {
+          "label": "备注",
+          "expr": "trim(str(pick(row, ['bz'])))",
+          "key": "note"
+        }
+      ],
+      "pagination": {
+        "size": 200,
+        "total": "let t = body['total']; t == null ? len(body['rows']) : int(t)",
+        "maxPages": 10
+      }
+    }
+  ]
+}

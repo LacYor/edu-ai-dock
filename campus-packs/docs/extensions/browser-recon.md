@@ -1,19 +1,21 @@
-# 浏览器侦察与抓包扩展
+# 从官方页面确认数据
 
-仅当需要从真实页面/JS 中定位登录或数据接口时阅读。
+AI 按 [认证指引](login.md) 登录或复用授权会话，直接在官方页面核对只读功能。只保留脱敏结构、显示规则和核对结果。不要导出 HAR、复制请求为 cURL、注入页面脚本或保存真实响应。
 
-## 常规抓包
+## 一次只改一个条件
 
-- Network 先清空并勾 Preserve log；区分 Doc/Fetch/XHR/Other；只关注教务域名，忽略统计/广告/字体。
-- 搜接口关键词：`course`/`schedule`/`kb`/`kbcx`/`score`/`grade`/`cj`/`exam`/`ks`/`week`/`zc`/`term`/`xq`（中文站多用拼音缩写）。
-- 翻页/切学期/切周次各操作一次确认参数；响应对不上检查 iframe 或页面内嵌 JSON 变量（如 `var kb =`）。
-- 请求用最小参数集与必要头；`gbk` 乱码加 `"raw": true, "charset": "gbk"`。
-- `Set-Cookie` 自动进 Cookie 罐；多跳 302 用 `manualRedirect` 逐跳带最新 Cookie；URL 路径会话在 `outputs` 提取 `sBase` 拼后续 URL；`__VIEWSTATE`/`execution`/`pwdEncryptSalt` 等隐藏字段先 GET `raw: true` 再 `regexFirst` 提取。
+| AI 在页面操作 | 需要确认 | 包内位置 |
+| --- | --- | --- |
+| 打开学生课表 | 官方入口、是否需要校内网络、响应是 JSON 还是 HTML | `fields`、`request` |
+| 切换学期 | 学年学期编码、校历来源、首周日期与总周数 | `prepare`、`term`、`startDate`、`totalWeeks` |
+| 切换周次 | 是否重新请求、行内有无周次、是否按星期分组 | `once`、`rows` 或 `days` |
+| 翻页或切换筛选条件 | 页码从几开始、每页条数、总数、空页含义 | `pagination`、`parameters` |
+| 查看正常空表与自然出现的错误页 | 状态码、业务标志、列表节点、过期提示 | `check`、`error` 或 `message` |
 
-## 抓 POST 请求体（内置浏览器实测经验）
+在浏览器开发者工具的网络面板对照页面操作，只记录实际使用的请求方法、公开路径、参数名及响应结构。没有独立 JSON 时，检查页面文档、内嵌表格或框架内容。页面只在本地切周时，核实原始响应是否已含整学期。
 
-- evaluate 运行在**隔离世界**，直接 hook `window.fetch`/XHR 无效；须向页面注入 `<script>` 标签进**主世界**，捕获结果经 localStorage/DOM 中转再读回。
-- hook 在**表单就绪后**安装：「切换账号」/退出会刷新页面清掉 hook。
-- CDP 不可用、网络日志只有摘要没有请求体，别指望从网络面板拿 POST body。
-- 拦截失败 2 次就改分析登录页 JS 的加密调用点（公开静态资源，不含凭据），不要反复重登。
-- 页面里找不到接口时，先搜页面内嵌 JSON（`raw: true` 提取），再考虑 iframe/其他文档；仍不行则停止并说明无法纯 HTTP 适配。
+## 如何写成合成样例
+
+例如，虚构学校的课表为公开 GET，成功时 `ok` 为布尔真，`courses` 是数组。第一个合成行的 `weekday` 为字符串 `"2"`，`period` 为 `"1-2"`，`weeks` 为 `"1-5单,8"`。页面应显示周二第 1–2 节，第 1、3、5、8 周。见 [完整输入和预期结果](../../examples/demo_school/cases/courses.json)。
+
+无法确认响应时写明缺少的字段或场景。不要猜测未见过的接口。回到 [接入手册](../authoring.md) 选择骨架。

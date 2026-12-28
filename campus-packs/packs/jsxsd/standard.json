@@ -1,0 +1,96 @@
+{
+  "protocol_version": 2,
+  "id": "jsxsd",
+  "name": "旧强智教务（jsxsd）",
+  "description": "旧版强智教务（jsxsd）通用适配：登录教务网页后复制完整 Cookie 填入，学期留空时按当前日期自动推断，同步学期课表。",
+  "version": "1.1.5",
+  "maintainer": "NexioSchedule",
+  "category": "tool",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "Cookie",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "",
+      "group": "教务设置"
+    },
+    {
+      "key": "xnxqid",
+      "label": "学期（留空自动）",
+      "kind": "text",
+      "required": false,
+      "default": "",
+      "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "label": "总周数",
+      "kind": "text",
+      "required": false,
+      "default": "20",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "termId": "let id = trim(str(xnxqid)); id != '' ? id : academicTerm(today())['id']",
+    "jsBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/jsxsd(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/jsxsd' : u + '/jsxsd'"
+  },
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "jsBase + '/xskb/xskb_list.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jsBase + '/framework/xsMainV_new.htmlx'"
+        },
+        "body": [
+          [
+            "zc",
+            "'0'"
+          ],
+          [
+            "xnxq01id",
+            "termId"
+          ],
+          [
+            "sfFD",
+            "'1'"
+          ]
+        ],
+        "raw": true
+      },
+      "once": true,
+      "probe": false,
+      "totalWeeks": "int(weeks)",
+      "term": "termId",
+      "maxSections": "14",
+      "rows": "let cells = htmlGrid(body);\nlet dayCells = flatMap(cells, fn(c) {\n  let d = regexFirst(trim(c['text']), '^(?:星期|周)([一二三四五六日天])$', 1);\n  len(d) > 0 ? [{ row: c['row'], col: c['col'], day: indexOf('一二三四五六日', replace(d, '天', '日')) + 1 }] : []\n});\nlet headerRow = len(dayCells) > 0 ? dayCells[0]['row'] : -1;\nlet dayCols = filter(dayCells, fn(d) { d['row'] == headerRow });\nlet courseCells = filter(cells, fn(c) { c['row'] > headerRow && len(filter(dayCols, fn(d) { d['col'] == c['col'] })) > 0 });\nflatMap(courseCells, fn(c) {\n  let day = int(filter(dayCols, fn(d) { d['col'] == c['col'] })[0]['day']);\n  let left = regexReplace(join(map(filter(cells, fn(x) { x['row'] == c['row'] && x['col'] < c['col'] }), fn(x) { x['text'] }), ' '), '\\\\s', '');\n  let pair = regexFirst(left, '^([0-9]{2})([0-9]{2})', 0);\n  let range = regexFirst(left, '([0-9]{1,2})\\\\s*[-—~,，]\\\\s*([0-9]{1,2})', 0);\n  let big = regexFirst(left, '第?([0-9一二三四五六七八九十]+)大节', 1);\n  let bigN = len(big) > 0 ? (len(regexFirst(big, '^[0-9]+$', 0)) > 0 ? int(big) : indexOf('一二三四五六七八九十', charAt(big, 0)) + 1) : 0;\n  let rowSec = len(pair) == 4 ? [int(substring(pair, 0, 2)), int(substring(pair, 2, 4))] : (len(range) > 0 ? sections('', replace(replace(range, '—', '-'), '，', ',')) : (bigN > 0 ? [2 * bigN - 1, 2 * bigN] : []));\n  let cellHtml = c['html'];\n  let visible = regexAll(cellHtml, '(?is)<div[^>]*class=\\\"[^\\\"]*kbcontent1[^\\\"]*\\\"[^>]*>([\\\\s\\\\S]*?)</div>', 1);\n  let legacy = regexAll(cellHtml, '(?is)<div[^>]*class=\\\"kbcontent\\\"[^>]*>([\\\\s\\\\S]*?)</div>', 1);\n  let entries = len(visible) > 0 ? visible : (len(legacy) > 0 ? legacy : [cellHtml]);\n  flatMap(entries, fn(block, bi) {\n    let hidden = len(legacy) == len(entries) ? legacy[bi] : join(legacy, ' ');\n    let withBr = regexReplace(block, '(?i)<br\\\\s*/?>', '@@BR@@');\n    let lines = filter(map(split(withBr, '@@BR@@'), fn(l) { trim(stripTags(l)) }), fn(l) { len(l) > 0 });\n    let name = len(lines) > 0 ? lines[0] : '';\n    let visibleWeeks = stripTags(regexFirst(block, '(?is)title=\\\"[^\\\"]*(?:周次|时间)[^\\\"]*\\\"[^>]*>([\\\\s\\\\S]*?)</font>', 1));\n    let hiddenWeeks = stripTags(regexFirst(hidden, '(?is)title=\\\"[^\\\"]*(?:周次)[^\\\"]*\\\"[^>]*>([\\\\s\\\\S]*?)</font>', 1));\n    let rawWeeks = len(visibleWeeks) > 0 ? visibleWeeks : hiddenWeeks;\n    let weekText = regexFirst(rawWeeks, '([0-9][0-9,，、\\\\-—~]*(?:周)?(?:[（(][^）)]*[）)])?)', 0);\n    let visibleSec = stripTags(regexFirst(block, '(?is)title=\\\"节次\\\"[^>]*>([\\\\s\\\\S]*?)</font>', 1));\n    let secNums = regexAll(visibleSec, '([0-9]{2})');\n    let secSpans = len(secNums) >= 2 ? [int(secNums[0]), int(secNums[1])] : (len(visibleSec) > 0 ? sections('', visibleSec) : rowSec);\n    let spans = len(secSpans) >= 2 ? secSpans : rowSec;\n    let teacher = stripTags(regexFirst(hidden + block, '(?is)title=\\\"(?:老师|教师)\\\"[^>]*>([\\\\s\\\\S]*?)</font>', 1));\n    let room = stripTags(regexFirst(block, '(?is)title=\\\"(?:教室|地点|上课地点)\\\"[^>]*>([\\\\s\\\\S]*?)</font>', 1));\n    len(name) > 0 && len(weekText) > 0 && len(spans) >= 2 ? [{\n      name: name, teacher: teacher, room: room, day: day,\n      startSection: int(spans[0]), endSection: int(spans[1]), weeks: weekRanges(weekText)\n    }] : []\n  })\n})",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      }
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "grades-empty",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "items": [],
+      "totalResult": 0
+    },
+    "finalUrl": "https://jwxt.stbu.edu.cn/cjcx/cjcx_cxXsgrcj.html?doType=query&gnmkdm=N305005"
+  },
+  "expect": true
+}

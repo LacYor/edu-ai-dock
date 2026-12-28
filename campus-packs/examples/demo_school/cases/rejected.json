@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": { "ok": false, "courses": [] }
+  },
+  "expect": false
+}

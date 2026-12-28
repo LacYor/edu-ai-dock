@@ -1,0 +1,65 @@
+{
+  "protocol_version": 2,
+  "id": "example_u",
+  "version": "2.0.0",
+  "authProfiles": {
+    "academic": {"mode": "standard", "label": "教务账号"},
+    "living": {
+      "mode": "independent",
+      "label": "生活服务账号",
+      "fields": [
+        {"key": "access", "kind": "secret", "label": "生活服务凭证"}
+      ],
+      "prepare": [
+        {
+          "request": {
+            "url": "'https://living.example.invalid/profile'",
+            "headers": {"Authorization": "'Bearer ' + access"}
+          },
+          "check": "body['ok'] == true",
+          "error": "生活服务认证失败"
+        }
+      ]
+    }
+  },
+  "capabilities": [
+    {
+      "id": "classrooms",
+      "kind": "records",
+      "auth": "academic",
+      "title": "空教室查询",
+      "parameters": [{"key": "date", "label": "日期"}],
+      "request": {
+        "url": "'https://academic.example.invalid/rooms'",
+        "body": [["date", "query['date']"]]
+      },
+      "check": "body['ok'] == true && body['rooms'] != null",
+      "rows": "body['rooms']",
+      "rowTitle": "row['name']",
+      "columns": [{"key": "capacity", "label": "座位", "expr": "row['capacity']"}]
+    },
+    {
+      "id": "electricity",
+      "kind": "records",
+      "auth": "living",
+      "title": "电费查询",
+      "parameters": [
+        {"key": "room", "label": "房间号"}
+      ],
+      "request": {
+        "url": "'https://living.example.invalid/electricity'",
+        "headers": {"Authorization": "'Bearer ' + access"},
+        "body": [["room", "trim(query['room'])"]]
+      },
+      "check": "body['ok'] == true && body['items'] != null && len(filter(body['items'], fn(x) { pick(x, ['balance']) == '' })) == 0",
+      "error": "电费查询失败，请检查授权和房间号。",
+      "rows": "body['items']",
+      "rowTitle": "trim(query['room'])",
+      "columns": [
+        {"key": "balance", "label": "余额（元）", "expr": "str(row['balance'])"},
+        {"key": "usage", "label": "用电量（kWh）", "expr": "str(row['usage'])"},
+        {"key": "updatedAt", "label": "更新时间", "expr": "str(row['updatedAt'])"}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "grades-rejected",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "body": "<html><body><script>alert('温馨提示：凭证已失效，请重新登录!')</script></body></html>"
+  },
+  "expect": false
+}

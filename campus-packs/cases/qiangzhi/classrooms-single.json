@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "classrooms-single",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {"body": {"jsmc": "B202", "jzwmc": "B", "zws": 0}},
+  "expect": {"count": 1, "items": [{"title": "B202", "fields": {"building": "B", "capacity": "0"}}]}
+}

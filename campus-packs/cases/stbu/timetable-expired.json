@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "timetable-expired",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 901,
+    "body": "",
+    "finalUrl": "https://jwxt.stbu.edu.cn/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151"
+  },
+  "expect": false
+}

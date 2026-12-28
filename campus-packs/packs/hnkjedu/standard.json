@@ -1,0 +1,318 @@
+{
+  "protocol_version": 2,
+  "id": "hnkjedu",
+  "name": "海南科技职业大学",
+  "description": "青果教务：使用学号和密码登录，会话到期后按需重新登录，支持校历、整学期课表和主修成绩查询。",
+  "version": "1.1.1",
+  "maintainer": "hi-mitya",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "教务密码",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    }
+  ],
+  "defs": {
+    "root": "'https://jwxt.hnkjedu.cn'",
+    "homePage": "root + '/frame/homes.action'",
+    "termOverride": "''",
+    "target": "let t = academicTerm(today(), 0, 3); termOverride != '' ? termOverride : str(t['year']) + '-' + str(t['number'] - 1)",
+    "year": "substring(target,0,4)",
+    "half": "substring(target,5)",
+    "hidden": "fn(html, key) { regexFirst(html, '<input[^>]*id\\\\s*=\\\\s*\"' + key + '\"[^>]*value\\\\s*=\\\\s*\"([^\"]*)\"', 1) }",
+    "ordinal": "fn(date) { let y = int(substring(date,0,4)); let m = int(substring(date,5,7)); let a = m < 3 ? y - 1 : y; let b = m < 3 ? m + 9 : m - 3; 365*a + int(a/4) - int(a/100) + int(a/400) + int((153*b+2)/5) + int(substring(date,8)) }",
+    "tableRows": "fn(html) { map(regexAll(html, '<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr>', 1), fn(tr) { map(regexAll(tr, '<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(td) { trim(stripTags(td)) }) }) }",
+    "noCode": "fn(text) { trim(regexReplace(text, '^\\\\[[^\\\\]]*\\\\]', '')) }",
+    "loginPage": "root + '/cas/login.action'",
+    "loginSid": "regexFirst(body, 'var\\\\s+_ssessionid\\\\s*=\\\\s*\"([A-Fa-f0-9]{32})\"', 1)",
+    "passwordFlags": "(regexFirst(password, '[0-9]', 0) != '' ? 8 : 0) + (regexFirst(password, '[a-z]', 0) != '' ? 4 : 0) + (regexFirst(password, '[A-Z]', 0) != '' ? 2 : 0) + (regexFirst(password, '[^0-9a-zA-Z]', 0) != '' ? 1 : 0)",
+    "loginForm": "let user = trim(username);\nlet policy = len(password) >= 6 && password != user ? '1' : '0';\n'_u=' + base64Encode(user + ';;' + pageSid) + '&_p=' + md5(md5(password) + md5('')) + '&randnumber=&isPasswordPolicy=' + policy + '&txt_mm_expression=' + str(passwordFlags) + '&txt_mm_length=' + str(len(password)) + '&txt_mm_userzh=' + (contains(password, user) ? '1' : '0') + '&hid_flag=1&hidlag=1&hid_dxyzm='",
+    "kingoKey": "fn(part) {\n  let digit = fn(i) { i < len(part) ? int(charAt(part,i)) : 0 };\n  let left = fn(a,b) { '00' + charAt('2233223322',a) + charAt('008844cc22',b) };\n  let right = fn(a,present) { (present ? '003' : '000') + charAt('2222aaaa66',a) };\n  hexDecodeBytes(left(digit(0),digit(2)) + left(digit(1),digit(3)) + right(digit(0),true) + right(digit(1),len(part)==4))\n}",
+    "kingoBlockText": "fn(text) { let hex = hexEncode(text); let words = join(map(chunk(hex,2), fn(b) { '00' + b }), ''); words + substring('000000000000', 0, (16 - len(words)%16)%16) }",
+    "kingoPass": "fn(data,part) { let cipher = desEcbEncrypt(hexDecodeBytes(data),kingoKey(part)); substring(hexEncode(base64DecodeBytes(cipher)),0,len(data)) }",
+    "kingoParams": "fn(text,key) {\n  let parts = chunk(key,4);\n  let a = kingoPass(kingoBlockText(text),parts[0]);\n  let b = kingoPass(a,parts[1]);\n  let c = kingoPass(b,parts[2]);\n  let d = kingoPass(c,parts[3]);\n  let e = kingoPass(d,parts[4]);\n  let f = kingoPass(e,parts[5]);\n  base64Encode(replace(replace(replace(replace(replace(replace(f,'a','A'),'b','B'),'c','C'),'d','D'),'e','E'),'f','F'))\n}"
+  },
+  "login": {
+    "attempts": 1,
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "httpStatus == 401 || contains(finalUrl, '/cas/login.action') || contains(finalUrl, '/frame/errors/405.jsp') || contains(body, '请重新登录') || regexFirst(body, '^\\\\s*<script>\\\\s*alert\\\\s*\\\\([\\\\s\\\\S]*?window\\\\.frmbody', 0) != ''",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "loginPage",
+          "raw": true,
+          "charset": "gbk"
+        },
+        "check": "loginSid != '' && regexFirst(body, 'yzmbt\\\\s*=\\\\s*\"0\"', 0) != ''",
+        "outputs": [
+          [
+            "pageSid",
+            "loginSid"
+          ]
+        ],
+        "error": "无法初始化登录或需要验证码，请在学校教务网页确认后重试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "root + '/frame/homepage?method=getTempDeskey'",
+          "raw": true,
+          "charset": "gbk",
+          "headers": {
+            "Referer": "loginPage"
+          }
+        },
+        "check": "regexFirst(trim(body), '^[0-9]{23,24}$', 0) != ''",
+        "outputs": [
+          [
+            "tempKey",
+            "trim(body)"
+          ]
+        ],
+        "error": "无法获取教务登录参数，请稍后再试"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "root + '/frame/homepage?method=getTempNowtime'",
+          "raw": true,
+          "charset": "gbk",
+          "headers": {
+            "Referer": "loginPage"
+          }
+        },
+        "check": "regexFirst(trim(body), '^[0-9]{4}-[0-9]{2}-[0-9]{2} [0-9]{2}:[0-9]{2}:[0-9]{2}$', 0) != ''",
+        "outputs": [
+          [
+            "serverTime",
+            "trim(body)"
+          ]
+        ],
+        "error": "无法获取教务登录参数，请稍后再试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "root + '/cas/logon.action'",
+          "headers": {
+            "Referer": "loginPage",
+            "Origin": "root",
+            "X-Requested-With": "'XMLHttpRequest'"
+          },
+          "contentType": "application/x-www-form-urlencoded",
+          "vars": [
+            [
+              "plain",
+              "loginForm"
+            ]
+          ],
+          "body": {
+            "params": "kingoParams(plain,tempKey)",
+            "token": "md5(md5(plain)+md5(serverTime))",
+            "timestamp": "serverTime",
+            "deskey": "''",
+            "ssessionid": "pageSid"
+          }
+        }
+      }
+    ],
+    "success": "str(body['status']) == '200'",
+    "message": "str(body['message'])",
+    "error": "教务登录失败，请确认学号、密码或验证码要求"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "root + '/student/xkjg.wdkb.jsp?menucode=S20301'",
+        "acceptHttpError": true,
+        "headers": {
+          "Referer": "homePage"
+        },
+        "charset": "gbk",
+        "raw": true
+      },
+      "check": "hidden(body, 'xh') != ''",
+      "error": "未能读取个人课表，请稍后重试",
+      "outputs": [
+        [
+          "studentId",
+          "hidden(body, 'xh')"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "root + '/public/SchoolCalendar.show.jsp'",
+        "headers": {
+          "Referer": "root + '/public/SchoolCalendar.jsp'"
+        },
+        "charset": "gbk",
+        "raw": true,
+        "contentType": "application/x-www-form-urlencoded",
+        "body": {
+          "xn": "year",
+          "xq_m": "half",
+          "rad": "'2'"
+        }
+      },
+      "outputs": [
+        [
+          "firstDay",
+          "regexFirst(body, '学期开始日期[：:]\\\\s*(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)"
+        ],
+        [
+          "lastDay",
+          "regexFirst(body, '学期结束日期[：:]\\\\s*(\\\\d{4}-\\\\d{2}-\\\\d{2})', 1)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "once": true,
+      "request": {
+        "method": "GET",
+        "url": "root + '/wsxk/xkjg.ckdgxsxdkchj_data10319.jsp?params=' + urlEncode(base64Encode('xn=' + year + '&xq=' + half + '&xh=' + studentId))",
+        "headers": {
+          "Referer": "root + '/student/xkjg.wdkb.jsp?menucode=S20301'"
+        },
+        "charset": "gbk",
+        "raw": true
+      },
+      "fallback": {
+        "candidates": "let y = int(year); half == '0' ? [{'termOverride': str(y-1)+'-1'}, {'termOverride': year+'-1'}] : [{'termOverride': year+'-0'}, {'termOverride': str(y+1)+'-0'}]",
+        "maxTries": 2
+      },
+      "term": "year + '-' + str(int(year)+1) + (half == '0' ? '-1' : '-2')",
+      "startDate": "firstDay",
+      "totalWeeks": "firstDay != '' && lastDay != '' ? int((ordinal(lastDay)-ordinal(firstDay))/7)+1 : null",
+      "maxSections": "12",
+      "rows": "let classes = filter(tableRows(body), fn(c) { len(c) >= 11 && contains(c[2], ']') && noCode(c[2]) != '' });\nflatMap(classes, fn(c) {\n  let slots = regexAll(c[10], '([^；;]+)', 1);\n  flatMap(slots, fn(slot) {\n    let day = regexFirst(slot, '([一二三四五六日天])\\\\s*\\\\[', 1);\n    let period = regexFirst(slot, '\\\\[([0-9,-]+)\\\\]', 1);\n    let weeks = regexFirst(slot, '^(.*?)\\\\s*[一二三四五六日天]\\\\s*\\\\[', 1);\n    let place = regexFirst(slot, '\\\\]\\\\s*(.*)$', 1);\n    day == '' || period == '' || len(weekRanges(weeks)) == 0 ? [] : [{'course':c[2], 'teacher':c[6], 'room':trim(regexReplace(place, '\\\\(\\\\d+\\\\)$', '')), 'day':indexOf('一二三四五六日', replace(day,'天','日'))+1, 'period':period, 'weeks':weeks}]\n  })\n})",
+      "row": {
+        "name": "noCode(row['course'])",
+        "code": "regexFirst(row['course'], '^\\\\[([^\\\\]]+)\\\\]', 1)",
+        "teacher": "noCode(row['teacher'])",
+        "room": "row['room']",
+        "day": "row['day']",
+        "sections": "sections(row['period'], '')",
+        "weeks": "weekRanges(row['weeks'])"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "root + '/student/xscj.stuckcj.jsp?menucode=S40303'",
+            "acceptHttpError": true,
+            "headers": {
+              "Referer": "homePage"
+            },
+            "charset": "gbk",
+            "raw": true
+          },
+          "check": "hidden(body,'rxnj') != ''",
+          "error": "未能读取成绩查询页，请稍后重试",
+          "outputs": [
+            [
+              "entryYear",
+              "hidden(body,'rxnj')"
+            ],
+            [
+              "gradeYear",
+              "hidden(body,'nj')"
+            ]
+          ]
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "root + '/student/xscj.stuckcj_data.jsp'",
+        "acceptHttpError": true,
+        "headers": {
+          "Referer": "root + '/student/xscj.stuckcj.jsp?menucode=S40303'"
+        },
+        "charset": "gbk",
+        "raw": true,
+        "contentType": "application/x-www-form-urlencoded",
+        "body": {
+          "sjxz": "'sjxz3'",
+          "ysyx": "'yscj'",
+          "zx": "'1'",
+          "fx": "'0'",
+          "wz": "'0'",
+          "rxnj": "entryYear",
+          "nj": "gradeYear",
+          "xn": "year",
+          "xn1": "str(int(year)+1)",
+          "xq": "half",
+          "ysyxS": "'on'",
+          "sjxzS": "'on'",
+          "zxC": "'on'",
+          "xsjd": "'1'",
+          "menucode_current": "'S40303'"
+        }
+      },
+      "check": "contains(body, '课程/环节') && contains(body, '成绩')",
+      "error": "无法读取成绩表，请确认教务登录状态和成绩开放情况",
+      "rows": "flatMap(split(body, '学年学期：'), fn(block) {\n  let term = regexFirst(block, '^\\\\s*([^<]+)', 1);\n  let records = filter(tableRows(block), fn(c) { len(c) >= 10 && regexFirst(c[0], '^\\\\d+$', 0) != '' && c[1] != '' });\n  map(records, fn(c) { {'term':trim(term), 'cells':c} })\n})",
+      "rowTitle": "noCode(row['cells'][1])",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "row['term']",
+          "key": "term"
+        },
+        {
+          "label": "成绩",
+          "expr": "row['cells'][8]",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "row['cells'][2]",
+          "key": "credits"
+        },
+        {
+          "label": "类别",
+          "expr": "row['cells'][4]",
+          "key": "category"
+        },
+        {
+          "label": "修读性质",
+          "expr": "row['cells'][5]",
+          "key": "type"
+        },
+        {
+          "label": "考核方式",
+          "expr": "row['cells'][6]"
+        },
+        {
+          "label": "备注",
+          "expr": "row['cells'][9]"
+        }
+      ]
+    }
+  ]
+}

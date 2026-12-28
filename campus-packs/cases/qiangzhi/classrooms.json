@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {"body": [{"jsmc":"A101","jzwmc":"A","xqmc":"北区","yxzws":"45"}]},
+  "expect": {"count":1,"items":[{"title":"A101","fields":{"building":"A","campus":"北区","capacity":"45"}}]}
+}

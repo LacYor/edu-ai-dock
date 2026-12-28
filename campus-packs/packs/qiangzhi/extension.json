@@ -1,0 +1,66 @@
+{
+  "protocol_version": 2,
+  "id": "qiangzhi",
+  "version": "2.0.1",
+  "authProfiles": {
+    "academic": {"mode": "standard", "label": "教务账号"}
+  },
+  "capabilities": [
+    {
+      "id": "classrooms",
+      "kind": "records",
+      "auth": "academic",
+      "title": "空教室查询",
+      "rowTitle": "pick(row, ['jsmc'])",
+      "action": "查询空教室",
+      "request": {
+        "method": "GET",
+        "url": "qzApi",
+        "headers": {
+          "token": "str(token)"
+        },
+        "body": [
+          [
+            "method",
+            "'getKxJscx'"
+          ],
+          [
+            "time",
+            "query['date']"
+          ],
+          [
+            "idleTime",
+            "'allday'"
+          ]
+        ]
+      },
+      "check": "let r = largestRows(body); body == [] || (len(r) > 0 ? len(filter(r, fn(x) { pick(x, ['jsmc']) == '' })) == 0 : pick(body, ['jsmc']) != '')",
+      "error": "未收到有效的空教室列表，请检查登录状态和接口地址。",
+      "rows": "let r = largestRows(body); len(r) > 0 ? r : (pick(body, ['jsmc']) != '' ? [body] : [])",
+      "columns": [
+        {
+          "label": "教学楼",
+          "expr": "pick(row, ['jzwmc'])",
+          "key": "building"
+        },
+        {
+          "label": "校区",
+          "expr": "pick(row, ['xqmc'])",
+          "key": "campus"
+        },
+        {
+          "label": "容量",
+          "expr": "pick(row, ['yxzws', 'zws'])",
+          "key": "capacity"
+        }
+      ],
+      "parameters": [
+        {
+          "key": "date",
+          "label": "日期",
+          "widget": "date"
+        }
+      ]
+    }
+  ]
+}

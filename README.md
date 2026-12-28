@@ -1,6 +1,6 @@
 # edu-ai-dock
 
-> **AI 注意**：本仓库有两条任务线——「适配新学校」交付**校园功能包**（见根 `AGENTS.md` → `campus-packs/AGENTS.md`）；本 README 描述的拾光脚本库只在用户明确要求维护导入脚本时才改动。`resources/` 对适配任务而言是**解析语义参考库**。
+> **新增学校或提交校园包 PR** 请从 [一句话委托 AI 适配学校](campus-packs/README.md) 开始，按 [接入手册](campus-packs/docs/authoring.md) 操作。下文介绍拾光导入脚本库。校园包可参考其中的解析规则。
 
 教务系统适配脚本仓库，由 AI 生成、人工维护，**Nexio 课程表**与 **SleepDown 课程表**共用同一份索引与脚本。
 两个客户端读取同一份 `index/school_index.json`，在教务导入页里展示同一批学校与适配器，
@@ -42,7 +42,9 @@
 构建脚本会校验：学校 id 与适配器 id 唯一、`category` 合法、`asset_js_path` 是同目录 `.js` 文件且真实存在。
 任何一项不合法都会让 CI 失败，并指出是哪所学校、哪个适配器的哪个字段。
 
-## 新增学校
+## 为拾光脚本库登记学校
+
+仅用于维护现成的导入脚本。新增校园包请按 [新校接入与 PR](campus-packs/docs/authoring.md) 执行。
 
 1. 复制 `resources/_template` → `resources/{学校缩写}`；
 2. 改 `adapters.yaml`，放脚本文件；

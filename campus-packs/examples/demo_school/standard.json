@@ -1,0 +1,38 @@
+{
+  "protocol_version": 2,
+  "id": "demo_school",
+  "name": "示例大学",
+  "description": "同步公开的学期课表",
+  "version": "1.0.0",
+  "maintainer": "示例维护者",
+  "category": "school",
+  "fields": [],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "'https://demo.example.invalid/timetable'"
+      },
+      "once": true,
+      "probe": false,
+      "check": "httpStatus == 200 && body['ok'] == true && body['courses'] != null",
+      "error": "无法获取学期课表",
+      "term": "body['term']",
+      "startDate": "body['start']",
+      "totalWeeks": "body['weeks']",
+      "maxSections": "12",
+      "rows": "body['courses']",
+      "row": {
+        "name": "trim(row['title'])",
+        "code": "row['code']",
+        "day": "int(row['weekday'])",
+        "sections": "sections(row['period'], '')",
+        "weeks": "weekRanges(row['weeks'])"
+      }
+    }
+  ]
+}

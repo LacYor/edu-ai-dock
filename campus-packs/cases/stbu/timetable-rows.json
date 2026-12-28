@@ -1,0 +1,255 @@
+{
+  "format": 1,
+  "id": "timetable-rows",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": [
+        {
+          "kcmc": "示例课程甲",
+          "xqj": "2",
+          "jcor": "4-5",
+          "jcs": "4-5",
+          "jc": "4-5节",
+          "zcd": "2-5周",
+          "oldzc": "30",
+          "xm": "示例教师",
+          "cdmc": "示例楼101",
+          "kch": "DEMO101"
+        },
+        {
+          "kcmc": "示例课程甲",
+          "xqj": "2",
+          "jcor": "4-5",
+          "jcs": "4-5",
+          "jc": "4-5节",
+          "zcd": "4周",
+          "oldzc": "8",
+          "xm": "示例教师",
+          "cdmc": "示例楼101",
+          "kch": "DEMO101"
+        },
+        {
+          "kcmc": "示例课程乙",
+          "xqj": "4",
+          "jcor": "10-10",
+          "jcs": "10-10",
+          "jc": "10-10节",
+          "zcd": "3-7周(双)",
+          "oldzc": "",
+          "xm": "示例教师",
+          "cdmc": "示例楼202",
+          "kch": "DEMO202"
+        },
+        {
+          "kcmc": "示例课程丙",
+          "xqj": "6",
+          "jcs": "12-13",
+          "jc": "12-13节",
+          "zcd": "10-14周(单)",
+          "oldzc": "0",
+          "xm": "示例教师",
+          "cdmc": "示例楼303",
+          "kch": "DEMO303"
+        },
+        {
+          "kcmc": "示例课程丁",
+          "xqj": "3",
+          "jc": "14-15节",
+          "zcd": "13周",
+          "oldzc": "4096",
+          "xm": "示例教师",
+          "cdmc": "示例楼404",
+          "kch": "DEMO404"
+        },
+        {
+          "kcmc": "示例课程戊",
+          "xqj": "5",
+          "jcor": "2-4",
+          "jcs": "2-2",
+          "jc": "2-2节",
+          "zcd": "12周",
+          "oldzc": "2048",
+          "xm": "示例教师",
+          "cdmc": "示例楼505",
+          "kch": "DEMO505"
+        },
+        {
+          "kcmc": "示例课程戊",
+          "xqj": "5",
+          "jcor": "2-4",
+          "jcs": "2-4",
+          "jc": "2-4节",
+          "zcd": "2周,5周",
+          "oldzc": "18",
+          "xm": "示例教师",
+          "cdmc": "示例楼505",
+          "kch": "DEMO505"
+        },
+        {
+          "kcmc": "缺星期",
+          "jcor": "8-9",
+          "zcd": "2-4周",
+          "oldzc": "14"
+        },
+        {
+          "kcmc": "星期越界",
+          "xqj": "8",
+          "jcor": "8-9",
+          "zcd": "2-4周",
+          "oldzc": "14"
+        },
+        {
+          "kcmc": "节次颠倒",
+          "xqj": "2",
+          "jcor": "9-8",
+          "zcd": "2-4周",
+          "oldzc": "14"
+        },
+        {
+          "kcmc": "无周次",
+          "xqj": "2",
+          "jcor": "8-9",
+          "zcd": "",
+          "oldzc": ""
+        },
+        {
+          "xqj": "2",
+          "jcor": "8-9",
+          "zcd": "2-4周",
+          "oldzc": "14"
+        }
+      ],
+      "sjkList": []
+    },
+    "finalUrl": "https://jwxt.stbu.edu.cn/kbcx/xskbcx_cxXsgrkb.html?gnmkdm=N2151"
+  },
+  "context": {
+    "maxSections": 13
+  },
+  "expect": {
+    "count": 7,
+    "items": [
+      {
+        "name": "示例课程甲",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼101",
+        "sections": [
+          4,
+          5
+        ],
+        "note": "",
+        "day": 2,
+        "weeks": [
+          2,
+          3,
+          4,
+          5
+        ]
+      },
+      {
+        "name": "示例课程甲",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼101",
+        "sections": [
+          4,
+          5
+        ],
+        "note": "",
+        "day": 2,
+        "weeks": [
+          4
+        ]
+      },
+      {
+        "name": "示例课程乙",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼202",
+        "sections": [
+          10,
+          10
+        ],
+        "note": "",
+        "day": 4,
+        "weeks": [
+          4,
+          6
+        ]
+      },
+      {
+        "name": "示例课程丙",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼303",
+        "sections": [
+          12,
+          13
+        ],
+        "note": "",
+        "day": 6,
+        "weeks": [
+          11,
+          13
+        ]
+      },
+      {
+        "name": "示例课程丁",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼404",
+        "sections": [
+          14,
+          15
+        ],
+        "note": "",
+        "day": 3,
+        "weeks": [
+          13
+        ]
+      },
+      {
+        "name": "示例课程戊",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼505",
+        "sections": [
+          2,
+          2
+        ],
+        "note": "",
+        "day": 5,
+        "weeks": [
+          12
+        ]
+      },
+      {
+        "name": "示例课程戊",
+        "code": "",
+        "group": "",
+        "teacher": "示例教师",
+        "room": "示例楼505",
+        "sections": [
+          2,
+          4
+        ],
+        "note": "",
+        "day": 5,
+        "weeks": [
+          2,
+          5
+        ]
+      }
+    ]
+  }
+}

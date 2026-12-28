@@ -1,6 +1,8 @@
 """只回放包内已有表达式。与客户端的模拟 HTTP 验收分开。"""
+from datetime import date
+
 import campus_expr
-from tools.contracts import ID, load, require
+from tools.contracts import extension_specs, ID, SERVICES, load, require
 
 
 def same(actual, expected):
@@ -11,6 +13,34 @@ def same(actual, expected):
     if isinstance(expected, list):
         return len(actual) == len(expected) and all(same(a, b) for a, b in zip(actual, expected))
     return actual == expected
+
+
+def service_context_keys(pack, cap):
+    """只允许模拟所选认证组和当前查询实际能产生的输出。"""
+    keys = {"query"}
+    if "pagination" in cap:
+        keys.update(("page", "pageSize"))
+    login = pack.get("login") or {}
+    for steps in (login.get("steps"), pack.get("prepare"), cap.get("prepare")):
+        for step in steps or []:
+            outputs = step.get("outputs") or {}
+            keys.update(outputs if isinstance(outputs, dict) else (name for name, _ in outputs))
+    return keys
+
+
+def query_values(params, query, today):
+    require(isinstance(query, dict) and query.keys() <= {p["key"] for p in params}
+            and all(isinstance(value, str) for value in query.values()),
+            "context.query 只能包含本能力已声明的文本参数")
+    values = {}
+    for param in params:
+        key = param["key"]
+        value = query.get(key, param.get("default", "")).strip()
+        if param.get("widget") == "date" and not value:
+            value = param.get("default", "").strip() or today.isoformat()
+        require(value or not param.get("required", True), f"context.query 缺少必填参数 {key}")
+        values[key] = value
+    return values
 
 
 def replay(pack, case):
@@ -27,6 +57,10 @@ def replay(pack, case):
     if "maxSections" in context:
         require(stage == "rows" and cap["kind"] == "timetable", "maxSections 不在当前作用域")
     env.update(context)
+    if cap["id"] in SERVICES:
+        require(context.keys() <= service_context_keys(pack, cap),
+                "context 只能使用当前认证组和能力的输出、查询参数或分页变量")
+        env["query"] = query_values(cap.get("parameters", []), context.get("query", {}), date.today())
     expected = case["expect"]
 
     def evaluate(expr, scope):
@@ -38,6 +72,8 @@ def replay(pack, case):
         return
     require(stage == "rows" and isinstance(expected, dict) and set(expected) == {"count", "items"},
             "rows 期望需提供 count 与 items")
+    if cap["id"] in SERVICES and cap.get("check"):
+        require(evaluate(cap["check"], env) is True, "拓展响应未通过 check，不能作为正常结果")
     if "days" in cap:
         require(isinstance(env["body"], dict) and all(isinstance(env["body"].get(k, []), list)
                 for k in cap["days"]), "days 响应需按天提供数组")
@@ -84,7 +120,16 @@ def run_cases(root, selected=None):
                 if selected is not None and pid not in selected:
                     continue
                 try:
-                    replay(load(root / "packs" / (pid + ".json")), case)
+                    folder = root / "packs" / pid
+                    spec = load(folder / "standard.json")
+                    if case.get("package", "standard") == "extension":
+                        specs = extension_specs(spec, load(folder / "extension.json"))
+                        spec = next((group for group in specs.values()
+                                     if any(c["id"] == case["capability"] for c in group["capabilities"])), None)
+                        require(spec, "找不到对应的拓展直查能力")
+                    else:
+                        require(case.get("package", "standard") == "standard", "无效样例目标")
+                    replay(spec, case)
                     counts[pid] = counts.get(pid, 0) + 1
                 except Exception as exc:
                     detail = str(exc) if type(exc) is ValueError else type(exc).__name__

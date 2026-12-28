@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "id": "exams-rows",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "items": [
+        {
+          "kcmc": "示例课程",
+          "kch": "DEMO101",
+          "ksmc": "2030-2031-1学期期末考试（示例）",
+          "kssj": "2030-01-05(09:00-11:00)",
+          "cdxqmc": "示例校区",
+          "cdmc": "示例楼101",
+          "zwh": "12",
+          "khfs": "考试"
+        },
+        {
+          "kcmc": "示例未排考课程",
+          "kch": "DEMO202",
+          "ksmc": "2030-2031-1学期期末考试（示例二）",
+          "kssj": "",
+          "cdxqmc": "",
+          "cdmc": "",
+          "zwh": "",
+          "khfs": "考查"
+        }
+      ],
+      "totalResult": 2
+    },
+    "finalUrl": "https://jwxt.stbu.edu.cn/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程",
+        "fields": {
+          "examName": "2030-2031-1学期期末考试（示例）",
+          "time": "2030-01-05 09:00-11:00",
+          "location": "示例校区 示例楼101",
+          "seat": "12",
+          "note": "考试"
+        }
+      },
+      {
+        "title": "示例未排考课程",
+        "fields": {
+          "examName": "2030-2031-1学期期末考试（示例二）",
+          "note": "考查"
+        }
+      }
+    ]
+  }
+}

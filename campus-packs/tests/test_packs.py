@@ -1,5 +1,6 @@
 import copy
 import json
+import shutil
 import tempfile
 import unittest
 from argparse import Namespace
@@ -18,8 +19,9 @@ class PackToolsTest(unittest.TestCase):
         self.root = Path(tmp.name)
         self.packs = self.root / "packs"
         self.packs.mkdir()
-        self.original = load(ROOT / "packs/zfsoft.json")
-        self.file = self.packs / "zfsoft.json"
+        self.original = load(ROOT / "packs/zfsoft/standard.json")
+        self.file = self.packs / "zfsoft/standard.json"
+        self.file.parent.mkdir()
         self.file.write_bytes(encode(self.original))
         (self.root / "catalog.json").write_bytes(encode(dict(order=[], overrides={})))
         self.index = self.root / "index.json"
@@ -80,7 +82,7 @@ class PackToolsTest(unittest.TestCase):
         with self.assertRaises(FileExistsError):
             run("new")
         self.assertTrue(run("check")[0])
-        new = self.packs / "sample.json"
+        new = self.packs / "sample/standard.json"
         new.write_bytes(encode(dict(self.original, id="sample")))
         self.assertEqual(run("check")[2]["indexChanges"], ["sample"])
         self.assertFalse(run("finish")[0])
@@ -90,6 +92,24 @@ class PackToolsTest(unittest.TestCase):
             run("finish")
         with self.assertRaises(ValueError):
             replace(self.index, b"changed", b"stale")
+
+    def test_school_contribution_example(self):
+        example = ROOT / "examples/demo_school"
+        args = Namespace(command="new", ids=[example.name], mode="once", auth="custom",
+                         base=None, write=False)
+        pack.run(args, self.root)
+        shutil.copyfile(example / "standard.json", self.packs / example.name / "standard.json")
+        shutil.copytree(example / "cases", self.root / "cases" / example.name)
+
+        args.command = "check"
+        errors, _, info = pack.run(args, self.root)
+        self.assertEqual(errors, [])
+        self.assertEqual(info["cases"], 3)
+        self.assertEqual(info["indexChanges"], [example.name])
+
+        args.command = "finish"
+        self.assertEqual(pack.run(args, self.root)[0], [])
+        self.assertEqual(self.index.read_bytes(), generate(self.root))
 
     def test_explicit_rebuild_recovers_conflict(self):
         args = Namespace(command="finish", ids=["zfsoft"], base=None, write=False)
@@ -124,3 +144,64 @@ class PackToolsTest(unittest.TestCase):
                 self.assertEqual("days" in cap, mode == "days")
                 self.assertEqual("weeks" in cap["row"], mode == "once")
                 self.assertEqual("login" in data, auth == "login")
+
+    def test_extension_contract(self):
+        from tools.contracts import extension_specs
+        base = dict(load(ROOT / "packs/swu/standard.json"), id="example_u")
+        ext = load(ROOT / "examples/example_u/extension.json")
+        spec = extension_specs(base, ext)["living"]
+        self.assertEqual(["access"], [f["key"] for f in spec["fields"]])
+        self.assertNotIn("login", spec)
+        target = self.root / "packs/example_u"
+        target.mkdir()
+        (target / "standard.json").write_bytes(encode(base))
+        extra = target / "extension.json"
+        extra.write_bytes(encode(ext))
+        self.assertEqual([], check_files([extra])[0])
+        index = decode(generate(self.root))["packs"]
+        item = next(p for p in index if p["id"] == "example_u")
+        self.assertEqual("packs/example_u/extension.json", item["extension"]["path"])
+        self.assertEqual(["classrooms", "electricity"], item["extension"]["capabilities"])
+        with self.assertRaises(ValueError):
+            extension_specs(base, dict(ext, capabilities=[dict(ext["capabilities"][0], kind="submit")]))
+
+    def test_web_and_billing_variants(self):
+        from tools.contracts import extension_specs
+        def build(*ids):
+            return dict(id="zfsoft", protocol_version=2, version="1.0.0",
+                        capabilities=[dict(id=k, title=k, kind="web", url="https://service.example.invalid") for k in ids])
+        for ids in (["water"], ["electricity"], ["utilities"], ["water", "electricity"]):
+            extension_specs(self.original, build(*ids))
+        extension_specs(self.original, build("classrooms"))
+        invalid = build("water")
+        invalid["capabilities"][0]["features"] = ["photo"]
+        with self.assertRaises(ValueError):
+            extension_specs(self.original, invalid)
+        for ids in (["utilities", "water"], ["water", "water"], ["grades"], []):
+            with self.assertRaises(ValueError):
+                extension_specs(self.original, build(*ids))
+
+    def test_extension_file_lifecycle(self):
+        args = Namespace(command="extend", ids=["zfsoft"], service="water", base=None, write=False)
+        pack.run(args, self.root)
+        with self.assertRaises(FileExistsError):
+            pack.run(args, self.root)
+        self.assertTrue(check_files([self.file])[0])
+        extra = self.file.with_name("extension.json")
+        extra.write_text(extra.read_text().replace('"url": "__TODO__"', '"url": "https://example.invalid/"').replace('__TODO__', '水费'))
+        args.command = "finish"
+        self.assertFalse(pack.run(args, self.root)[0])
+        self.assertEqual(decode(self.index.read_bytes())["packs"][0]["extension"]["capabilities"], ["water"])
+
+    def test_school_app_launch_has_no_credentials_or_arbitrary_intent(self):
+        from tools.contracts import extension_specs
+        standard = self.original
+        ext = dict(id=standard["id"], protocol_version=2, version="1.0.0",
+                   capabilities=[dict(id="classrooms", kind="app", title="教室",
+                                      appName="示例校园", packageName="org.example.campus", guide="选择教室")])
+        self.assertEqual({}, extension_specs(standard, ext))
+        for change in ({"packageName":"intent://example"}, {"extras":{"key":"test"}},
+                       {"webTitle": "帮助"}, {"webAlternative": "https://example.invalid/"},
+                       {"webTitle": "帮助", "webAlternative":"https://example.invalid/?ticket=sample"}):
+            with self.assertRaises(ValueError):
+                extension_specs(standard, dict(ext, capabilities=[dict(ext["capabilities"][0], **change)]))

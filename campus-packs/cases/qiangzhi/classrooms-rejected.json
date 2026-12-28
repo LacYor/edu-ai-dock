@@ -1,0 +1,9 @@
+{
+  "format": 1,
+  "id": "classrooms-rejected",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "check",
+  "input": {"body": {"msg": "查询失败"}},
+  "expect": false
+}

@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "empty-classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "code": "40001",
+      "message": "操作成功",
+      "otherMsg": null,
+      "content": {
+        "list": [],
+        "pageNum": 1,
+        "pageSize": 200,
+        "total": 0
+      }
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

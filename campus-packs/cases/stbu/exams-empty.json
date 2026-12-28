@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "exams-empty",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "items": [],
+      "totalResult": 0
+    },
+    "finalUrl": "https://jwxt.stbu.edu.cn/kwgl/kscx_cxXsksxxIndex.html?doType=query&gnmkdm=N358105"
+  },
+  "expect": true
+}
