@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "courseSelection-open-check",
+  "capability": "courseSelection",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><table class=\"gridtable\"><thead><tr><th>课程序号</th><th>课程代码</th><th>课程名称</th></tr></thead><tbody></tbody></table></body></html>"
+  },
+  "expect": true
+}

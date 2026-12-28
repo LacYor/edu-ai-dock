@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "courseSelection-not-open-check",
+  "capability": "courseSelection",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><table width=\"80%\" align=\"center\"><tr><td align=\"center\"><h2>现在未到选课时间，无法选课！</h2></td></tr></table></body></html>"
+  },
+  "expect": false
+}

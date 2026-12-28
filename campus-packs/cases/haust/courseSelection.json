@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "courseSelection",
+  "capability": "courseSelection",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><table id=\"grid1\" class=\"gridtable\"><thead class=\"gridhead\"><tr><th>课程序号</th><th>课程代码</th><th>课程名称</th><th>课程类别</th><th>学分</th><th>教师</th><th>上课时间地点</th><th>实际人数</th><th>人数上限</th></tr></thead><tbody><tr><td>1001</td><td>CS102</td><td>数据结构（示例）</td><td>专业选修</td><td>3.0</td><td>示例教师</td><td>1-16周 一[1-2] A-101</td><td>42</td><td>60</td></tr><tr><td>1002</td><td>MA205</td><td>高等数学（示例）</td><td>公共选修</td><td>4.0</td><td>示例教师二</td><td>1-16周 三[3-4] B-203</td><td>80</td><td>80</td></tr></tbody></table></body></html>"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "数据结构（示例）",
+        "fields": {
+          "code": "CS102",
+          "credits": "3.0",
+          "note": "42 / 60"
+        }
+      },
+      {
+        "title": "高等数学（示例）",
+        "fields": {
+          "code": "MA205",
+          "credits": "4.0",
+          "note": "80 / 80"
+        }
+      }
+    ]
+  }
+}
