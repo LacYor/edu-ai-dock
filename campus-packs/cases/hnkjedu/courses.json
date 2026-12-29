@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "body": "<table><tr><td></td><td></td><td>[A01]示例甲</td><td></td><td></td><td></td><td>[T1]甲老师</td><td></td><td></td><td></td><td>1-2,4周 一[1-2] 教室甲(60)；6周 三[5-6]</td></tr><tr><td></td><td></td><td>[B02]示例乙</td><td></td><td></td><td></td><td>乙老师</td><td></td><td></td><td></td><td>1-5单周 五[3-4] 教室乙</td></tr></table>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {"name": "示例甲", "teacher": "甲老师", "room": "教室甲", "day": 1, "sections": [1, 2], "weeks": [1, 2, 4]},
+      {"name": "示例甲", "room": "", "day": 3, "sections": [5, 6], "weeks": [6]},
+      {"name": "示例乙", "day": 5, "sections": [3, 4], "weeks": [1, 3, 5]}
+    ]
+  }
+}

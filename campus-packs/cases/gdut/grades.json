@@ -1,0 +1,73 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "total": 2,
+      "rows": [
+        {
+          "rownum_": "1",
+          "kcmc": "示例课程甲",
+          "kcbh": "TMP9001",
+          "xnxqdm": "202601",
+          "xnxqmc": "2026秋季",
+          "zcj": "良好",
+          "cjjd": "3.5",
+          "xf": "2",
+          "zxs": "32",
+          "xdfsmc": "必修",
+          "kcdlmc": "实验实习实训",
+          "ksxzmc": "正常考试",
+          "xsxm": "张三",
+          "xsbh": "0000000001"
+        },
+        {
+          "rownum_": "2",
+          "kcmc": "示例课程乙",
+          "kcbh": "TMP9002",
+          "xnxqdm": "202601",
+          "xnxqmc": "2026秋季",
+          "zcj": "92",
+          "cjjd": "4.2",
+          "xf": "3.5",
+          "zxs": "56",
+          "xdfsmc": "选修",
+          "kcdlmc": "专业课",
+          "ksxzmc": "正常考试",
+          "xsxm": "张三",
+          "xsbh": "0000000001"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "term": "2026秋季",
+          "score": "良好",
+          "gpa": "3.5",
+          "credits": "2",
+          "type": "必修",
+          "category": "实验实习实训"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "term": "2026秋季",
+          "score": "92",
+          "gpa": "4.2",
+          "credits": "3.5",
+          "type": "选修",
+          "category": "专业课"
+        }
+      }
+    ]
+  }
+}

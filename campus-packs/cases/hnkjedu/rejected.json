@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><title>错误:无效访问请求</title><body>无效的访问请求</body></html>"
+  },
+  "expect": false
+}

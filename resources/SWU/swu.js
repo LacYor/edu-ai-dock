@@ -101,10 +101,15 @@ async function importMicroSchedule() {
     if (String(data.academicSemesterCode) !== semesterCode || Number(data.weekNo) !== weekNo || !Array.isArray(data.list)) {
       throw new Error(`第 ${weekNo} 周响应与所选学期不匹配，已停止导入`);
     }
+    const weekGroups = new Map();
     for (const item of data.list) {
-      const name = String(item.courseName || "").trim();
-      const teacher = String(item.teacherName || "").trim();
-      const position = String(item.classroomName || "").trim();
+      const name = String(item.courseName ?? "").trim();
+      const code = String(item.courseSelectCode ?? "").trim();
+      const group = String(item.teachingClassName ?? "").trim();
+      const teacher = String(item.teacherName ?? "").trim();
+      const position = String(item.classroomName ?? "").trim();
+      const startTime = String(item.startTime ?? "").trim();
+      const endTime = String(item.endTime ?? "").trim();
       const day = Number(item.dayOfWeek);
       const startSection = Number(item.startPeriod);
       const endSection = Number(item.endPeriod);
@@ -113,10 +118,33 @@ async function importMicroSchedule() {
           endSection < startSection || endSection > presetTimeSlots.length) {
         throw new Error(`第 ${weekNo} 周存在排课字段无效的记录，已停止导入`);
       }
-      const key = JSON.stringify([name, teacher, position, day, startSection, endSection]);
+      const slotKey = JSON.stringify([name, code, group, position, day, startSection, endSection, startTime, endTime]);
+      let entry = weekGroups.get(slotKey);
+      if (!entry) {
+        entry = { name, code, group, position, day, startSection, endSection, startTime, endTime, teachers: new Set() };
+        weekGroups.set(slotKey, entry);
+      }
+      if (teacher) entry.teachers.add(teacher);
+    }
+    for (const entry of weekGroups.values()) {
+      const teacher = Array.from(entry.teachers)
+        .sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))
+        .join("、");
+      const key = JSON.stringify([
+        entry.name, entry.code, entry.group, teacher, entry.position,
+        entry.day, entry.startSection, entry.endSection, entry.startTime, entry.endTime
+      ]);
       let course = merged.get(key);
       if (!course) {
-        course = { name, teacher, position, day, startSection, endSection, weeks: [] };
+        course = {
+          name: entry.name,
+          teacher,
+          position: entry.position,
+          day: entry.day,
+          startSection: entry.startSection,
+          endSection: entry.endSection,
+          weeks: []
+        };
         merged.set(key, course);
       }
       if (course.weeks[course.weeks.length - 1] !== weekNo) course.weeks.push(weekNo);

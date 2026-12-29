@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 0,
+      "data": [
+        {
+          "kcmc": "<b>示例甲</b>",
+          "xingqi": "2",
+          "djc": "3",
+          "zcstr": "1-5周(单)",
+          "croommc": "A1"
+        },
+        {
+          "kcmc": "示例乙",
+          "xingqi": 7,
+          "djc": 8,
+          "zc": "2-6周(双)"
+        },
+        {
+          "kcmc": "未排课",
+          "xingqi": "",
+          "djc": ""
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "name": "示例甲",
+        "day": 2,
+        "sections": [
+          3,
+          3
+        ],
+        "weeks": [
+          1,
+          3,
+          5
+        ],
+        "room": "A1"
+      },
+      {
+        "name": "示例乙",
+        "day": 7,
+        "sections": [
+          8,
+          8
+        ],
+        "weeks": [
+          2,
+          4,
+          6
+        ]
+      }
+    ]
+  }
+}

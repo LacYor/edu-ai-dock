@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>广东工业大学教学管理系统</title></head><body><div class=\"login\">使用统一认证中心登录</div><input id=\"username\" placeholder=\"请输入学号或工号\"><input id=\"password\" type=\"password\"></body></html>"
+  },
+  "expect": false
+}

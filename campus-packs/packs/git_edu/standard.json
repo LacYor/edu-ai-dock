@@ -1,0 +1,376 @@
+{
+  "protocol_version": 2,
+  "id": "git_edu",
+  "name": "贵州理工学院教务",
+  "description": "贵州理工学院综合教务管理系统（超星私有化）：统一身份认证 CAS 自动登录，按校历与作息同步整学期课表，支持成绩与考试安排查询。校外访问需先连接学校 aTrust 零信任 VPN。",
+  "version": "1.0.0",
+  "maintainer": "HaoZai000",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "统一身份认证账号（学号）",
+      "kind": "text",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwgl.git.edu.cn",
+      "group": "教务设置"
+    }
+  ],
+  "login": {
+    "attempts": 3,
+    "sessionTtlMinutes": 15,
+    "sessionExpired": "httpStatus == 401 || contains(str(finalUrl), '/admin/login') || contains(str(finalUrl), 'authserver/login') || contains(str(body), 'pwdEncryptSalt')",
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "site + '/admin/caslogin'",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'"
+          }
+        },
+        "check": "contains(body, 'pwdEncryptSalt') && contains(str(finalUrl), 'authserver/login')",
+        "error": "统一身份认证登录页加载失败：请检查校园网/aTrust VPN 与教务地址",
+        "outputs": [
+          [
+            "casUrl",
+            "str(finalUrl)"
+          ],
+          [
+            "casSalt",
+            "let t1 = regexFirst(body, '(?i)<input[^>]*id\\s*=\\s*[\"\\']pwdEncryptSalt[\"\\'][^>]*>', 0); let v1 = regexFirst(t1, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); let t2 = regexFirst(body, '(?i)<input[^>]*name\\s*=\\s*[\"\\']pwdEncryptSalt[\"\\'][^>]*>', 0); let v2 = regexFirst(t2, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); len(trim(v1)) > 0 ? trim(v1) : trim(v2)"
+          ],
+          [
+            "casExec",
+            "let t1 = regexFirst(body, '(?i)<input[^>]*name\\s*=\\s*[\"\\']execution[\"\\'][^>]*>', 0); let v1 = regexFirst(t1, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); let t2 = regexFirst(body, '(?i)<input[^>]*id\\s*=\\s*[\"\\']execution[\"\\'][^>]*>', 0); let v2 = regexFirst(t2, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); len(trim(v1)) > 0 ? trim(v1) : trim(v2)"
+          ],
+          [
+            "casLt",
+            "let t = regexFirst(body, '(?i)<input[^>]*name\\s*=\\s*[\"\\']lt[\"\\'][^>]*>', 0); trim(regexFirst(t, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1))"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "casUrl",
+          "contentType": "application/x-www-form-urlencoded",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Referer": "casUrl",
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'"
+          },
+          "body": [
+            [
+              "username",
+              "username"
+            ],
+            [
+              "password",
+              "aesCbcEncrypt(randomString('ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678', 64) + password, casSalt, randomString('ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678', 16))"
+            ],
+            [
+              "lt",
+              "casLt"
+            ],
+            [
+              "execution",
+              "casExec"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ],
+            [
+              "cllt",
+              "'userNameLogin'"
+            ],
+            [
+              "dllt",
+              "'generalLogin'"
+            ],
+            [
+              "rmShown",
+              "'1'"
+            ],
+            [
+              "captcha",
+              "''"
+            ]
+          ]
+        },
+        "check": "!contains(str(finalUrl), 'authserver/login') && !contains(str(finalUrl), '/admin/login')",
+        "message": "trim(regexFirst(body, '(?i)id\\s*=\\s*[\"\\']showErrorTip[\"\\'][^>]*>([^<]+)', 1))",
+        "error": "统一身份认证登录失败：请检查账号与密码"
+      },
+      {
+        "request": {
+          "method": "GET",
+          "url": "site + '/admin?sfjrxk=1'",
+          "raw": true,
+          "manualRedirect": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'"
+          }
+        },
+        "check": "contains(body, '贵州理工学院') && !contains(str(finalUrl), '/admin/login')",
+        "message": "trim(regexFirst(body, '(?i)<title>([^<]+)', 1))",
+        "error": "进入教务首页失败：请确认已连接校园网或 aTrust VPN"
+      }
+    ],
+    "success": "contains(body, '贵州理工学院') && !contains(str(finalUrl), '/admin/login') && !contains(str(finalUrl), 'authserver/login')",
+    "message": "let tip = trim(regexFirst(body, \"(?i)id\\\\s*=\\\\s*[\\\"']showErrorTip[\\\"'][^>]*>([^<]+)\", 1)); len(tip) > 0 ? tip : trim(regexFirst(body, '(?i)<title>([^<]+)', 1))",
+    "error": "登录失败：请检查统一身份认证账号、密码与网络连接",
+    "stop": "let tip = trim(regexFirst(body, \"(?i)id\\\\s*=\\\\s*[\\\"']showErrorTip[\\\"'][^>]*>([^<]+)\", 1)); len(tip) > 0 || contains(body, '验证码') || contains(body, '锁定') || contains(body, '冻结')"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/xsd/xsdcjcx/getCurrentXnxq'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "check": "str(body['ret']) == '0' && len(trim(str(body['data']))) > 0",
+      "message": "str(body['msg'])",
+      "error": "获取当前学年学期失败",
+      "outputs": [
+        [
+          "curTerm",
+          "trim(str(body['data']))"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/xsd/pkgl/xskb/queryKbForXsd?xnq=' + curTerm",
+        "raw": true,
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0 Mobile Safari/537.36'"
+        }
+      },
+      "check": "contains(body, 'xhid') && contains(body, 'xqdm')",
+      "error": "课表页加载失败：无法获取学生课表标识",
+      "outputs": [
+        [
+          "kbXhid",
+          "let t1 = regexFirst(body, '(?i)<input[^>]*id\\s*=\\s*[\"\\']xhid[\"\\'][^>]*>', 0); let v1 = regexFirst(t1, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); let t2 = regexFirst(body, '(?i)<input[^>]*name\\s*=\\s*[\"\\']xhid[\"\\'][^>]*>', 0); let v2 = regexFirst(t2, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); len(trim(v1)) > 0 ? trim(v1) : trim(v2)"
+        ],
+        [
+          "kbXqdm",
+          "let t1 = regexFirst(body, '(?i)<input[^>]*id\\s*=\\s*[\"\\']xqdm[\"\\'][^>]*>', 0); let v1 = regexFirst(t1, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); let t2 = regexFirst(body, '(?i)<input[^>]*name\\s*=\\s*[\"\\']xqdm[\"\\'][^>]*>', 0); let v2 = regexFirst(t2, '(?i)value\\s*=\\s*[\"\\']([^\"\\']*)[\"\\']', 1); len(trim(v1)) > 0 ? trim(v1) : trim(v2)"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/api/getZclistByXnxq?xnxq=' + curTerm",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0' && body['data'] != null && body['data'] != str(body['data']) && substring(trim(str(body['data'])), 0, 1) == '{' && body['data']['zclist'] != null && substring(trim(str(body['data']['zclist'])), 0, 1) == '[' && body['data']['jcsjszList'] != null && substring(trim(str(body['data']['jcsjszList'])), 0, 1) == '['",
+      "message": "str(body['msg'])",
+      "error": "获取校历与作息失败",
+      "outputs": [
+        [
+          "calData",
+          "body['data']"
+        ],
+        [
+          "calStartDate",
+          "let w1 = filter(body['data']['zclist'], fn(z) { str(z['zc']) == '1' }); len(w1) > 0 ? regexFirst(str(w1[0]['minrq']), '^(\\d{4}-\\d{2}-\\d{2})', 1) : ''"
+        ],
+        [
+          "calWeeks",
+          "let zl = filter(body['data']['zclist'], fn(z) { let s = trim(str(pick(z, ['zc']))); regexFirst(s, '^[0-9]+$', 0) != '' && int(s) > 0 }); len(zl) > 0 ? int(filter(zl, fn(z) { len(filter(zl, fn(y) { int(pick(y, ['zc'])) > int(pick(z, ['zc'])) })) == 0 })[0]['zc']) : 20"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/xsd/kwglXsdKscx/getKspc?xnxq=' + curTerm",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "outputs": [
+        [
+          "examBatch",
+          "let r = largestRows(body); len(r) > 0 ? str(pick(r[0], ['id'])) : ''"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/xsd/pkgl/xskb/sdpkkbList?xnxq=' + curTerm + '&xhid=' + kbXhid + '&xqdm=' + kbXqdm + '&zdzc=&zxzc=&xskbxslx=0'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "site + '/admin/xsd/pkgl/xskb/queryKbForXsd'"
+        }
+      },
+      "once": true,
+      "mergeAdjacent": true,
+      "probe": false,
+      "term": "curTerm",
+      "totalWeeks": "calWeeks",
+      "startDate": "calStartDate",
+      "maxSections": "12",
+      "timeSlots": "map(filter(calData['jcsjszList'], fn(j) { let s = trim(str(pick(j, ['jc']))); regexFirst(s, '^[0-9]+$', 0) != '' && int(s) >= 1 && int(s) <= 12 }), fn(j) { {number: int(pick(j, ['jc'])), start: clockTime(pick(j, ['kssj'])), end: clockTime(pick(j, ['jssj']))} })",
+      "rows": "largestRows(body)",
+      "row": {
+        "name": "stripTags(str(pick(row, ['kcmc'])))",
+        "code": "trim(str(pick(row, ['kcbh', 'jxbid'])))",
+        "group": "stripTags(str(pick(row, ['jxbmc'])))",
+        "teacher": "stripTags(str(pick(row, ['tmc'])))",
+        "room": "stripTags(str(pick(row, ['croommc'])))",
+        "day": "let d = trim(str(pick(row, ['xingqi']))); regexFirst(d, '^[1-7]$', 0) != '' ? int(d) : 0",
+        "sections": "let s = trim(str(pick(row, ['djc']))); regexFirst(s, '^[0-9]+$', 0) != '' ? [int(s), int(s)] : null",
+        "weeks": "weekRanges(pick(row, ['zcstr', 'zc']))",
+        "note": "stripTags(str(pick(row, ['kcxz'])))"
+      },
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0'",
+      "message": "str(body['msg'])",
+      "error": "课表查询失败，请稍后重试"
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/xsd/xsdcjcx/xsdQueryXscjList?fxbz=0&gridtype=jqgrid&page.size=200&page.pn=1'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0'",
+      "message": "str(body['msg'])",
+      "error": "成绩查询失败，请稍后重试",
+      "rows": "largestRows(body)",
+      "rowTitle": "stripTags(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['zhcj', 'tscjzwmc'])",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['jd'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['xf'])",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['xnxq'])",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['kcxz'])",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['kclb'])",
+          "key": "category"
+        },
+        {
+          "label": "开课学院",
+          "expr": "pick(row, ['kkyxmc'])",
+          "key": "college"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "GET",
+        "url": "site + '/admin/xsd/kwglXsdKscx/ajaxXsksList?xnxq=' + curTerm + '&pcid=' + examBatch + '&gridtype=jqgrid&page.size=200&page.pn=1'",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        }
+      },
+      "check": "body != null && body != str(body) && str(pick(body, ['ret'])) == '0'",
+      "message": "str(body['msg'])",
+      "error": "考试安排查询失败，请稍后重试",
+      "rows": "largestRows(body)",
+      "rowTitle": "stripTags(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "考试",
+          "expr": "pick(row, ['kspcmc'])",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "pick(row, ['kssj'])",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "pick(row, ['jsmc'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['zwh'])",
+          "key": "seat"
+        }
+      ]
+    }
+  ],
+  "defs": {
+    "site": "regexReplace(trim(baseUrl), '/+$', '')"
+  }
+}

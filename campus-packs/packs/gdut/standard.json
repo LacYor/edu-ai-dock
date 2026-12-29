@@ -1,0 +1,382 @@
+{
+  "protocol_version": 2,
+  "id": "gdut",
+  "name": "广东工业大学教务",
+  "description": "广东工业大学教学管理系统（jxfw.gdut.edu.cn）：使用统一身份认证学号密码自动登录，一次请求同步整学期课表（含开学日期与作息时间），支持成绩查询与考试安排。",
+  "version": "1.0.0",
+  "maintainer": "社区贡献者",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://jxfw.gdut.edu.cn",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "authBase": "'https://authserver.gdut.edu.cn'",
+    "jxfwBase": "regexReplace(trim(baseUrl), '/+$', '')",
+    "loginService": "jxfwBase + '/new/ssoLogin'",
+    "loginUrl": "authBase + '/authserver/login?service=' + urlEncode(loginService)",
+    "aesChars": "'ABCDEFGHJKMNPQRSTWXYZabcdefhijkmnprstwxyz2345678'",
+    "inputValue": "fn(html, name) { let tag = regexFirst(html, '<input[^>]*' + name + '[^>]*>', 0); let raw = regexFirst(tag, 'value\\\\s*=\\\\s*([^\\\\s>]+)', 1); replace(replace(raw, '\"', ''), \"'\", '') }",
+    "termCode": "let d = today(); let y = int(substring(d, 0, 4)); let m = int(substring(d, 5, 7)); let autumn = m >= 7 || m <= 1; let sy = autumn ? (m <= 1 ? y - 1 : y) : y - 1; str(sy) + (autumn ? '01' : '02')",
+    "prevTermCode": "let t = termCode; let half = takeLast(t, 2); let y = int(substring(t, 0, 4)); half == '01' ? str(y - 1) + '02' : str(y) + '01'",
+    "parseSections": "fn(raw) {\n  let text = replace(replace(trim(str(raw)), '第', ''), '节', '');\n  let noSpace = regexReplace(text, '\\\\s+', '');\n  let comma = regexReplace(noSpace, '[，、]', ',');\n  let norm = regexReplace(comma, '[—~－至到]', '-');\n  let compact = len(norm) == 4 && len(regexFirst(norm, '^\\\\d{4}$', 0)) > 0;\n  let c1 = compact ? int(substring(norm, 0, 2)) : 0;\n  let c2 = compact ? int(substring(norm, 2, 4)) : 0;\n  let p = sections(norm, '');\n  let s = regexFirst(norm, '^\\\\d{1,2}$', 1);\n  compact ? [c1, c2] : (p != null ? p : (len(s) > 0 ? [int(s), int(s)] : []))\n}",
+    "weekList": "fn(raw) { let ws = weekRanges(regexReplace(trim(str(raw)), '\\\\s+', ',')); filter(range(1, 31), fn(w) { has(ws, w) }) }"
+  },
+  "login": {
+    "attempts": 1,
+    "sessionTtlMinutes": 15,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "loginUrl",
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          },
+          "raw": true,
+          "acceptHttpError": true
+        },
+        "check": "httpStatus == 200 && len(inputValue(body, 'pwdEncryptSalt')) > 0 && len(inputValue(body, 'execution')) > 0",
+        "error": "统一身份认证登录页加载失败，请检查网络后重试",
+        "outputs": [
+          [
+            "salt",
+            "inputValue(body, 'pwdEncryptSalt')"
+          ],
+          [
+            "execution",
+            "inputValue(body, 'execution')"
+          ]
+        ]
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "loginUrl",
+          "contentType": "application/x-www-form-urlencoded",
+          "raw": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "authBase",
+            "Referer": "loginUrl"
+          },
+          "vars": [
+            [
+              "encPwd",
+              "aesCbcEncrypt(randomString(aesChars, 64) + password, salt, randomString(aesChars, 16))"
+            ]
+          ],
+          "body": [
+            [
+              "captcha",
+              "''"
+            ],
+            [
+              "cllt",
+              "'userNameLogin'"
+            ],
+            [
+              "dllt",
+              "'generalLogin'"
+            ],
+            [
+              "execution",
+              "execution"
+            ],
+            [
+              "lt",
+              "''"
+            ],
+            [
+              "password",
+              "encPwd"
+            ],
+            [
+              "username",
+              "username"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ]
+          ],
+          "manualRedirect": true
+        },
+        "outputs": []
+      }
+    ],
+    "success": "contains(finalUrl, jxfwBase) && contains(body, '注销')",
+    "stop": "let msgs = map(regexAll(body, \"id\\\\s*=\\\\s*\\\"showErrorTip\\\"[^>]*>([\\\\s\\\\S]*?)</span>\", 1), fn(x) { trim(stripTags(x)) }); let m = join(filter(msgs, fn(x) { len(x) > 0 }), ' '); len(m) > 0 || contains(body, '锁定') || contains(body, '冻结')",
+    "message": "let msgs = map(regexAll(body, \"id\\\\s*=\\\\s*\\\"showErrorTip\\\"[^>]*>([\\\\s\\\\S]*?)</span>\", 1), fn(x) { trim(stripTags(x)) }); join(filter(msgs, fn(x) { len(x) > 0 }), ' ')",
+    "error": "统一身份认证失败，请检查学号与密码是否正确",
+    "sessionExpired": "httpStatus == 401 || contains(body, '统一认证中心登录') || contains(body, 'pwdEncryptSalt') || contains(str(finalUrl), 'authserver/login')"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "jxfwBase + '/xsgrkbcx!getKbRq.action'",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jxfwBase + '/xsgrkbcx!xskbList.action?xnxqdm=' + termCode + '&zc=1'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "termCode"
+          ],
+          [
+            "zc",
+            "'1'"
+          ]
+        ]
+      },
+      "check": "httpStatus == 200 && body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '[' && len(body) > 1 && body[1] != null && substring(trim(str(body[1])), 0, 1) == '[' && len(filter(body[1], fn(d) { substring(trim(str(d)), 0, 1) == '{' && str(d['xqmc']) == '1' && len(trim(str(d['rq']))) > 0 })) > 0",
+      "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
+      "error": "无法读取该学期的校历周次，请确认学期已开放",
+      "outputs": [
+        [
+          "semesterStart",
+          "let hit = filter(body[1], fn(d) { substring(trim(str(d)), 0, 1) == '{' && str(d['xqmc']) == '1' && len(trim(str(d['rq']))) > 0 }); len(hit) > 0 ? str(hit[0]['rq']) : ''"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "jxfwBase + '/xsgrkbcx!xsAllKbList.action'",
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "jxfwBase + '/xsgrkbcx!getXsgrbkList.action'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "termCode"
+          ]
+        ],
+        "raw": true
+      },
+      "once": true,
+      "probe": false,
+      "check": "httpStatus == 200 && contains(body, '学生个人学期课表') && !contains(body, '统一认证中心登录') && (regexFirst(body, 'var\\\\s+kbxx\\\\s*=', 0) != '' || contains(body, '还未开放') || contains(body, '请稍后查询'))",
+      "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
+      "error": "无法读取学期课表页面，请稍后重试",
+      "term": "termCode",
+      "startDate": "semesterStart",
+      "maxSections": "14",
+      "timeSlots": "[{'number': 1, 'start': '08:30', 'end': '09:15'}, {'number': 2, 'start': '09:20', 'end': '10:05'}, {'number': 3, 'start': '10:25', 'end': '11:10'}, {'number': 4, 'start': '11:15', 'end': '12:00'}, {'number': 5, 'start': '13:50', 'end': '14:35'}, {'number': 6, 'start': '14:40', 'end': '15:25'}, {'number': 7, 'start': '15:30', 'end': '16:15'}, {'number': 8, 'start': '16:30', 'end': '17:15'}, {'number': 9, 'start': '17:20', 'end': '18:05'}, {'number': 10, 'start': '18:30', 'end': '19:15'}, {'number': 11, 'start': '19:20', 'end': '20:05'}, {'number': 12, 'start': '20:10', 'end': '20:55'}, {'number': 13, 'start': '21:00', 'end': '21:45'}, {'number': 14, 'start': '21:50', 'end': '22:35'}]",
+      "rows": "let m = regexFirst(body, 'var\\s+kbxx\\s*=\\s*(\\[[\\s\\S]*?\\]);', 1);\nlet items = map(regexAll(m, '\\{[^{}]*\\}', 0), fn(o) {\n  {\n    kcmc: trim(regexFirst(o, '\"kcmc\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    kcbh: trim(regexFirst(o, '\"kcbh\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    jcdm2: trim(regexFirst(o, '\"jcdm2\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    zcs: trim(regexFirst(o, '\"zcs\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    xq: trim(regexFirst(o, '\"xq\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    jxcdmcs: trim(regexFirst(o, '\"jxcdmcs\"\\s*:\\s*\"([^\"]*)\"', 1)),\n    teaxms: trim(regexFirst(o, '\"teaxms\"\\s*:\\s*\"([^\"]*)\"', 1))\n  }\n});\nfilter(items, fn(r) { len(r['kcmc']) > 0 && len(regexFirst(r['xq'], '^[1-7]$', 0)) > 0 && len(weekList(r['zcs'])) > 0 && len(parseSections(r['jcdm2'])) == 2 })",
+      "row": {
+        "name": "str(row['kcmc'])",
+        "code": "str(row['kcbh'])",
+        "teacher": "str(row['teaxms'])",
+        "room": "str(row['jxcdmcs'])",
+        "day": "int(row['xq'])",
+        "sections": "parseSections(row['jcdm2'])",
+        "weeks": "weekList(row['zcs'])"
+      },
+      "fallback": {
+        "candidates": "[{termCode: prevTermCode}]",
+        "maxTries": 1
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "jxfwBase + '/xskccjxx!getDataList.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Origin": "jxfwBase",
+          "Referer": "jxfwBase + '/xskccjxx!xskccjList.action?firstquery=1'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "''"
+          ],
+          [
+            "jhlxdm",
+            "''"
+          ],
+          [
+            "page",
+            "str(page)"
+          ],
+          [
+            "rows",
+            "str(pageSize)"
+          ],
+          [
+            "sort",
+            "'xnxqdm'"
+          ],
+          [
+            "order",
+            "'asc'"
+          ]
+        ]
+      },
+      "check": "httpStatus == 200 && body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && body['rows'] != null && substring(trim(str(body['rows'])), 0, 1) == '['",
+      "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
+      "error": "成绩查询失败，请稍后重试",
+      "rows": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let list = b['rows']; (list != null && substring(trim(str(list)), 0, 1) == '[') ? list : []",
+      "pagination": {
+        "size": 60,
+        "maxPages": 10,
+        "total": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let v = trim(str(b['total'])); len(regexFirst(v, '^[0-9]{1,18}$', 0)) > 0 ? int(v) : 0"
+      },
+      "rowTitle": "trim(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "trim(str(pick(row, ['xnxqmc'])))",
+          "key": "term"
+        },
+        {
+          "label": "课程",
+          "expr": "trim(str(pick(row, ['kcmc'])))"
+        },
+        {
+          "label": "成绩",
+          "expr": "trim(str(pick(row, ['zcj'])))",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "trim(str(pick(row, ['cjjd'])))",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "trim(str(pick(row, ['xf'])))",
+          "key": "credits"
+        },
+        {
+          "label": "课程性质",
+          "expr": "trim(str(pick(row, ['xdfsmc'])))",
+          "key": "type"
+        },
+        {
+          "label": "课程大类",
+          "expr": "trim(str(pick(row, ['kcdlmc'])))",
+          "key": "category"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "jxfwBase + '/xsksap!getDataList.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Origin": "jxfwBase",
+          "Referer": "jxfwBase + '/xsksap!ksapList.action'"
+        },
+        "body": [
+          [
+            "xnxqdm",
+            "''"
+          ],
+          [
+            "page",
+            "str(page)"
+          ],
+          [
+            "rows",
+            "str(pageSize)"
+          ],
+          [
+            "sort",
+            "'zc,xq,jcdm2'"
+          ],
+          [
+            "order",
+            "'asc'"
+          ]
+        ]
+      },
+      "check": "httpStatus == 200 && body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && body['rows'] != null && substring(trim(str(body['rows'])), 0, 1) == '['",
+      "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
+      "error": "考试安排查询失败，请稍后重试",
+      "rows": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let list = b['rows']; (list != null && substring(trim(str(list)), 0, 1) == '[') ? list : []",
+      "pagination": {
+        "size": 60,
+        "maxPages": 5,
+        "total": "let b = (body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{') ? body : toMap([]); let v = trim(str(b['total'])); len(regexFirst(v, '^[0-9]{1,18}$', 0)) > 0 ? int(v) : 0"
+      },
+      "rowTitle": "trim(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "课程",
+          "expr": "trim(str(pick(row, ['kcmc'])))"
+        },
+        {
+          "label": "考试时间",
+          "expr": "let d = trim(str(pick(row, ['ksrq']))); let t = replace(trim(str(pick(row, ['kssj']))), '--', '-'); d != '' && t != '' ? d + ' ' + t : (d != '' ? d : t)",
+          "key": "time"
+        },
+        {
+          "label": "考试地点",
+          "expr": "trim(str(pick(row, ['kscdmc'])))",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "trim(str(pick(row, ['zwh'])))",
+          "key": "seat"
+        },
+        {
+          "label": "考试类型",
+          "expr": "trim(str(pick(row, ['ksaplxmc'])))",
+          "key": "examName"
+        },
+        {
+          "label": "备注",
+          "expr": "join(filter([trim(str(pick(row, ['xqmc']))), trim(str(pick(row, ['kslbmc'])))], fn(v) { len(v) > 0 }), ' ')",
+          "key": "note"
+        }
+      ]
+    }
+  ]
+}

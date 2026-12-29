@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "msg": "ok",
+      "ret": 0,
+      "rows": 200,
+      "total": 6,
+      "results": [
+        {
+          "kcmc": "大学英语1-B5班",
+          "kspcmc": "期末考试",
+          "kssj": "2027-01-09 09:00",
+          "jsmc": "开物楼1413语音室",
+          "zwh": "12"
+        }
+      ]
+    }
+  },
+  "expect": true
+}

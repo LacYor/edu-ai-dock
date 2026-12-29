@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "empty",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table id=\"timetable\"><tr><th>&nbsp;</th><th>星期一</th></tr><tr><th>第1-2节<br>08:30-09:55</th><td><div id=\"AAA-1-2\" class=\"kbcontent\"></div><div id=\"AAA-1-4\" class=\"kbcontent\"></div></td></tr></table>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

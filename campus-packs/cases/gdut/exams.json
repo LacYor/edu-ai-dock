@@ -1,0 +1,66 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "total": 2,
+      "rows": [
+        {
+          "rownum_": "1",
+          "kcmc": "示例课程甲",
+          "kcbh": "TMP9001",
+          "ksrq": "2027-01-04",
+          "kssj": "14:40--16:15",
+          "kscdmc": "教1-101",
+          "zwh": "",
+          "ksaplxmc": "随堂考",
+          "kslbmc": "正常考试",
+          "xqmc": "大学城校区",
+          "xsxm": "张三",
+          "xsbh": "0000000001"
+        },
+        {
+          "rownum_": "2",
+          "kcmc": "示例课程乙",
+          "kcbh": "TMP9002",
+          "ksrq": "2027-01-11",
+          "kssj": "09:30--11:30",
+          "kscdmc": "教5-105",
+          "zwh": "34",
+          "ksaplxmc": "学校停课考",
+          "kslbmc": "正常考试",
+          "xqmc": "大学城校区",
+          "xsxm": "张三",
+          "xsbh": "0000000001"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "time": "2027-01-04 14:40-16:15",
+          "location": "教1-101",
+          "examName": "随堂考",
+          "note": "大学城校区 正常考试"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "time": "2027-01-11 09:30-11:30",
+          "location": "教5-105",
+          "seat": "34",
+          "examName": "学校停课考",
+          "note": "大学城校区 正常考试"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,165 @@
+{
+  "format": 1,
+  "id": "timetable-multi-teacher",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "40001",
+      "message": "操作成功",
+      "otherMsg": null,
+      "content": {
+        "academicSemesterCode": "2025-2026_1",
+        "weekNo": 16,
+        "list": [
+          {
+            "id": 1000000000000001,
+            "courseName": "示例综合实验",
+            "courseSelectCode": "00000000000000000000000000000001",
+            "teachingClassName": "示例综合实验-0001",
+            "teacherName": "王老师",
+            "classroomName": "示例楼 101",
+            "dayOfWeek": 6,
+            "startPeriod": 5,
+            "endPeriod": 6,
+            "startTime": "12:10",
+            "endTime": "13:50"
+          },
+          {
+            "id": 1000000000000002,
+            "courseName": "示例综合实验",
+            "courseSelectCode": "00000000000000000000000000000001",
+            "teachingClassName": "示例综合实验-0001",
+            "teacherName": "张老师",
+            "classroomName": "示例楼 101",
+            "dayOfWeek": 6,
+            "startPeriod": 5,
+            "endPeriod": 6,
+            "startTime": "12:10",
+            "endTime": "13:50"
+          },
+          {
+            "id": 1000000000000003,
+            "courseName": "示例综合实验",
+            "courseSelectCode": "00000000000000000000000000000001",
+            "teachingClassName": "示例综合实验-0001",
+            "teacherName": " 李老师 ",
+            "classroomName": "示例楼 101",
+            "dayOfWeek": 6,
+            "startPeriod": 5,
+            "endPeriod": 6,
+            "startTime": "12:10",
+            "endTime": "13:50"
+          },
+          {
+            "id": 1000000000000004,
+            "courseName": "示例综合实验",
+            "courseSelectCode": "00000000000000000000000000000001",
+            "teachingClassName": "示例综合实验-0001",
+            "teacherName": "张老师",
+            "classroomName": "示例楼 101",
+            "dayOfWeek": 6,
+            "startPeriod": 5,
+            "endPeriod": 6,
+            "startTime": "12:10",
+            "endTime": "13:50"
+          },
+          {
+            "id": 1000000000000005,
+            "courseName": "示例课程|甲",
+            "courseSelectCode": "00000000000000000000000000000002",
+            "teachingClassName": "示例课程-0001",
+            "teacherName": "",
+            "classroomName": "示例楼 202",
+            "dayOfWeek": 2,
+            "startPeriod": 1,
+            "endPeriod": 2,
+            "startTime": "08:00",
+            "endTime": "09:40"
+          },
+          {
+            "id": 1000000000000006,
+            "courseName": "示例课程|甲",
+            "courseSelectCode": "00000000000000000000000000000002",
+            "teachingClassName": "示例课程-0001",
+            "teacherName": "赵老师",
+            "classroomName": "示例楼 202",
+            "dayOfWeek": 2,
+            "startPeriod": 1,
+            "endPeriod": 2,
+            "startTime": "08:00",
+            "endTime": "09:40"
+          },
+          {
+            "id": 1000000000000007,
+            "courseName": "示例课程|甲",
+            "courseSelectCode": "00000000000000000000000000000003",
+            "teachingClassName": "示例课程-0002",
+            "teacherName": "钱老师",
+            "classroomName": "示例楼 202",
+            "dayOfWeek": 2,
+            "startPeriod": 1,
+            "endPeriod": 2,
+            "startTime": "08:00",
+            "endTime": "09:40"
+          },
+          {
+            "id": 1000000000000008,
+            "courseName": "示例课程|甲",
+            "courseSelectCode": "00000000000000000000000000000002",
+            "teachingClassName": "示例课程-0001",
+            "teacherName": "孙老师",
+            "classroomName": "示例楼 203",
+            "dayOfWeek": 2,
+            "startPeriod": 1,
+            "endPeriod": 2,
+            "startTime": "08:00",
+            "endTime": "09:40"
+          }
+        ]
+      }
+    }
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "name": "示例综合实验",
+        "code": "00000000000000000000000000000001",
+        "group": "示例综合实验-0001",
+        "teacher": "张老师、李老师、王老师",
+        "room": "示例楼 101",
+        "day": 6,
+        "sections": [5, 6]
+      },
+      {
+        "name": "示例课程|甲",
+        "code": "00000000000000000000000000000002",
+        "group": "示例课程-0001",
+        "teacher": "赵老师",
+        "room": "示例楼 202",
+        "day": 2,
+        "sections": [1, 2]
+      },
+      {
+        "name": "示例课程|甲",
+        "code": "00000000000000000000000000000003",
+        "group": "示例课程-0002",
+        "teacher": "钱老师",
+        "room": "示例楼 202",
+        "day": 2,
+        "sections": [1, 2]
+      },
+      {
+        "name": "示例课程|甲",
+        "code": "00000000000000000000000000000002",
+        "group": "示例课程-0001",
+        "teacher": "孙老师",
+        "room": "示例楼 203",
+        "day": 2,
+        "sections": [1, 2]
+      }
+    ]
+  }
+}

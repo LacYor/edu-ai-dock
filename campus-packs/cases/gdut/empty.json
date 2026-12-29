@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "empty",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>学生个人学期课表</title></head><body><script type=\"text/javascript\">var kbxx = [];</script></body></html>"
+  },
+  "expect": true
+}

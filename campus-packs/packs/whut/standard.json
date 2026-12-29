@@ -3,7 +3,7 @@
   "id": "whut",
   "name": "武汉理工大学教务（智慧理工大）",
   "description": "武汉理工大学教务系统（金智 jwapp）：填写学号与智慧理工大统一身份认证密码自动登录，按当前学期同步整学期课表，查询全部成绩与当前学期考试安排。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "maintainer": "LOVEHinataWHUT",
   "category": "school",
   "fields": [
@@ -42,7 +42,9 @@
     "nextTerm": "fn(t) { let p = split(t, '-'); let y = int(p[0]); p[2] == '1' ? str(y) + '-' + str(y + 1) + '-2' : str(y + 1) + '-' + str(y + 2) + '-1' }",
     "termCandidates": "let cur = str(currentTerm); let a = prevTerm(cur); let b = prevTerm(a); let c = nextTerm(cur); [{'activeTerm': a}, {'activeTerm': b}, {'activeTerm': c}]",
     "inputTag": "fn(html, key) { regexFirst(html, \"(?i)<input\\\\s+[^>]*?\\\\bname\\\\s*=\\\\s*[\\\"']\" + key + \"[\\\"'][^>]*>\", 0) }",
-    "inputValue": "fn(tag) { regexFirst(tag, \"(?i)\\\\svalue\\\\s*=\\\\s*[\\\"']([^\\\"']*)[\\\"']\", 1) }"
+    "inputValue": "fn(tag) { regexFirst(tag, \"(?i)\\\\svalue\\\\s*=\\\\s*[\\\"']([^\\\"']*)[\\\"']\", 1) }",
+    "teachingStart": "fn(v) { v <= 5 ? v : (v <= 7 ? 6 : (v <= 12 ? v - 2 : (v == 13 ? 11 : v - 3))) }",
+    "teachingEnd": "fn(v) { v <= 5 ? v : (v <= 7 ? 5 : (v <= 12 ? v - 2 : (v == 13 ? 10 : v - 3))) }"
   },
   "login": {
     "attempts": 2,
@@ -230,7 +232,7 @@
       "probe": false,
       "totalWeeks": "int(totalWeeks)",
       "term": "str(activeTerm)",
-      "maxSections": "16",
+      "maxSections": "13",
       "startDate": "str(startDate)",
       "timeSlots": "['08:00-08:45','08:50-09:35','09:55-10:40','10:45-11:30','11:35-12:20','14:00-14:45','14:50-15:35','15:40-16:25','16:45-17:30','17:35-18:20','19:00-19:45','19:50-20:35','20:40-21:25']",
       "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let r = contains(str(body), 'xszhxqkb') ? b['datas']['cxxszhxqkb']['rows'] : []; r == null ? [] : filter(r, fn(x) { let ks = trim(str(x['KSJC'])); let js = trim(str(x['JSJC'])); len(trim(str(x['KCM']))) > 0 && regexFirst(trim(str(x['SKZC'])), '^[01]+$', 0) != '' && regexFirst(trim(str(x['SKXQ'])), '^[1-7]$', 0) != '' && regexFirst(ks, '^[0-9]+$', 0) != '' && regexFirst(js, '^[0-9]+$', 0) != '' && int(ks) >= 1 && int(ks) <= int(js) && int(js) <= 16 })",
@@ -240,7 +242,7 @@
         "group": "str(row['JXBID'])",
         "teacher": "trim(str(row['SKJS']))",
         "room": "trim(str(row['JASMC']))",
-        "sections": "[int(row['KSJC']), int(row['JSJC'])]",
+        "sections": "let a = teachingStart(int(row['KSJC'])); let b = teachingEnd(int(row['JSJC'])); a >= 1 && b >= a && b <= 13 ? [a, b] : null",
         "note": "str(row['KCXZDM_DISPLAY'])",
         "day": "int(row['SKXQ'])",
         "weeks": "let z = trim(str(row['SKZC'])); filter(range(1, len(z) + 1), fn(w) { charAt(z, w - 1) == '1' })"

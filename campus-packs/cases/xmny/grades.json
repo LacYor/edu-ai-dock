@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 0,
+      "total": 1,
+      "data": [
+        {
+          "kcmc": "示例甲",
+          "zhcj": "88",
+          "xf": "3"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例甲",
+        "fields": {
+          "score": "88",
+          "credits": "3"
+        }
+      }
+    ]
+  }
+}

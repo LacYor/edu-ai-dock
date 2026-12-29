@@ -3,7 +3,7 @@
   "id": "swu",
   "name": "西南大学融合门户",
   "description": "登录新版办事大厅 → 微查 → 课表查询（选择学期）→ 点右下角「导入」自动填入 Cookie",
-  "version": "1.0.6",
+  "version": "1.0.7",
   "maintainer": "NexioSchedule",
   "category": "school",
   "fields": [
@@ -32,7 +32,9 @@
     }
   ],
   "defs": {
-    "selectedSemesterCode": "let want = trim(str(semester)); let list = body['content']['list']; let hit = filter(list, fn(x) { str(x['code']) == want || replace(str(x['label']), ' ', '') == replace(want, ' ', '') }); let cur = filter(list, fn(x) { str(x['isCurrent']) == 'YES' }); len(want) > 0 ? (len(hit) > 0 ? str(hit[0]['code']) : want) : (len(cur) > 0 ? str(cur[0]['code']) : str(list[0]['code']))"
+    "selectedSemesterCode": "let want = trim(str(semester)); let list = body['content']['list']; let hit = filter(list, fn(x) { str(x['code']) == want || replace(str(x['label']), ' ', '') == replace(want, ' ', '') }); let cur = filter(list, fn(x) { str(x['isCurrent']) == 'YES' }); len(want) > 0 ? (len(hit) > 0 ? str(hit[0]['code']) : want) : (len(cur) > 0 ? str(cur[0]['code']) : str(list[0]['code']))",
+    "swuSlotKey": "fn(r) { let parts = [trim(str(r['dayOfWeek'])), trim(str(r['startPeriod'])), trim(str(r['endPeriod'])), trim(str(r['startTime'])), trim(str(r['endTime'])), trim(str(r['courseName'])), trim(str(r['courseSelectCode'])), trim(str(r['teachingClassName'])), trim(str(r['classroomName']))]; join(map(parts, fn(p) { str(len(p)) + ':' + p }), '|') }",
+    "swuMergeTeachers": "fn(raw) { let keys = map(raw, fn(r) { swuSlotKey(r) }); let firstIdx = toMap(map(range(0, len(raw)), fn(rev) { let i = len(raw) - 1 - rev; [keys[i], i] })); flatMap(range(0, len(raw)), fn(i) { let key = keys[i]; firstIdx[key] != i ? [] : (let base = raw[i]; let idxList = filter(range(i, len(raw)), fn(j) { keys[j] == key }); let rawTeachers = filter(map(idxList, fn(j) { trim(str(raw[j]['teacherName'])) }), fn(t) { t != '' }); let uniqTeachers = map(filter(range(0, len(rawTeachers)), fn(idx) { len(filter(range(0, idx), fn(k) { rawTeachers[k] == rawTeachers[idx] })) == 0 }), fn(idx) { rawTeachers[idx] }); let sortedTeachers = len(uniqTeachers) <= 1 ? uniqTeachers : flatMap(range(0, len(uniqTeachers)), fn(rank) { filter(uniqTeachers, fn(t) { len(filter(uniqTeachers, fn(other) { other < t })) == rank }) }); [{ dayOfWeek: base['dayOfWeek'], courseName: base['courseName'], courseSelectCode: base['courseSelectCode'], teachingClassName: base['teachingClassName'], classroomName: base['classroomName'], startPeriod: base['startPeriod'], endPeriod: base['endPeriod'], startTime: base['startTime'], endTime: base['endTime'], teacherName: join(sortedTeachers, '、') }]) }) }"
   },
   "prepare": [
     {
@@ -133,7 +135,7 @@
       "weekNumber": "int(body['content']['weekNo'])",
       "term": "str(body['content']['academicSemesterCode'])",
       "maxSections": "int(swuPeriodCount)",
-      "rows": "body['content']['list']",
+      "rows": "swuMergeTeachers(body['content']['list'])",
       "row": {
         "day": "int(row['dayOfWeek'])",
         "name": "trim(str(row['courseName']))",

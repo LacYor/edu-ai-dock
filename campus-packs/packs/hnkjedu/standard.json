@@ -3,7 +3,7 @@
   "id": "hnkjedu",
   "name": "海南科技职业大学",
   "description": "青果教务：使用学号和密码登录，会话到期后按需重新登录，支持校历、整学期课表和主修成绩查询。",
-  "version": "1.1.1",
+  "version": "1.1.2",
   "maintainer": "hi-mitya",
   "category": "school",
   "fields": [
@@ -103,6 +103,24 @@
       },
       {
         "request": {
+          "method": "GET",
+          "url": "root + '/frame/homepage?method=getTempSalt'",
+          "raw": true,
+          "headers": {
+            "Referer": "loginPage"
+          }
+        },
+        "check": "httpStatus == 200 && len(trim(body)) > 0 && !contains(body, '<')",
+        "outputs": [
+          [
+            "loginSalt",
+            "trim(body)"
+          ]
+        ],
+        "error": "未能获取青果登录校验参数，请稍后重试"
+      },
+      {
+        "request": {
           "method": "POST",
           "url": "root + '/cas/logon.action'",
           "headers": {
@@ -119,7 +137,7 @@
           ],
           "body": {
             "params": "kingoParams(plain,tempKey)",
-            "token": "md5(md5(plain)+md5(serverTime))",
+            "token": "md5(md5(md5(plain) + md5(serverTime)) + md5(loginSalt))",
             "timestamp": "serverTime",
             "deskey": "''",
             "ssessionid": "pageSid"

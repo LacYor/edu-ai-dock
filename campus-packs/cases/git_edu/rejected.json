@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 1,
+      "msg": "学生访问被拒绝"
+    }
+  },
+  "expect": false
+}

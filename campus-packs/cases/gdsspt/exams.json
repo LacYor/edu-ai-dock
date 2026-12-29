@@ -1,0 +1,26 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table id=\"dataList\"><tr><th>序号</th><th>校区</th><th>考试校区</th><th>考试场次</th><th>课程编号</th><th>课程名称</th><th>授课教师</th><th>考试时间</th><th>考场</th><th>座位号</th><th>准考证号</th><th>备注</th><th>操作</th></tr><tr><td>1</td><td>示例校区</td><td>示例校区</td><td>第一场</td><td>E001</td><td>示例英语</td><td>周老师</td><td>2027-01-14 13:00~15:00</td><td>弘德306</td><td>12</td><td></td><td></td><td>备注</td></tr></table>"
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例英语",
+        "fields": {
+          "time": "2027-01-14 13:00~15:00",
+          "location": "弘德306",
+          "seat": "12",
+          "teacher": "周老师",
+          "campus": "示例校区",
+          "examName": "第一场"
+        }
+      }
+    ]
+  }
+}

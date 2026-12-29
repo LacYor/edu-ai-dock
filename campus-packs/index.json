@@ -272,7 +272,7 @@
       "id": "swu",
       "name": "西南大学融合门户",
       "description": "登录新版办事大厅 → 微查 → 课表查询（选择学期）→ 点右下角「导入」自动填入 Cookie",
-      "version": "1.0.6",
+      "version": "1.0.7",
       "maintainer": "NexioSchedule",
       "category": "school",
       "capabilities": [
@@ -896,7 +896,7 @@
       "id": "hnkjedu",
       "name": "海南科技职业大学",
       "description": "青果教务：使用学号和密码登录，会话到期后按需重新登录，支持校历、整学期课表和主修成绩查询。",
-      "version": "1.1.1",
+      "version": "1.1.2",
       "maintainer": "hi-mitya",
       "category": "school",
       "capabilities": [
@@ -1209,8 +1209,8 @@
     {
       "id": "guit",
       "name": "桂林信息科技学院",
-      "description": "桂林信息科技学院学分制教学管理系统：经 WebVPN 自动登录（学号、WebVPN 密码与内置 CNN 识别 5 位图形验证码），自动推断当前学期并同步学期课表，查询历年成绩；手机/公网与校园网均可用。",
-      "version": "1.1.0",
+      "description": "桂林信息科技学院学分制教学管理系统：经 WebVPN 自动登录（学号、WebVPN 密码与内置 CNN 识别 5 位图形验证码），自动推断当前学期并同步学期课表，查询历年成绩；手机/公网与校园网均可用，兼容 NexioSchedule 2.0.8+ 的同源 Cookie 策略。",
+      "version": "1.1.1",
       "maintainer": "CMCCWcnmb",
       "category": "school",
       "capabilities": [
@@ -1229,7 +1229,7 @@
       "id": "whut",
       "name": "武汉理工大学教务（智慧理工大）",
       "description": "武汉理工大学教务系统（金智 jwapp）：填写学号与智慧理工大统一身份认证密码自动登录，按当前学期同步整学期课表，查询全部成绩与当前学期考试安排。",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "maintainer": "LOVEHinataWHUT",
       "category": "school",
       "capabilities": [
@@ -1293,6 +1293,75 @@
         }
       ],
       "path": "packs/dlpu_ysxx/standard.json"
+    },
+    {
+      "id": "gdsspt",
+      "name": "广东松山职业技术学院教务",
+      "description": "广东松山职业技术学院强智教务系统（jsxsd）：点击「前往获取」完成统一身份认证（CAS）登录并导入 Cookie，支持学期课表（自动识别学期与去除（临）（莲）并前置教学楼）、成绩查询与考试安排。",
+      "version": "1.1.0",
+      "maintainer": "mikabuka114514",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gdsspt/standard.json"
+    },
+    {
+      "id": "gdut",
+      "name": "广东工业大学教务",
+      "description": "广东工业大学教学管理系统（jxfw.gdut.edu.cn）：使用统一身份认证学号密码自动登录，一次请求同步整学期课表（含开学日期与作息时间），支持成绩查询与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "社区贡献者",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gdut/standard.json"
+    },
+    {
+      "id": "git_edu",
+      "name": "贵州理工学院教务",
+      "description": "贵州理工学院综合教务管理系统（超星私有化）：统一身份认证 CAS 自动登录，按校历与作息同步整学期课表，支持成绩与考试安排查询。校外访问需先连接学校 aTrust 零信任 VPN。",
+      "version": "1.0.0",
+      "maintainer": "HaoZai000",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/git_edu/standard.json"
     },
     {
       "id": "gupt",
@@ -1404,6 +1473,29 @@
         }
       ],
       "path": "packs/wfust/standard.json"
+    },
+    {
+      "id": "xmny",
+      "name": "厦门南洋职业学院教务",
+      "description": "厦门南洋职业学院超星教务。网页登录后导入 Cookie，自动读取学生标识和校区，同步学期课表、校历和作息，查询成绩与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "TunTian",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/xmny/standard.json"
     }
   ]
 }

@@ -1,0 +1,362 @@
+{
+  "protocol_version": 2,
+  "id": "xmny",
+  "name": "厦门南洋职业学院教务",
+  "version": "1.0.0",
+  "maintainer": "TunTian",
+  "category": "school",
+  "description": "厦门南洋职业学院超星教务。网页登录后导入 Cookie，自动读取学生标识和校区，同步学期课表、校历和作息，查询成绩与考试安排。",
+  "fields": [
+    {
+      "key": "baseUrl",
+      "label": "教务地址（保持默认即可）",
+      "kind": "url",
+      "required": true,
+      "default": "https://fjnu.jw.chaoxing.com/admin",
+      "group": "教务设置"
+    },
+    {
+      "key": "cookie",
+      "label": "教务 Cookie（点「前往获取」，登录教务后导入）",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    }
+  ],
+  "defs": {
+    "jwBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/admin(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/admin' : u + '/admin'",
+    "timeOfDay": "fn(t) {\n  let s = trim(str(t));\n  let h = regexFirst(s, '^([0-9]{1,2}):([0-9]{2})', 1);\n  let m = regexFirst(s, '^([0-9]{1,2}):([0-9]{2})', 2);\n  h == '' || m == '' ? '' : padStart(h, 2, '0') + ':' + m\n}",
+    "validTimeSlots": "fn(list) {\n  let items = list == null ? [] : filter(list, fn(x) {\n    let n = regexFirst(trim(str(x['jc'])), '^[0-9]+$', 0);\n    let st = timeOfDay(x['kssj']);\n    let en = timeOfDay(x['jssj']);\n    n != '' && int(n) >= 1 && int(n) <= 30 && st != '' && en != '' && en > st\n  });\n  map(items, fn(x) { {number: int(x['jc']), start: timeOfDay(x['kssj']), end: timeOfDay(x['jssj'])} })\n}",
+    "bodyMsg": "fn(b) {\n  b == null ? '' : (b == str(b) ? regexFirst(str(b), '\"msg\"\\\\s*:\\\\s*\"([^\"]*)\"', 1) : (b['msg'] == null ? '' : str(b['msg'])))\n}",
+    "calendarField": "fn(key) {\n  let d = body != null && body != str(body) && body['data'] != null ? body['data'] : null;\n  let v = d == null ? null : d[key];\n  v == null ? [] : v\n}",
+    "calWeekCount": "let z = calendarField('zclist'); let n = len(z); n > 0 ? n : 20",
+    "calStartDate": "let z = calendarField('zclist'); len(z) > 0 ? substring(trim(str(z[0]['minrq'])), 0, 10) : ''",
+    "termOverride": "''",
+    "preferredTerm": "len(trim(str(termOverride))) > 0 ? trim(str(termOverride)) : trim(str(curTerm))",
+    "dateTerm": "academicTerm(today())['id']",
+    "previousTerm": "fn(t) {\n  let p = split(trim(str(t)), '-');\n  len(p) < 3 ? '' : (p[2] == '1' ? str(int(p[0]) - 1) + '-' + p[0] + '-2' : p[0] + '-' + p[1] + '-1')\n}",
+    "fallbackTermCandidates": "let cur = trim(str(preferredTerm)); let p1 = previousTerm(cur); let p2 = previousTerm(p1); let date = dateTerm; filter([date, p1 == date ? '' : p1, p2 == date ? '' : p2], fn(t) { t != '' && t != cur })",
+    "isArray": "fn(v) { v == [] || (substring(str(v), 0, 1) == '[' && has(v, v[0])) }"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/xsd/pkgl/xskb/queryKbForXsd'",
+        "headers": {
+          "Cookie": "trim(cookie)"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && regexFirst(body, 'id\\\\s*=\\\\s*\"xhid\"[^>]*value\\\\s*=\\\\s*\"([^\"]+)\"', 1) != '' && regexFirst(body, 'id\\\\s*=\\\\s*\"xqdm\"[^>]*value\\\\s*=\\\\s*\"([^\"]+)\"', 1) != ''",
+      "message": "contains(finalUrl, 'modifyPwd') ? '教务账号密码强度不足被要求修改密码：请在「前往获取」页面按提示修改密码后重新登录并导入 Cookie' : (contains(finalUrl, '/admin/login') || contains(bodyMsg(body), '登录超时') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : bodyMsg(body))",
+      "error": "读取教务课表页面失败：请点击「前往获取」登录教务并导入 Cookie",
+      "outputs": [
+        [
+          "xhid",
+          "regexFirst(body, 'id\\\\s*=\\\\s*\"xhid\"[^>]*value\\\\s*=\\\\s*\"([^\"]+)\"', 1)"
+        ],
+        [
+          "xqdm",
+          "regexFirst(body, 'id\\\\s*=\\\\s*\"xqdm\"[^>]*value\\\\s*=\\\\s*\"([^\"]+)\"', 1)"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/xsd/xsdcjcx/getCurrentXnxq'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "acceptHttpError": true
+      },
+      "check": "body != null && body != str(body) && str(body['ret']) == '0' && trim(str(body['data'])) != ''",
+      "message": "contains(finalUrl, 'modifyPwd') ? '教务账号密码强度不足被要求修改密码：请在「前往获取」页面按提示修改密码后重新登录并导入 Cookie' : (contains(finalUrl, '/admin/login') || contains(bodyMsg(body), '登录超时') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : bodyMsg(body))",
+      "error": "获取当前学期失败：请点击「前往获取」重新登录并导入 Cookie",
+      "outputs": [
+        [
+          "curTerm",
+          "trim(str(body['data']))"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/api/getZclistByXnxq'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "acceptHttpError": true,
+        "body": [
+          [
+            "xnxq",
+            "preferredTerm"
+          ],
+          [
+            "role",
+            "''"
+          ],
+          [
+            "userId",
+            "''"
+          ],
+          [
+            "xqid",
+            "xqdm"
+          ]
+        ]
+      },
+      "outputs": [
+        [
+          "semesterWeeks",
+          "calWeekCount"
+        ],
+        [
+          "semesterStart",
+          "calStartDate"
+        ],
+        [
+          "semesterSlots",
+          "validTimeSlots(calendarField('jcsjszList'))"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/xsd/kwglXsdKscx/getKspc'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "acceptHttpError": true,
+        "body": [
+          [
+            "xnxq",
+            "preferredTerm"
+          ]
+        ]
+      },
+      "outputs": [
+        [
+          "examBatch",
+          "let r = largestRows(body); len(r) > 0 ? str(pick(r[0], ['id'])) : ''"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/xsd/pkgl/xskb/sdpkkbList'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "body": [
+          [
+            "xnxq",
+            "preferredTerm"
+          ],
+          [
+            "xhid",
+            "xhid"
+          ],
+          [
+            "xqdm",
+            "xqdm"
+          ],
+          [
+            "zdzc",
+            "''"
+          ],
+          [
+            "zxzc",
+            "''"
+          ],
+          [
+            "xskbxslx",
+            "'0'"
+          ]
+        ]
+      },
+      "once": true,
+      "mergeAdjacent": true,
+      "probe": false,
+      "term": "preferredTerm",
+      "startDate": "semesterStart",
+      "totalWeeks": "int(semesterWeeks)",
+      "maxSections": "10",
+      "timeSlots": "semesterSlots",
+      "rows": "filter(body['data'], fn(r) {\n  let day = trim(str(r['xingqi']));\n  let sec = trim(str(r['djc']));\n  trim(stripTags(str(r['kcmc']))) != '' && regexFirst(day, '^[1-7]$', 0) != '' && regexFirst(sec, '^[0-9]+$', 0) != '' && int(sec) >= 1\n})",
+      "row": {
+        "name": "trim(stripTags(str(pick(row, ['kcmc']))))",
+        "code": "trim(str(pick(row, ['jxbid'])))",
+        "group": "''",
+        "teacher": "trim(str(pick(row, ['tmc'])))",
+        "room": "trim(str(pick(row, ['croommc'])))",
+        "sections": "let p = int(pick(row, ['djc'])); [p, p]",
+        "note": "''",
+        "day": "int(pick(row, ['xingqi']))",
+        "weeks": "weekRanges(pick(row, ['zcstr', 'zc']))"
+      },
+      "fallback": {
+        "candidates": "map(fallbackTermCandidates, fn(t) { {termOverride: t} })",
+        "maxTries": 3
+      },
+      "check": "httpStatus == 200 && (body['ret'] == null || str(body['ret']) == '0') && isArray(body['data'])",
+      "error": "课表查询失败，请重新登录教务后再试"
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/xsd/xsdcjcx/xsdQueryXscjList'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "body": [
+          [
+            "fxbz",
+            "'0'"
+          ],
+          [
+            "gridtype",
+            "'jqgrid'"
+          ],
+          [
+            "page.size",
+            "str(pageSize)"
+          ],
+          [
+            "page.pn",
+            "str(page)"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "pagination": {
+        "size": 200,
+        "total": "int(pick(body, ['total']))",
+        "maxPages": 10
+      },
+      "check": "httpStatus == 200 && body != null && body != str(body) && str(body['ret']) == '0' && body['total'] != null",
+      "message": "contains(bodyMsg(body), '登录超时') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : bodyMsg(body)",
+      "error": "查询成绩失败：请点击「前往获取」重新登录教务并导入 Cookie",
+      "rows": "let all = largestRows(body);\nfilter(all, fn(r) {\n  trim(stripTags(str(pick(r, ['kcmc'])))) != '' && trim(str(pick(r, ['zhcj', 'tscjzwmc']))) != ''\n})",
+      "rowTitle": "trim(stripTags(str(pick(row, ['kcmc']))))",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['zhcj', 'tscjzwmc'])",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['jd'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['xf'])",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['xnxq'])",
+          "key": "term"
+        },
+        {
+          "label": "课程类别",
+          "expr": "pick(row, ['kclb'])",
+          "key": "category"
+        },
+        {
+          "label": "开课学院",
+          "expr": "pick(row, ['kkyxmc'])",
+          "key": "college"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/xsd/kwglXsdKscx/ajaxXsksList?gridtype=jqgrid'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'"
+        },
+        "body": [
+          [
+            "xnxq",
+            "preferredTerm"
+          ],
+          [
+            "pcid",
+            "examBatch"
+          ],
+          [
+            "page.size",
+            "'200'"
+          ],
+          [
+            "page.pn",
+            "'1'"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && body != null && body != str(body) && str(body['ret']) == '0' && body['total'] != null",
+      "message": "contains(bodyMsg(body), '登录超时') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : bodyMsg(body)",
+      "error": "查询考试安排失败：请点击「前往获取」重新登录教务并导入 Cookie",
+      "rows": "largestRows(body)",
+      "rowTitle": "trim(str(pick(row, ['kcmc'])))",
+      "columns": [
+        {
+          "label": "考试",
+          "expr": "pick(row, ['kspcmc'])",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "pick(row, ['kssj'])",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "pick(row, ['jsmc', 'cdmc'])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, ['zwh'])",
+          "key": "seat"
+        }
+      ]
+    }
+  ]
+}

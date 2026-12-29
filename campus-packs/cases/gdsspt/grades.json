@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table id=\"dataList\"><tr><th>序号</th><th>开课学期</th><th>课程编号</th><th>课程名称</th><th>成绩</th><th>成绩标识</th><th>学分</th><th>总学时</th><th>绩点</th><th>补重学期</th><th>考核方式</th><th>考试性质</th><th>课程属性</th><th>课程性质</th><th>通选课类别</th></tr><tr><td>1</td><td>2026-2027-1</td><td>C001</td><td>示例高数</td><td>90</td><td></td><td>4.0</td><td>64</td><td>4.0</td><td></td><td>考试</td><td>正常考试</td><td>必修</td><td>公共基础课</td><td></td></tr></table>"
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例高数",
+        "fields": {
+          "score": "90",
+          "credits": "4.0",
+          "gpa": "4.0",
+          "term": "2026-2027-1",
+          "attribute": "必修",
+          "type": "公共基础课",
+          "examMethod": "考试",
+          "examType": "正常考试"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "empty",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "cxxszhxqkb": {
+          "rows": []
+        }
+      }
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

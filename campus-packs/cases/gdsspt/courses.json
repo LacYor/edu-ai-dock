@@ -1,0 +1,39 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table id=\"timetable\"><tr><th>&nbsp;</th><th>星期一</th><th>星期二</th></tr><tr><th>第1-2节<br>08:30-09:55</th><td><div id=\"AAA-1-2\" class=\"kbcontent\"><div class=\"item-box\"><img src=\"./ewmck\"></div><font>示例设计基础<br>(分组01)</font><br><font title=\"教师\">张老师</font><br><font title=\"周次(节次)\">8-12(周)[01-02节]</font><br><font title=\"教学楼\" name=\"jxlmc\">【弘智楼】</font><font title=\"教室\">弘智504（临）</font>---------------------<font>示例心理健康</font><br><font title=\"教师\">李老师</font><br><font title=\"周次(节次)\">17-18(周)[01-02节]</font><br><font title=\"教学楼\" name=\"jxlmc\">【网络教室】</font><font title=\"教室\">（莲）网络教室</font></div><div id=\"AAA-1-4\" style=\"display:none;\" class=\"kbcontent\"></div></td><td><div id=\"BBB-2-2\" class=\"kbcontent\"><font>示例体育</font><br><font title=\"教师\">王老师</font><br><font title=\"周次(节次)\">3,5-7(周)[01-02节]</font><br><font title=\"教学楼\" name=\"jxlmc\">【莲花体育场】</font><font title=\"教室\">莲花体育场</font></div><div id=\"BBB-2-4\" style=\"display:none;\" class=\"kbcontent\"></div></td></tr></table>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "name": "示例设计基础(分组01)",
+        "teacher": "张老师",
+        "room": "弘智楼 弘智504",
+        "day": 1,
+        "sections": [1, 2],
+        "weeks": [8, 9, 10, 11, 12]
+      },
+      {
+        "name": "示例心理健康",
+        "teacher": "李老师",
+        "room": "网络教室",
+        "day": 1,
+        "sections": [1, 2],
+        "weeks": [17, 18]
+      },
+      {
+        "name": "示例体育",
+        "teacher": "王老师",
+        "room": "莲花体育场",
+        "day": 2,
+        "sections": [1, 2],
+        "weeks": [3, 5, 6, 7]
+      }
+    ]
+  }
+}

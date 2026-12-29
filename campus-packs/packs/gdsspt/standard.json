@@ -1,0 +1,282 @@
+{
+  "protocol_version": 2,
+  "id": "gdsspt",
+  "name": "广东松山职业技术学院教务",
+  "description": "广东松山职业技术学院强智教务系统（jsxsd）：点击「前往获取」完成统一身份认证（CAS）登录并导入 Cookie，支持学期课表（自动识别学期与去除（临）（莲）并前置教学楼）、成绩查询与考试安排。",
+  "version": "1.1.0",
+  "maintainer": "mikabuka114514",
+  "category": "school",
+  "fields": [
+    {
+      "key": "baseUrl",
+      "label": "教务地址（保持默认即可）",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwc.gdsspt.edu.cn/jsxsd",
+      "group": "教务设置"
+    },
+    {
+      "key": "cookie",
+      "label": "教务 Cookie（点「前往获取」，登录后导入）",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "xnxqid",
+      "label": "学期（留空自动）",
+      "kind": "text",
+      "required": false,
+      "default": "",
+      "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "label": "总周数",
+      "kind": "text",
+      "required": false,
+      "default": "18",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "jsBase": "let u = regexReplace(trim(baseUrl), '/+$', ''); let m = regexFirst(u, '/jsxsd(/.*)?$', 0); len(m) > 0 ? substring(u, 0, len(u) - len(m)) + '/jsxsd' : u + '/jsxsd'",
+    "defaultTerm": "let id = trim(str(xnxqid)); id != '' ? id : academicTerm(today())['id']"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "jsBase + '/xskb/xskb_list.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Referer": "jsBase + '/framework/xsMainV_new.htmlx'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && contains(str(body), 'id=\"timetable\"')",
+      "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "无法读取广东松山职业技术学院教务页面，请点击「前往获取」重新登录并导入 Cookie",
+      "outputs": [
+        [
+          "termId",
+          "let id = trim(str(xnxqid)); let sel = regexFirst(str(body), '(?is)<select[^>]*id=\"xnxq01id\"[^>]*>([\\\\s\\\\S]*?)</select>', 1); let opt = regexFirst(sel, '(?is)<option[^>]*selected[^>]*value=\"([^\"]+)\"', 1); let opt2 = regexFirst(sel, '(?is)<option[^>]*value=\"([^\"]+)\"[^>]*selected', 1); id != '' ? id : (len(opt) > 0 ? opt : (len(opt2) > 0 ? opt2 : defaultTerm))"
+        ],
+        [
+          "kbjcmsid",
+          "let sel = regexFirst(str(body), '(?is)<select[^>]*id=\"kbjcmsid\"[^>]*>([\\\\s\\\\S]*?)</select>', 1); let opt = regexFirst(sel, '(?is)<option[^>]*value=\"([^\"]+)\"[^>]*selected', 1); let opt2 = regexFirst(sel, '(?is)<option[^>]*selected[^>]*value=\"([^\"]+)\"', 1); len(opt) > 0 ? opt : opt2"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步学期课表",
+      "request": {
+        "method": "POST",
+        "url": "jsBase + '/xskb/xskb_list.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jsBase + '/framework/xsMainV_new.htmlx'"
+        },
+        "body": [
+          [
+            "zc",
+            "''"
+          ],
+          [
+            "xnxq01id",
+            "termId"
+          ],
+          [
+            "kbjcmsid",
+            "kbjcmsid"
+          ]
+        ],
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "once": true,
+      "probe": false,
+      "totalWeeks": "let t = trim(str(weeks)); len(regexFirst(t, '^[0-9]{1,2}$', 0)) > 0 ? min(max(int(t), 1), 30) : 18",
+      "term": "termId",
+      "maxSections": "12",
+      "rows": "let cells = htmlGrid(body, 'timetable');\nlet dayCells = flatMap(cells, fn(c) {\n  let d = regexFirst(trim(c['text']), '^(?:星期|周)([一二三四五六日天])$', 1);\n  len(d) > 0 ? [{ row: c['row'], col: c['col'], day: indexOf('一二三四五六日', replace(d, '天', '日')) + 1 }] : []\n});\nlet headerRow = len(dayCells) > 0 ? dayCells[0]['row'] : -1;\nlet dayCols = filter(dayCells, fn(d) { d['row'] == headerRow });\nlet courseCells = filter(cells, fn(c) { c['row'] > headerRow && len(filter(dayCols, fn(d) { d['col'] == c['col'] })) > 0 });\nflatMap(courseCells, fn(c) {\n  let day = int(filter(dayCols, fn(d) { d['col'] == c['col'] })[0]['day']);\n  let left = regexReplace(join(map(filter(cells, fn(x) { x['row'] == c['row'] && x['col'] < c['col'] }), fn(x) { x['text'] }), ' '), '\\\\s', '');\n  let range = regexFirst(left, '([0-9]{1,2})\\\\s*[-—~,，]\\\\s*([0-9]{1,2})', 0);\n  let rowSec = len(range) > 0 ? sections('', replace(replace(range, '—', '-'), '，', ',')) : [];\n  let cellHtml = c['html'];\n  let detail = regexFirst(cellHtml, '(?is)<div[^>]*id=\"[^\"]*-[1-7]-2\"[^>]*class=\"kbcontent\"[^>]*>([\\\\s\\\\S]*?)</div>\\\\s*<div[^>]*id=\"[^\"]*-[1-7]-4\"', 1);\n  let blocks = len(detail) > 0 ? split(detail, '-----') : [];\n  flatMap(blocks, fn(rawBlock) {\n    let block = regexReplace(rawBlock, '(?is)<div[^>]*class=\"item-box\"[^>]*>[\\\\s\\\\S]*?</div>', '');\n    let nameRaw = regexFirst(block, '(?is)<font(?![^>]*(?:title|name)=)[^>]*>([\\\\s\\\\S]*?)</font>', 1);\n    let name = trim(regexReplace(stripTags(regexReplace(nameRaw, '(?i)<br\\\\s*/?>', '')), '\\\\s+', ' '));\n    let teacher = trim(stripTags(regexFirst(block, '(?is)<font[^>]*title=\"教师\"[^>]*>([\\\\s\\\\S]*?)</font>', 1)));\n    let weekSec = trim(stripTags(regexFirst(block, '(?is)<font[^>]*title=\"周次\\\\(节次\\\\)\"[^>]*>([\\\\s\\\\S]*?)</font>', 1)));\n    let weekText = trim(regexFirst(weekSec, '([0-9][^\\\\[【]*)', 1));\n    let wk = weekRanges(weekText);\n    let secBracket = regexFirst(weekSec, '[\\\\[【]([0-9]{1,2})(?:[-—~－]([0-9]{1,2}))?节?[\\\\]】]', 0);\n    let secNums = regexAll(secBracket, '([0-9]{1,2})');\n    let spans = len(secNums) >= 2 ? [int(secNums[0]), int(secNums[1])] : (len(secNums) == 1 ? [int(secNums[0]), int(secNums[0])] : rowSec);\n    let bRaw = trim(stripTags(regexFirst(block, '(?is)<font[^>]*title=\"教学楼\"[^>]*>([\\\\s\\\\S]*?)</font>', 1)));\n    let building = trim(regexReplace(bRaw, '^[【\\\\[]|[】\\\\]]$', ''));\n    let rRaw = trim(stripTags(regexFirst(block, '(?is)<font[^>]*title=\"教室\"[^>]*>([\\\\s\\\\S]*?)</font>', 1)));\n    let room = trim(regexReplace(rRaw, '[（(][临莲][）)]', ''));\n    let pos = len(building) > 0 && len(room) > 0 ? (contains(room, building) ? room : building + ' ' + room) : (len(room) > 0 ? room : building);\n    len(name) > 0 && len(wk) > 0 && len(spans) >= 2 && int(spans[0]) >= 1 && int(spans[1]) >= int(spans[0]) ? [{\n      name: name, teacher: teacher, room: pos, day: day,\n      startSection: int(spans[0]), endSection: int(spans[1]), weeks: wk\n    }] : []\n  })\n})",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      },
+      "check": "httpStatus == 200 && contains(str(body), 'id=\"timetable\"')",
+      "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "无法读取课表，请点击「前往获取」重新登录并导入 Cookie",
+      "fallback": {
+        "candidates": "let cur = trim(str(xnxqid)); len(cur) > 0 ? [] : map([-1, 1, -2], fn(n) { {'xnxqid': academicTerm(today(), n)['id']} })",
+        "maxTries": 3
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "rowTitle": "pick(row, ['name'])",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "jsBase + '/kscj/cjcx_list'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jsBase + '/kscj/cjcx_query'"
+        },
+        "body": [
+          [
+            "kksj",
+            "trim(str(xnxqid))"
+          ],
+          [
+            "kcxz",
+            "''"
+          ],
+          [
+            "kcsx",
+            "''"
+          ],
+          [
+            "xsfs",
+            "'all'"
+          ]
+        ],
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "rows": "let tbl = regexFirst(str(body), '(?is)<table[^>]*id=\"dataList\"[^>]*>([\\\\s\\\\S]*?)</table>', 1);\nlet trs = regexAll(tbl, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let tds = map(regexAll(tr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(x) { trim(regexReplace(stripTags(x), '\\\\s+', ' ')) });\n  len(tds) >= 14 && len(tds[3]) > 0 && tds[3] != '课程名称' && !contains(tds[3], '未查询到') && !contains(tds[3], '合计') ? [{\n    term: tds[1], code: tds[2], name: tds[3], score: tds[4], flag: tds[5],\n    credits: tds[6], hours: tds[7], gpa: tds[8], retakeTerm: tds[9],\n    examMethod: tds[10], examType: tds[11], attribute: tds[12], type: tds[13]\n  }] : []\n})",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "pick(row, ['score'])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, ['credits'])",
+          "key": "credits"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, ['gpa'])",
+          "key": "gpa"
+        },
+        {
+          "label": "学期",
+          "expr": "pick(row, ['term'])",
+          "key": "term"
+        },
+        {
+          "label": "课程属性",
+          "expr": "pick(row, ['attribute'])",
+          "key": "attribute"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, ['type'])",
+          "key": "type"
+        },
+        {
+          "label": "考核方式",
+          "expr": "pick(row, ['examMethod'])",
+          "key": "examMethod"
+        },
+        {
+          "label": "考试性质",
+          "expr": "pick(row, ['examType'])",
+          "key": "examType"
+        }
+      ],
+      "check": "httpStatus == 200 && (contains(str(body), 'id=\"dataList\"') || contains(str(body), '课程名称') || contains(str(body), '未查询到数据'))",
+      "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "查询失败，请检查 Cookie 是否失效后重试"
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "rowTitle": "pick(row, ['name'])",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "jsBase + '/xsks/xsksap_list'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jsBase + '/xsks/xsksap_query'"
+        },
+        "body": [
+          [
+            "xnxqid",
+            "termId"
+          ],
+          [
+            "xqlb",
+            "''"
+          ]
+        ],
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "rows": "let tbl = regexFirst(str(body), '(?is)<table[^>]*id=\"dataList\"[^>]*>([\\\\s\\\\S]*?)</table>', 1);\nlet trs = regexAll(tbl, '(?is)<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\nflatMap(trs, fn(tr) {\n  let tds = map(regexAll(tr, '(?is)<td[^>]*>([\\\\s\\\\S]*?)</td>', 1), fn(x) { trim(regexReplace(stripTags(x), '\\\\s+', ' ')) });\n  len(tds) >= 12 && len(tds[5]) > 0 && tds[5] != '课程名称' && !contains(tds[5], '未查询到') && !contains(tds[5], '合计') ? [{\n    campus: tds[1], examCampus: tds[2], session: tds[3], code: tds[4],\n    name: tds[5], teacher: tds[6], time: tds[7], location: tds[8],\n    seat: tds[9], ticket: tds[10], note: tds[11]\n  }] : []\n})",
+      "columns": [
+        {
+          "label": "时间",
+          "expr": "pick(row, ['time'])",
+          "key": "time"
+        },
+        {
+          "label": "考场",
+          "expr": "pick(row, ['location'])",
+          "key": "location"
+        },
+        {
+          "label": "座位",
+          "expr": "pick(row, ['seat'])",
+          "key": "seat"
+        },
+        {
+          "label": "教师",
+          "expr": "pick(row, ['teacher'])",
+          "key": "teacher"
+        },
+        {
+          "label": "场次",
+          "expr": "pick(row, ['session'])",
+          "key": "examName"
+        },
+        {
+          "label": "校区",
+          "expr": "pick(row, ['examCampus', 'campus'])",
+          "key": "campus"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, ['note'])",
+          "key": "note"
+        }
+      ],
+      "check": "httpStatus == 200 && (contains(str(body), 'id=\"dataList\"') || contains(str(body), '课程名称') || contains(str(body), '未查询到数据'))",
+      "message": "contains(str(finalUrl), 'lyuapServer') || contains(str(body), 'lyuapServer') || contains(str(body), '统一身份认证') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "error": "查询失败，请检查 Cookie 是否失效后重试"
+    }
+  ]
+}

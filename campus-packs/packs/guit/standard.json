@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "guit",
   "name": "桂林信息科技学院",
-  "description": "桂林信息科技学院学分制教学管理系统：经 WebVPN 自动登录（学号、WebVPN 密码与内置 CNN 识别 5 位图形验证码），自动推断当前学期并同步学期课表，查询历年成绩；手机/公网与校园网均可用。",
-  "version": "1.1.0",
+  "description": "桂林信息科技学院学分制教学管理系统：经 WebVPN 自动登录（学号、WebVPN 密码与内置 CNN 识别 5 位图形验证码），自动推断当前学期并同步学期课表，查询历年成绩；手机/公网与校园网均可用，兼容 NexioSchedule 2.0.8+ 的同源 Cookie 策略。",
+  "version": "1.1.1",
   "maintainer": "CMCCWcnmb",
   "category": "school",
   "fields": [
@@ -48,6 +48,8 @@
   "defs": {
     "site": "regexReplace(trim(baseUrl), '/+$', '')",
     "vpnOrigin": "let dm = regexFirst(site, '//(?:[^/]*\\\\.)?webvpn\\\\.([A-Za-z0-9.-]+)', 1); len(dm) > 0 ? 'https://webvpn.' + dm : ''",
+    "apiBase": "len(vpnOrigin) > 0 ? vpnOrigin : site",
+    "apiHost": "regexFirst(site, '^https?://([^/?#]+)', 1)",
     "vpnAccount": "let v = str(vpnUsername); len(trim(v)) > 0 ? v : username",
     "dayPairs": "[['mon', 1], ['tu', 2], ['wes', 3], ['tur', 4], ['fri', 5], ['sat', 6], ['sun', 7]]",
     "termInfo": "let t = today();\nlet cur = filter(termList, fn(x) { str(pick(x, ['startdate'])) <= t && t <= str(pick(x, ['enddate'])) });\nlet up = filter(termList, fn(x) { str(pick(x, ['startdate'])) > t });\nlen(cur) > 0 ? cur[0] : (len(up) > 0 ? filter(up, fn(x) { len(filter(up, fn(y) { str(pick(y, ['startdate'])) < str(pick(x, ['startdate'])) })) == 0 })[0] : filter(termList, fn(x) { len(filter(termList, fn(y) { str(pick(y, ['startdate'])) > str(pick(x, ['startdate'])) })) == 0 })[0])",
@@ -127,7 +129,7 @@
     }
   },
   "login": {
-    "attempts": 6,
+    "attempts": 4,
     "sessionTtlMinutes": 30,
     "steps": [
       {
@@ -194,11 +196,12 @@
       {
         "request": {
           "method": "GET",
-          "url": "site + '/AdminLogin/CheckCode?Id=' + randomString('0123456789', 6)",
+          "url": "apiBase + '/AdminLogin/CheckCode?Id=' + randomString('0123456789', 6)",
           "binary": true,
           "headers": {
             "Accept": "'image/avif,image/webp,image/apng,image/*,*/*;q=0.8'",
-            "Referer": "site + '/'"
+            "Referer": "site + '/'",
+            "Host": "apiHost"
           }
         },
         "error": "验证码图片获取失败：请检查教务地址是否可访问",
@@ -212,11 +215,12 @@
       {
         "request": {
           "method": "POST",
-          "url": "site + '/AdminLogin/StuLoginIn'",
+          "url": "apiBase + '/AdminLogin/StuLoginIn'",
           "headers": {
             "X-Requested-With": "'XMLHttpRequest'",
             "Accept": "'application/json, text/javascript, */*; q=0.01'",
-            "Referer": "site + '/'"
+            "Referer": "site + '/'",
+            "Host": "apiHost"
           },
           "body": [
             [
@@ -246,11 +250,12 @@
     {
       "request": {
         "method": "POST",
-        "url": "site + '/Admin_Areas/Res/GetTermInfoAll'",
+        "url": "apiBase + '/Admin_Areas/Res/GetTermInfoAll'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
-          "Referer": "site + '/Admin_Areas/StInfo/kebiao'"
+          "Referer": "site + '/Admin_Areas/StInfo/kebiao'",
+          "Host": "apiHost"
         },
         "body": [
           [
@@ -277,11 +282,12 @@
       "action": "同步课表",
       "request": {
         "method": "POST",
-        "url": "site + '/Admin_Areas/StInfo/GetCourseQuery'",
+        "url": "apiBase + '/Admin_Areas/StInfo/GetCourseQuery'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
-          "Referer": "site + '/Admin_Areas/StInfo/kebiao'"
+          "Referer": "site + '/Admin_Areas/StInfo/kebiao'",
+          "Host": "apiHost"
         },
         "body": [
           [
@@ -330,11 +336,12 @@
       "action": "查询成绩",
       "request": {
         "method": "POST",
-        "url": "site + '/Admin_Areas/StInfo/getScore'",
+        "url": "apiBase + '/Admin_Areas/StInfo/getScore'",
         "headers": {
           "X-Requested-With": "'XMLHttpRequest'",
           "Accept": "'application/json, text/javascript, */*; q=0.01'",
-          "Referer": "site + '/Admin_Areas/StInfo/Score'"
+          "Referer": "site + '/Admin_Areas/StInfo/Score'",
+          "Host": "apiHost"
         },
         "body": [
           [

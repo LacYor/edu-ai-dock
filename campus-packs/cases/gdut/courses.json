@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>学生个人学期课表</title></head><body><table id=\"kb\"></table><script type=\"text/javascript\">var kbxx = [{\"kcmc\":\"高等数学(1)\",\"kcbh\":\"TMP0001\",\"jxbmc\":\"示例班1\",\"kcrwdm\":\"100001\",\"jcdm2\":\"01,02\",\"zcs\":\"9,8,7,10,5\",\"xq\":\"1\",\"jxcdmcs\":\"教1-101\",\"teaxms\":\"张三\"},{\"kcmc\":\"大学英语(1)\",\"kcbh\":\"TMP0002\",\"jxbmc\":\"示例班2\",\"kcrwdm\":\"100002\",\"jcdm2\":\"08\",\"zcs\":\"6,12,15,9\",\"xq\":\"3\",\"jxcdmcs\":\"宿舍(示例)\",\"teaxms\":\"李四\"},{\"kcmc\":\"体育(1)\",\"kcbh\":\"TMP0003\",\"jxbmc\":\"示例班3\",\"kcrwdm\":\"100003\",\"jcdm2\":\"03,04\",\"zcs\":\"1,3,5,7\",\"xq\":\"7\",\"jxcdmcs\":\"\",\"teaxms\":\"王五\"},{\"kcmc\":\"非法星期示例\",\"kcbh\":\"TMP0004\",\"jxbmc\":\"示例班4\",\"kcrwdm\":\"100004\",\"jcdm2\":\"01,02\",\"zcs\":\"1,2\",\"xq\":\"0\",\"jxcdmcs\":\"\",\"teaxms\":\"赵六\"},{\"kcmc\":\"空周次示例\",\"kcbh\":\"TMP0005\",\"jxbmc\":\"示例班5\",\"kcrwdm\":\"100005\",\"jcdm2\":\"01,02\",\"zcs\":\"\",\"xq\":\"2\",\"jxcdmcs\":\"\",\"teaxms\":\"赵六\"},{\"kcmc\":\"节次无法解析示例\",\"kcbh\":\"TMP0006\",\"jxbmc\":\"示例班6\",\"kcrwdm\":\"100006\",\"jcdm2\":\"待定\",\"zcs\":\"1\",\"xq\":\"2\",\"jxcdmcs\":\"\",\"teaxms\":\"赵六\"}];</script></body></html>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "name": "高等数学(1)",
+        "code": "TMP0001",
+        "teacher": "张三",
+        "room": "教1-101",
+        "day": 1,
+        "sections": [
+          1,
+          2
+        ],
+        "weeks": [
+          5,
+          7,
+          8,
+          9,
+          10
+        ]
+      },
+      {
+        "name": "大学英语(1)",
+        "code": "TMP0002",
+        "teacher": "李四",
+        "room": "宿舍(示例)",
+        "day": 3,
+        "sections": [
+          8,
+          8
+        ],
+        "weeks": [
+          6,
+          9,
+          12,
+          15
+        ]
+      },
+      {
+        "name": "体育(1)",
+        "code": "TMP0003",
+        "teacher": "王五",
+        "room": "",
+        "day": 7,
+        "sections": [
+          3,
+          4
+        ],
+        "weeks": [
+          1,
+          3,
+          5,
+          7
+        ]
+      }
+    ]
+  }
+}

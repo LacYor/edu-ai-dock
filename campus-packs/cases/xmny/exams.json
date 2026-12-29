@@ -1,0 +1,32 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 0,
+      "total": 1,
+      "data": [
+        {
+          "kcmc": "示例甲",
+          "kssj": "2027-01-06 09:00-11:00",
+          "cdmc": "A101"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例甲",
+        "fields": {
+          "time": "2027-01-06 09:00-11:00",
+          "location": "A101"
+        }
+      }
+    ]
+  }
+}
