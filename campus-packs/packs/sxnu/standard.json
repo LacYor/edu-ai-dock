@@ -1,0 +1,275 @@
+{
+  "protocol_version": 2,
+  "id": "sxnu",
+  "name": "山西师范大学",
+  "version": "1.0.0",
+  "maintainer": "Hello-LShang",
+  "category": "school",
+  "description": "山西师范大学教务系统。通过微信或企业微信扫码、学工号推送登录，支持学期课表、成绩和考试安排查询。",
+  "fields": [
+    {
+      "key": "baseUrl",
+      "label": "教务目录",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwxt.sxnu.edu.cn/jsxsd/",
+      "group": "教务设置"
+    },
+    {
+      "key": "cookie",
+      "label": "教务登录 Cookie",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    }
+  ],
+  "webLogin": {
+    "entry": "https://jwxt.sxnu.edu.cn/",
+    "guide": "用微信或企业微信扫码，或输入学工号推送登录。跳回山西师范大学教务页面后点击「导入」。如显示入口选择，点击「进入首页」。"
+  },
+  "defs": {
+    "clean": "fn(s) { trim(regexReplace(stripTags(s), \"[\\\\s\\\\u00a0]+\", \" \")) }",
+    "optionsOf": "fn(fragment) { regexAll(fragment, \"(?is)<option\\\\b([^>]*)>\", 1) }",
+    "optionValue": "fn(option) { regexFirst(option, \"(?i)\\\\bvalue\\\\s*=\\\\s*[\\\"\\\\']([^\\\"\\\\']*)[\\\"\\\\']\", 1) }",
+    "selectedValue": "fn(fragment) {\n  let all = optionsOf(fragment);\n  let marked = filter(all, fn(o) { regexFirst(o, \"(?i)(?:^|\\\\s)selected(?:\\\\s*=|\\\\s|$)\", 0) != '' });\n  len(marked) > 0 ? optionValue(marked[0]) : (len(all) > 0 ? optionValue(all[0]) : '')\n}",
+    "currentTerm": "selectedValue(regexFirst(body, \"(?is)<select\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']xnxq01id[\\\"\\\\'][^>]*>(.*?)</select\\\\s*>\", 1))",
+    "currentMode": "selectedValue(regexFirst(body, \"(?is)<select\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']kbjcmsid[\\\"\\\\'][^>]*>(.*?)</select\\\\s*>\", 1))",
+    "tableCells": "htmlGrid(body, 'timetable')",
+    "timetableHeader": "filter(tableCells, fn(c) { c['row'] == 0 && c['col'] >= 1 && c['col'] <= 7 && contains(c['text'], '星期') })",
+    "validTerm": "fn(s) { regexFirst(s, \"^[0-9]{4}-[0-9]{4}-[12]$\", 0) != \"\" }",
+    "validPage": "regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']timetable[\\\"\\\\']\", 0) != \"\" && len(timetableHeader) == 7 && validTerm(currentTerm)",
+    "rowSectionNumbers": "fn(s) {\n  let found = regexFirst(s, \"\\\\(([0-9,\\\\s]+)小节\\\\)\", 1);\n  filter(map(regexAll(found, '[0-9]+', 0), fn(n) { int(n) }), fn(n) { n >= 1 && n <= 30 })\n}",
+    "rowHeaders": "filter(tableCells, fn(c) { c['col'] == 0 && len(rowSectionNumbers(c['text'])) > 0 })",
+    "sectionNumbers": "flatMap(rowHeaders, fn(c) { rowSectionNumbers(c['text']) })",
+    "allSections": "let nums = sectionNumbers; filter(range(1, 31), fn(n) { has(nums, n) })",
+    "lastSection": "let secs = allSections; len(secs) > 0 ? secs[len(secs) - 1] : 11",
+    "courseBoxes": "fn(html) {\n  let primary = regexAll(html, \"(?is)<div\\\\b(?=[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*\\\\bkbcontent1?\\\\b)(?=[^>]*\\\\bid\\\\s*=\\\\s*[\\\"'][^\\\"']*-2[\\\"'])[^>]*>(.*?)(?=<div\\\\b(?=[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*\\\\bkbcontent1?\\\\b)|$)\", 1);\n  len(primary) > 0 ? primary : regexAll(html, \"(?is)<div\\\\b(?=[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*\\\\bkbcontent1?\\\\b)(?![^>]*\\\\bid\\\\s*=\\\\s*[\\\"'][^\\\"']*-4[\\\"'])[^>]*>(.*?)(?=<div\\\\b(?=[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*\\\\bkbcontent1?\\\\b)|$)\", 1)\n}",
+    "courseName": "fn(block) {\n  let fonts = regexAll(block, \"(?is)<font\\\\b[^>]*>.*?</font\\\\s*>\", 0);\n  let texts = flatMap(fonts, fn(f) {\n    let name = clean(f);\n    let attrs = regexFirst(f, \"(?is)^<font\\\\b[^>]*>\", 0);\n    regexFirst(attrs, \"(?i)\\\\b(?:name\\\\s*=\\\\s*[\\\"\\\\'](?:tzdbh|jxlmc|wkxx|ktmcstr|bzstr|xsks)[\\\"\\\\']|title\\\\s*=\\\\s*[\\\"\\\\'](?:教师|教室|[^\\\"\\\\']*周次[^\\\"\\\\']*)[\\\"\\\\'])\", 0) != '' || name == '' || indexOf(name, '通知单编号') == 0 || indexOf(name, '班级：') == 0 || indexOf(name, '备注：') == 0 || indexOf(name, '(') == 0 ? [] : [name]\n  });\n  len(texts) > 0 ? texts[0] : ''\n}",
+    "courseWeeks": "fn(raw) {\n  let prefix = regexFirst(raw, \"^[^\\\\[]*\", 0);\n  let normalized = replace(replace(replace(prefix, '（', '('), '）', ')'), '~', '-');\n  let tailParity = regexFirst(normalized, \"(单|双)(?:周)?\\\\)?\\\\s*$\", 1);\n  let parts = split(regexReplace(normalized, '[，、;；]', ','), ',');\n  let cleaned = map(parts, fn(p) { trim(regexReplace(regexReplace(p, \"\\\\((?!单|双|周)[^)]*\\\\)\", ''), '[()]', '')) });\n  let valid = filter(cleaned, fn(p) { regexFirst(p, \"^[0-9]{1,2}(?:\\\\s*-\\\\s*[0-9]{1,2})?(?:单|双)?周?$\", 0) != '' });\n  let marked = map(valid, fn(p) { contains(p, '单') || contains(p, '双') || contains(p, '周') ? replace(p, '周', '') : p + tailParity });\n  let weeks = weekRanges(join(marked, ','));\n  filter(range(1, 31), fn(w) { has(weeks, w) })\n}",
+    "courseSections": "fn(raw, fallback) {\n  let explicit = regexFirst(raw, \"\\\\[([0-9-]+)节\\\\]\", 1);\n  let nums = explicit == '' ? fallback : map(regexAll(explicit, '[0-9]+', 0), fn(n) { int(n) });\n  let span = filter(range(1, 31), fn(n) { has(nums, n) });\n  len(span) > 0 ? [span[0], span[len(span) - 1]] : []\n}",
+    "courseRows": "let headers = rowHeaders;\nflatMap(filter(tableCells, fn(c) { c['col'] >= 1 && c['col'] <= 7 && c['row'] > 0 && contains(c['html'], 'kbcontent') }), fn(c) {\n  let matching = filter(headers, fn(h) { h['row'] == c['row'] });\n  let defaultSections = len(matching) > 0 ? rowSectionNumbers(matching[0]['text']) : [];\n  let boxes = courseBoxes(c['html']);\n  flatMap(boxes, fn(box) {\n    let blocks = split(regexReplace(box, '-{5,}', '@@COURSE@@'), '@@COURSE@@');\n    flatMap(blocks, fn(block) {\n      let name = courseName(block);\n      let raw = clean(regexFirst(block, \"(?is)<font\\\\b[^>]*\\\\btitle\\\\s*=\\\\s*[\\\"\\\\'][^\\\"\\\\']*周次[^\\\"\\\\']*[\\\"\\\\'][^>]*>(.*?)</font\\\\s*>\", 1));\n      let weeks = courseWeeks(raw);\n      let sections = courseSections(raw, defaultSections);\n      let teacher = clean(regexFirst(block, \"(?is)<font\\\\b[^>]*\\\\btitle\\\\s*=\\\\s*[\\\"\\\\']教师[\\\"\\\\'][^>]*>(.*?)</font\\\\s*>\", 1));\n      let room = clean(regexFirst(block, \"(?is)<font\\\\b[^>]*\\\\btitle\\\\s*=\\\\s*[\\\"\\\\']教室[\\\"\\\\'][^>]*>(.*?)</font\\\\s*>\", 1));\n      name != '' && len(weeks) > 0 && len(sections) == 2 && len(defaultSections) > 0 ? [{name: name, teacher: teacher, room: room, day: c['col'], weeks: weeks, sections: sections}] : []\n    })\n  })\n})",
+    "teachingWeeks": "let ends = map(courseRows, fn(c) { let weeks = c['weeks']; weeks[len(weeks) - 1] }); let observed = filter(range(1, 31), fn(n) { has(ends, n) }); len(observed) > 0 ? max(20, observed[len(observed) - 1]) : 20",
+    "clockMinutes": "fn(s) { let t = split(s, ':'); int(t[0]) * 60 + int(t[1]) }",
+    "formatClock": "fn(n) { padStart(str(int(n / 60)), 2, '0') + ':' + padStart(str(n % 60), 2, '0') }",
+    "slots": "flatMap(rowHeaders, fn(h) {\n  let nums = rowSectionNumbers(h['text']);\n  let times = regexAll(h['text'], \"[0-9]{1,2}:[0-9]{2}\", 0);\n  len(times) == 2 ? (fn() {\n    let start = clockMinutes(times[0]);\n    let end = clockMinutes(times[1]);\n    let count = len(nums);\n    let duration = int((end - start - (count - 1) * 5 + int(count / 2)) / count);\n    let per = duration >= 25 && duration <= 60 ? duration : int((end - start + int(count / 2)) / count);\n    per >= 1 && start >= 0 && end > start && end <= 1440 ? map(nums, fn(n, i) {\n      let from = start + i * (per + 5);\n      {number: n, start: formatClock(from), end: formatClock(min(from + per, end))}\n    }) : []\n  })() : []\n})",
+    "recordCells": "htmlGrid(body, 'dataList')",
+    "recordHead": "filter(recordCells, fn(c) { c['row'] == 0 })",
+    "hasColumns": "fn(columns) {\n  let labels = map(recordHead, fn(c) { clean(c['text']) });\n  regexFirst(body, \"(?i)<table\\\\b[^>]*\\\\bid\\\\s*=\\\\s*[\\\"\\\\']dataList[\\\"\\\\']\", 0) != '' && len(filter(columns, fn(k) { has(labels, k) })) == len(columns)\n}",
+    "records": "let cells = recordCells;\nlet headers = toMap(map(filter(cells, fn(c) { c['row'] == 0 }), fn(c) { [str(c['col']), clean(c['text'])] }));\nlet first = filter(cells, fn(c) { c['col'] == 0 && c['row'] > 0 && regexFirst(trim(c['text']), '^[0-9]+$', 0) != '' });\nflatMap(first, fn(c) {\n  let fields = filter(cells, fn(x) { x['row'] == c['row'] && pick(headers, [str(x['col'])]) != '' });\n  let item = toMap(map(fields, fn(x) { [str(pick(headers, [str(x['col'])])), clean(x['text'])] }));\n  trim(pick(item, ['课程名称'])) != '' ? [item] : []\n})"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "baseUrl + \"xskb/xskb_list.do\"",
+        "raw": true
+      },
+      "check": "validPage",
+      "error": "教务登录已失效或响应格式异常，请重新完成学校统一身份认证。",
+      "outputs": [
+        [
+          "termId",
+          "currentTerm"
+        ],
+        [
+          "modeId",
+          "currentMode"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "baseUrl + 'xskb/xskb_list.do?xnxq01id=' + urlEncode(termId) + (modeId != '' ? '&kbjcmsid=' + urlEncode(modeId) : '')",
+        "raw": true
+      },
+      "once": true,
+      "probe": false,
+      "mergeAdjacent": true,
+      "check": "validPage && currentTerm == termId && len(rowHeaders) > 0",
+      "error": "教务登录已失效或响应格式异常，请重新完成学校统一身份认证。",
+      "term": "termId",
+      "maxSections": "lastSection",
+      "totalWeeks": "teachingWeeks",
+      "timeSlots": "slots",
+      "rows": "courseRows",
+      "row": {
+        "name": "row['name']",
+        "code": "''",
+        "group": "''",
+        "teacher": "row['teacher']",
+        "room": "row['room']",
+        "sections": "row['sections']",
+        "note": "''",
+        "day": "row['day']",
+        "weeks": "row['weeks']"
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "POST",
+        "url": "baseUrl + \"kscj/cjcx_list\"",
+        "raw": true,
+        "body": [
+          [
+            "kksj",
+            "''"
+          ],
+          [
+            "kcxz",
+            "''"
+          ],
+          [
+            "kcsx",
+            "''"
+          ],
+          [
+            "kcmc",
+            "''"
+          ],
+          [
+            "xsfs",
+            "'all'"
+          ],
+          [
+            "sfxsbcxq1",
+            "''"
+          ],
+          [
+            "mold",
+            "''"
+          ]
+        ]
+      },
+      "check": "hasColumns(['序号','开课学期','课程名称','成绩','学分'])",
+      "error": "教务登录已失效或响应格式异常，请重新完成学校统一身份认证。",
+      "rows": "records",
+      "rowTitle": "pick(row, ['课程名称'])",
+      "columns": [
+        {
+          "label": "开课学期",
+          "expr": "pick(row, [\"开课学期\"])",
+          "key": "term"
+        },
+        {
+          "label": "成绩",
+          "expr": "pick(row, [\"成绩\"])",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "pick(row, [\"学分\"])",
+          "key": "credits"
+        },
+        {
+          "label": "课程属性",
+          "expr": "pick(row, [\"课程属性\"])",
+          "key": "type"
+        },
+        {
+          "label": "课程性质",
+          "expr": "pick(row, [\"课程性质\"])",
+          "key": "category"
+        },
+        {
+          "label": "课程编号",
+          "expr": "pick(row, [\"课程编号\"])"
+        },
+        {
+          "label": "考核方式",
+          "expr": "pick(row, [\"考核方式\"])"
+        },
+        {
+          "label": "考试性质",
+          "expr": "pick(row, [\"考试性质\"])"
+        },
+        {
+          "label": "绩点",
+          "expr": "pick(row, [\"绩点\"])"
+        },
+        {
+          "label": "补重学期",
+          "expr": "pick(row, [\"补重学期\"])"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "request": {
+        "method": "POST",
+        "url": "baseUrl + \"xsks/xsksap_list\"",
+        "raw": true,
+        "body": [
+          [
+            "xqlbmc",
+            "''"
+          ],
+          [
+            "xnxqid",
+            "termId"
+          ],
+          [
+            "xqlb",
+            "''"
+          ]
+        ]
+      },
+      "check": "hasColumns(['序号','课程名称','考试时间','考场','座位号'])",
+      "error": "教务登录已失效或响应格式异常，请重新完成学校统一身份认证。",
+      "rows": "filter(records, fn(r) { !has(['', '未安排', '待定', '暂未安排', '尚未安排', '暂无安排', '待安排', '未排考', '暂未排考', '-', '--'], trim(pick(r, ['考试时间']))) })",
+      "rowTitle": "pick(row, ['课程名称'])",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "pick(row, [\"考试时间\"])",
+          "key": "time"
+        },
+        {
+          "label": "考场",
+          "expr": "pick(row, [\"考场\"])",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "pick(row, [\"座位号\"])",
+          "key": "seat"
+        },
+        {
+          "label": "考试场次",
+          "expr": "pick(row, [\"考试场次\"])",
+          "key": "examName"
+        },
+        {
+          "label": "备注",
+          "expr": "pick(row, [\"备注\"])",
+          "key": "note"
+        },
+        {
+          "label": "考试校区",
+          "expr": "pick(row, [\"考试校区\"])"
+        },
+        {
+          "label": "课程编号",
+          "expr": "pick(row, [\"课程编号\"])"
+        },
+        {
+          "label": "授课教师",
+          "expr": "pick(row, [\"授课教师\"])"
+        }
+      ]
+    }
+  ]
+}

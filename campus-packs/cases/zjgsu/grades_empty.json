@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "grades_empty",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "currentPage": 1,
+      "showCount": 100,
+      "totalResult": 0,
+      "items": []
+    }
+  },
+  "expect": true
+}

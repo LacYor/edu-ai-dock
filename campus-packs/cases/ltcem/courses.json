@@ -1,0 +1,76 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><head><title>课程表</title></head><body>\n<script type=\"text/javascript\">\nvar unitCount = 12;\ntable0.marshalTable(1, 1, 18);\ntable1.marshalTable(1, 1, 18);\nvar teachers = \"\";\nvar actTeachers = [{\"id\":\"T001\",\"name\":\"张明\"}];\nvar actTeacherName = [\"张明\"];\nactivity = new TaskActivity(\"101\",\"高等数学A\",actTeacherName.join(\",\"),\"101\",\"高等数学A\",\"B201\",\"教一-B201\",\"111111110000000000\");\nindex = 0*unitCount + 1; table0.activities[index] = activity;\nindex = 2*unitCount + 1; table0.activities[index] = activity;\nvar teachers = \"\";\nvar actTeachers = [{\"id\":\"T002\",\"name\":\"李华\"}];\nvar actTeacherName = [\"李华\"];\nactivity = new TaskActivity(\"102\",\"大学英语B\",actTeacherName.join(\",\"),\"102\",\"大学英语B\",\"C305\",\"教二-C305\",\"101010101010101010\");\nindex = 2*unitCount + 2; table1.activities[index] = activity;\n</script></body></html>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "name": "高等数学A",
+        "teacher": "张明",
+        "room": "教一-B201",
+        "day": 1,
+        "sections": [
+          2,
+          2
+        ],
+        "weeks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      {
+        "name": "高等数学A",
+        "teacher": "张明",
+        "room": "教一-B201",
+        "day": 3,
+        "sections": [
+          2,
+          2
+        ],
+        "weeks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      },
+      {
+        "name": "大学英语B",
+        "teacher": "李华",
+        "room": "教二-C305",
+        "day": 3,
+        "sections": [
+          3,
+          3
+        ],
+        "weeks": [
+          1,
+          3,
+          5,
+          7,
+          9,
+          11,
+          13,
+          15,
+          17
+        ]
+      }
+    ]
+  }
+}

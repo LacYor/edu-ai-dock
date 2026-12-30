@@ -1,0 +1,60 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "items": [
+        {
+          "kcmc": "物联网嵌入式技术",
+          "xz": "3",
+          "cj": "85",
+          "bfzcj": "85",
+          "jd": "3.50",
+          "xf": "2.0",
+          "xnmmc": "2024-2025",
+          "xqmmc": "1",
+          "kcxzmc": "必修课",
+          "kclbmc": "公修课"
+        },
+        {
+          "kcmc": "大学体育（一）",
+          "cj": "90",
+          "bfzcj": "90",
+          "jd": "4.00",
+          "xf": "1",
+          "xnmmc": "2024-2025",
+          "xqmmc": "1",
+          "kcxzmc": "必修课",
+          "kclbmc": "公共基础课"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "物联网嵌入式技术",
+        "fields": {
+          "score": "85",
+          "credits": "2.0",
+          "term": "2024-2025 1",
+          "type": "必修课"
+        }
+      },
+      {
+        "title": "大学体育（一）",
+        "fields": {
+          "score": "90",
+          "credits": "1",
+          "term": "2024-2025 1",
+          "type": "必修课"
+        }
+      }
+    ]
+  }
+}

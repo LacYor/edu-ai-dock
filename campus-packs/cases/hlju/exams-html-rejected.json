@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "exams-html-rejected",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><title>统一身份认证</title></html>"
+  },
+  "expect": false
+}

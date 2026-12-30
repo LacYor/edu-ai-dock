@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "credits",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": 200,
+      "data": [
+        {
+          "totalStr": "通识必修至少42.5学分",
+          "totalCredit": 45,
+          "getCredit": 30.5,
+          "lackCredit": 12
+        },
+        {
+          "totalStr": "专业选修",
+          "totalCredit": 18,
+          "getCredit": 10,
+          "lackCredit": 8
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "通识必修",
+        "fields": {
+          "required": "42.5",
+          "done": "30.5"
+        }
+      },
+      {
+        "title": "专业选修",
+        "fields": {
+          "required": "18",
+          "done": "10"
+        }
+      }
+    ]
+  }
+}

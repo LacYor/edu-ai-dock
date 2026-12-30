@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "classrooms_empty",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<div class=\"grid\">\n<table id=\"grid9002\" class=\"gridtable\"><thead><tr><th>序号</th><th>名称</th><th>教学楼</th><th>校区</th><th>教室设备配置</th><th>容量</th></tr></thead><tbody><tr><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>\n<script>page_grid9002.pageInfo(1,200,0);</script>\n</div>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

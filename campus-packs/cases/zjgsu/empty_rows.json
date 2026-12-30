@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "empty_rows",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "xsxx": {
+        "XH": "0000000001",
+        "XM": "张三"
+      },
+      "kbList": [],
+      "sjkList": []
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

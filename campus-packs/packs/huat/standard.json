@@ -2,10 +2,10 @@
   "protocol_version": 2,
   "id": "huat",
   "name": "湖北汽车工业学院教务",
-  "version": "1.0.4",
+  "version": "1.1.0",
   "maintainer": "feiflyzero",
   "category": "school",
-  "description": "湖北汽车工业学院教务综合信息管理平台（neweas）：通过学校统一身份认证自动登录，可同步学期课表、查询成绩与考试安排。",
+  "description": "湖北汽车工业学院教务综合信息管理平台（neweas）：通过学校统一身份认证自动登录，可同步学期课表与作息时间，查询成绩、考试安排与学分要求。",
   "fields": [
     {
       "key": "username",
@@ -36,7 +36,7 @@
       {
         "request": {
           "method": "GET",
-          "url": "regexReplace(trim(baseUrl), '/+$', '') + '/login'",
+          "url": "'https://cas.huat.edu.cn/authserver/login?service=' + urlEncode(regexReplace(trim(baseUrl), '/+$', '') + '/login')",
           "raw": true,
           "manualRedirect": true,
           "acceptHttpError": true,
@@ -50,7 +50,7 @@
         "outputs": [
           [
             "casUrl",
-            "replace(finalUrl, 'http://cas.huat.edu.cn', 'https://cas.huat.edu.cn')"
+            "'https://cas.huat.edu.cn/authserver/login?service=' + urlEncode(regexReplace(trim(baseUrl), '/+$', '') + '/login')"
           ],
           [
             "casSalt",
@@ -277,7 +277,8 @@
         "sections": "let a = trim(str(pick(row, ['startSection']))); let b = trim(str(pick(row, ['endSection']))); len(a) > 0 && len(b) > 0 ? [int(a), int(b)] : null",
         "note": "let a = trim(str(pick(row, ['arrangeMemo']))); a != '' ? a : trim(str(pick(row, ['taskMemo'])))",
         "day": "let d = trim(str(pick(row, ['weekDay']))); len(d) > 0 ? int(d) : null"
-      }
+      },
+      "timeSlots": "let md = substring(today(), 5, 10); md >= '05-01' && md <= '10-07' ? [\"08:10-08:55\", \"09:00-09:45\", \"10:05-10:50\", \"10:55-11:40\", \"14:30-15:15\", \"15:20-16:05\", \"16:25-17:10\", \"17:15-18:00\", \"18:45-19:30\", \"19:35-20:20\", \"20:25-21:10\"] : [\"08:10-08:55\", \"09:00-09:45\", \"10:05-10:50\", \"10:55-11:40\", \"14:00-14:45\", \"14:50-15:35\", \"15:55-16:40\", \"16:45-17:30\", \"18:15-19:00\", \"19:05-19:50\", \"19:55-20:40\"]"
     },
     {
       "id": "grades",
@@ -424,6 +425,49 @@
       "check": "str(pick(body, ['code'])) == '200' && pick(body, ['data']) != null",
       "message": "str(pick(body, ['msg']))",
       "error": "查询考试安排失败，请稍后重试"
+    },
+    {
+      "id": "credits",
+      "kind": "records",
+      "title": "学分要求",
+      "action": "查询学分要求",
+      "request": {
+        "method": "POST",
+        "url": "regexReplace(trim(baseUrl), '/+$', '') + '/api/planGrade/queryStudentPlanGradeList'",
+        "contentType": "application/json",
+        "headers": {
+          "Content-Type": "'application/json'",
+          "X-Token": "trim(token)",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36'"
+        },
+        "body": [
+          [
+            "studId",
+            "studentId"
+          ]
+        ]
+      },
+      "rows": "body['data'] == null ? [] : body['data']",
+      "rowTitle": "let s = trim(str(pick(row, ['totalStr']))); let g = trim(regexFirst(s, '^(.*?)至少', 1)); g != '' ? g : s",
+      "columns": [
+        {
+          "label": "要求学分",
+          "expr": "let s = trim(str(pick(row, ['totalStr']))); let r = trim(regexFirst(s, '至少([0-9.]+)', 1)); r != '' ? r : str(pick(row, ['totalCredit']))",
+          "key": "required"
+        },
+        {
+          "label": "已修学分",
+          "expr": "str(pick(row, ['getCredit']))",
+          "key": "done"
+        },
+        {
+          "label": "还差学分",
+          "expr": "str(pick(row, ['lackCredit']))"
+        }
+      ],
+      "check": "body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && str(pick(body, ['code'])) == '200' && body['data'] != null && body['data'] != str(body['data']) && substring(trim(str(body['data'])), 0, 1) == '['",
+      "message": "str(pick(body, ['msg']))",
+      "error": "查询学分要求失败，请稍后重试"
     }
   ],
   "defs": {

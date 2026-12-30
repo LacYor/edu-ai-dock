@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table id=\"grid9002\" class=\"gridtable\"><thead><tr><th>课程序号</th><th>课程名称</th><th>考试类别</th><th>考试日期</th><th>考试安排</th><th>考试地点</th><th>考试情况</th><th>考试形式</th><th>其它说明</th></tr></thead><tbody><tr><td>TMP001.01</td><td>示例课程甲</td><td>期末考试</td><td>2027-01-15</td><td>09:00~11:00</td><td><a href=\"#\">A101</a></td><td>正常</td><td>期末考核</td><td></td></tr><tr><td>TMP002.02</td><td>示例课程乙</td><td>期末考试</td><td>时间未安排</td><td>时间未安排</td><td>地点未安排</td><td>正常</td><td>课程论文</td><td></td></tr></tbody></table>"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "time": "2027-01-15 09:00-11:00",
+          "location": "A101",
+          "examName": "期末考试",
+          "note": "期末考核"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "examName": "期末考试",
+          "note": "时间未安排 · 课程论文"
+        }
+      }
+    ]
+  }
+}

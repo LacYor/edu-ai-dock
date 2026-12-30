@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "empty-rows",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><script>\nvar unitCount = 12;\ntable0.marshalTable(1, 1, 18);\n</script></html>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

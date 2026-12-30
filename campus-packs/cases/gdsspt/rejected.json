@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "finalUrl": "https://jwc.gdsspt.edu.cn/jsxsd/xskb/xskb_list.do",
+    "body": "<script languge='javascript'>window.location.href='https://cas.gdsspt.edu.cn/lyuapServer/login?service=https%3A%2F%2Fjwc.gdsspt.edu.cn%2Fjsxsd%2Fxskb%2Fxskb_list.do'</script>"
+  },
+  "expect": false
+}

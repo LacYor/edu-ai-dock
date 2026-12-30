@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "timetable-empty",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": "<select id=\"xnxq01id\"><option value=\"2027-2028-1\" selected>本学期</option></select><table id=\"timetable\"><tr><th></th><th>星期一</th><th>星期二</th><th>星期三</th><th>星期四</th><th>星期五</th><th>星期六</th><th>星期日</th></tr><tr><th>(01,02小节)<br>08:00-09:35</th><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td><td><div class=\"kbcontent\" id=\"example-1-2\"></div></td></tr></table>"
+  },
+  "expect": true,
+  "context": {
+    "termId": "2027-2028-1"
+  }
+}

@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "grades-complete",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": 200,
+      "content": {
+        "total": 7,
+        "list": [
+          {
+            "kcdm": "DEMO-1",
+            "kcmc": "示例课程甲",
+            "zzzscj": "56",
+            "xf": "2",
+            "bkcx": "正考"
+          },
+          {
+            "kcdm": "DEMO-1",
+            "kcmc": "示例课程甲",
+            "zzzscj": "60",
+            "xf": "2",
+            "bkcx": "补考"
+          },
+          {
+            "kcdm": "DEMO-1",
+            "kcmc": "示例课程甲",
+            "zzzscj": "60",
+            "xf": "2",
+            "bkcx": "补考"
+          },
+          {
+            "kcdm": "DEMO-1",
+            "kcmc": "示例课程甲",
+            "zzzscj": "",
+            "xf": "2",
+            "bkcx": "重修"
+          },
+          {
+            "kcdm": "DEMO-2",
+            "kcmc": "示例课程乙",
+            "zzzscj": "59.5",
+            "xf": "2",
+            "bkcx": "正考"
+          },
+          {
+            "kcdm": "DEMO-2",
+            "kcmc": "示例课程乙",
+            "zzzscj": "",
+            "xf": "2",
+            "bkcx": "补考"
+          },
+          {
+            "kcdm": "",
+            "kcmc": "示例待出分课程",
+            "zzzscj": "",
+            "xf": "2",
+            "bkcx": "正考"
+          }
+        ]
+      }
+    }
+  },
+  "expect": true
+}

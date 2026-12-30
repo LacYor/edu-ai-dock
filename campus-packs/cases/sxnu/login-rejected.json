@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "login-rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "body": "<html><form>统一身份认证</form></html>"
+  },
+  "expect": false,
+  "context": {
+    "termId": "2027-2028-1"
+  }
+}

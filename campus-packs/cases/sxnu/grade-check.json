@@ -1,0 +1,10 @@
+{
+  "format": 1,
+  "id": "grade-check",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "body": "<table id=\"dataList\"><tr><th>序号</th><th>开课学期</th><th>课程编号</th><th>课程名称</th><th>成绩</th><th>成绩标识</th><th>学分</th><th>总学时</th><th>绩点</th><th>补重学期</th><th>考核方式</th><th>考试性质</th><th>课程属性</th><th>课程性质</th><th>通选课类别</th></tr><tr><td>1</td><td>2027-2028-1</td><td>EXAMPLE</td><td>示例课</td><td><a>91</a></td><td></td><td>2</td><td>32</td><td>4</td><td></td><td>考试</td><td>正常考试</td><td>必修</td><td>公共课</td><td></td></tr></table>"
+  },
+  "expect": true
+}

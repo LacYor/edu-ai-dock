@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><p id=\"login-croypto\">MoeJ5/QDeqBaXHGMR9A1dg==</p><p id=\"login-page-flowkey\">demo-flowkey</p></body></html>"
+  },
+  "expect": false
+}

@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "hlju",
   "name": "黑龙江大学本科教务",
-  "description": "登录黑龙江大学本科教务后，同步整学期课表、查询跨学期成绩和当前学期考试，并按成绩汇总学分。",
-  "version": "1.0.3",
+  "description": "使用教务会话同步整学期课表、查询跨学期成绩和当前学期考试。成绩按课程代码归并后用于学分统计。",
+  "version": "1.0.5",
   "maintainer": "LacYor",
   "category": "school",
   "fields": [
@@ -26,9 +26,9 @@
     "termList": "fn(data) { largestRows(data) }",
     "currentTerm": "fn(data) { filter(termList(data), fn(t) { str(t['SFDQXQ']) == '1' && len(trim(str(t['XN']))) > 0 && len(trim(str(t['XQ']))) > 0 })[0] }",
     "lines": "fn(row) { filter(map(split(str(row['SKSJ']), '\\n'), fn(line) { trim(line) }), fn(line) { len(line) > 0 }) }",
-    "weekText": "fn(line) { regexFirst(line, '\\\\[([^\\\\]\\\\r\\\\n]*周[^\\\\]\\\\r\\\\n]*)\\\\]', 1) }",
-    "courseWeeks": "fn(row) { let tail = join(map(filter(range(0, len(lines(row))), fn(i) { i >= 2 }), fn(i) { lines(row)[i] }), '\\n'); weekRanges(regexReplace(weekText(tail), '\\\\s|周', '')) }",
-    "place": "fn(row) {\n  let tail = join(map(filter(range(0, len(lines(row))), fn(i) { i >= 2 }), fn(i) { lines(row)[i] }), '\\n');\n  let inline = regexFirst(tail, '\\\\[[^\\\\]\\\\r\\\\n]*周[^\\\\]\\\\r\\\\n]*\\\\][^\\\\S\\\\r\\\\n]*\\\\[([^\\\\r\\\\n]+)\\\\]', 1);\n  let separate = filter(map(map(filter(range(0, len(lines(row))), fn(i) { i >= 2 }), fn(i) { lines(row)[i] }), fn(line) { regexFirst(line, '^\\\\[(.+)\\\\]$', 1) }), fn(room) { len(room) > 0 && !contains(room, '周') });\n  len(inline) > 0 ? inline : (len(separate) > 0 ? separate[0] : '待定')\n}",
+    "weekText": "fn(line) { regexFirst(line, '\\\\[([0-9][^\\\\]\\\\r\\\\n]*周[^\\\\]\\\\r\\\\n]*)\\\\]', 1) }",
+    "courseWeeks": "fn(row) { weekRanges(regexReplace(weekText(join(courseTail(row), '\\n')), '\\\\s|周', '')) }",
+    "place": "fn(row) {\n  let tail = courseTail(row);\n  let inline = regexFirst(join(tail, '\\n'), '\\\\[[0-9][^\\\\]\\\\r\\\\n]*周[^\\\\]\\\\r\\\\n]*\\\\][^\\\\S\\\\r\\\\n]*\\\\[([^\\\\]\\\\r\\\\n]+)\\\\]', 1);\n  let separate = filter(map(tail, fn(line) { len(weekText(line)) == 0 ? regexFirst(line, '^\\\\[(.+)\\\\]$', 1) : '' }), fn(room) { len(trim(room)) > 0 });\n  len(trim(inline)) > 0 ? trim(inline) : (len(separate) > 0 ? trim(separate[0]) : '待定')\n}",
     "dayOf": "fn(row) { let value = regexFirst(str(row['KEY']), 'xq([1-7])_', 1); len(value) > 0 ? int(value) : 0 }",
     "courseYear": "null",
     "courseTerm": "null",
@@ -36,7 +36,9 @@
     "gradeScore": "fn(row) { str(pick(row, ['zzzscj', 'zzcj'])) }",
     "gradePassed": "fn(row) {\n  let score = gradeScore(row);\n  let number = regexFirst(score, '^(\\\\d+)(?:\\\\.\\\\d+)?$', 1);\n  len(number) > 0 ? int(number) >= 60 : has(['优秀','优','良好','良','中等','中','及格','合格','通过'], score)\n}",
     "gradeRows": "fn(response) { response['content']['list'] == null ? [] : response['content']['list'] }",
-    "gradeKey": "fn(rows, i) { let code = trim(str(rows[i]['kcdm'])); len(code) > 0 ? 'course:' + code : 'row:' + str(i) }"
+    "gradeKey": "fn(rows, i) { let code = trim(str(rows[i]['kcdm'])); len(code) > 0 ? 'course:' + code : 'row:' + str(i) }",
+    "courseTail": "fn(row) {\n  let parts = lines(row);\n  let start = len(parts) > 1 && len(weekText(parts[1])) > 0 ? 1 : 2;\n  map(range(start, max(start, len(parts))), fn(i) { parts[i] })\n}",
+    "gradeRank": "fn(row) {\n  let score = gradeScore(row);\n  gradePassed(row) ? 2 : (contains(score, '不及格') || contains(score, '未通过') || contains(score, 'FAIL') || len(regexFirst(score, '^\\\\d+(?:\\\\.\\\\d+)?$', 0)) > 0 ? 1 : 0)\n}"
   },
   "prepare": [
     {
@@ -100,6 +102,8 @@
           ]
         ]
       },
+      "check": "let rows = largestRows(body);\nbody == rows && (len(rows) == 0 || len(filter(rows, fn(row) { row['KEY'] != null && row['SKSJ'] != null })) > 0)",
+      "error": "查询课表失败，请重新登录教务系统后再试",
       "once": true,
       "term": "str(courseYear == null ? currentYear : courseYear) + '-' + str(courseTerm == null ? currentSemester : courseTerm)",
       "maxSections": "12",
@@ -107,7 +111,7 @@
       "row": {
         "name": "lines(row)[0]",
         "code": "''",
-        "teacher": "let t = regexFirst(lines(row)[1], '^\\\\[([^\\\\]]+)\\\\]$', 1); len(t) > 0 ? t : '未知'",
+        "teacher": "let line = lines(row)[1];\nlet teacher = regexFirst(line, '^\\\\[([^\\\\]]+)\\\\]$', 1);\nlen(weekText(line)) == 0 && len(trim(teacher)) > 0 ? trim(teacher) : '未知'",
         "room": "place(row)",
         "day": "dayOf(row)",
         "sections": "[sectionNumber(row['KSJC']), sectionNumber(row['JSJC'])]",
@@ -132,11 +136,11 @@
           "Accept": "'application/json, text/javascript, */*; q=0.01'"
         },
         "contentType": "application/json",
-        "bodyJson": "{xn: null, xq: null, kcmc: null, cxbj: '-1', pylx: '1', current: page, pageSize: pageSize, sffx: null}"
+        "bodyJson": "{xn: null, xq: null, kcmc: null, cxbj: '-1', pylx: '1', current: 1, pageSize: 500, sffx: null}"
       },
-      "check": "str(pick(body, ['code'])) == '200' && body['content'] != null",
-      "error": "未取得完整成绩，请重新登录教务系统后再试",
-      "rows": "let rows = gradeRows(body);\nlet indices = range(0, len(rows));\nlet chosen = toMap(flatMap([false, true], fn(passed) {\n  map(filter(indices, fn(i) { gradePassed(rows[i]) == passed }), fn(i) { [gradeKey(rows, i), i] })\n}));\nmap(filter(indices, fn(i) { chosen[gradeKey(rows, i)] == i }), fn(i) { rows[i] })",
+      "check": "body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && str(pick(body, ['code'])) == '200' && body['content'] != null && body['content'] != str(body['content']) && substring(trim(str(body['content'])), 0, 1) == '{' && (body['content']['list'] == null || body['content']['list'] == largestRows(body['content']['list'])) && str(body['content']['total']) == str(len(gradeRows(body)))",
+      "error": "未取得完整成绩。请重新登录教务后重试；若仍失败，请在教务网页查询完整成绩",
+      "rows": "let rows = gradeRows(body);\nlet indices = range(0, len(rows));\nlet chosen = toMap(flatMap([0, 1, 2], fn(rank) {\n  map(filter(indices, fn(i) { gradeRank(rows[i]) == rank }), fn(i) { [gradeKey(rows, i), i] })\n}));\nmap(filter(indices, fn(i) { chosen[gradeKey(rows, i)] == i }), fn(i) { rows[i] })",
       "rowTitle": "str(row['kcmc'])",
       "columns": [
         {
@@ -151,7 +155,7 @@
         },
         {
           "label": "学分",
-          "expr": "let score = gradeScore(row); gradePassed(row) || contains(score, '不及格') || contains(score, '未通过') || contains(score, 'FAIL') || len(regexFirst(score, '^(\\\\d+)(?:\\\\.\\\\d+)?$', 1)) > 0 ? str(row['xf']) : ''",
+          "expr": "gradeRank(row) > 0 ? str(row['xf']) : ''",
           "key": "credits"
         },
         {
@@ -168,12 +172,7 @@
           "label": "考试性质",
           "expr": "str(row['bkcx'])"
         }
-      ],
-      "pagination": {
-        "size": 500,
-        "total": "let t = body['content']['total']; t == null ? 0 : int(t)",
-        "maxPages": 20
-      }
+      ]
     },
     {
       "id": "exams",
@@ -221,14 +220,14 @@
         "total": "int(body['total'])",
         "maxPages": 50
       },
-      "check": "body['total'] != null",
+      "check": "body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && (\n  let total = str(body['total']);\n  let rows = body['rows'];\n  let validTotal = len(regexFirst(total, '^[0-9]+$', 0)) > 0;\n  validTotal && rows == largestRows(rows) && (int(total) == 0 ? len(rows) == 0 : len(rows) > 0 && len(rows) <= int(total) && len(filter(rows, fn(row) { row['KCMC'] != null })) == len(rows))\n)",
       "error": "查询考试失败，请重新登录教务系统后再试",
-      "rows": "filter(largestRows(body), fn(row) { len(trim(str(row['KCMC']))) > 0 })",
+      "rows": "filter(body['rows'], fn(row) { len(trim(str(row['KCMC']))) > 0 })",
       "rowTitle": "str(row['KCMC'])",
       "columns": [
         {
           "label": "考试时间",
-          "expr": "let date = str(row['KSRQ']);\nlet local = str(row['KSRQ2']);\nlet month = regexFirst(local, '(\\\\d{1,2})月', 1);\nlet day = regexFirst(local, '月(\\\\d{1,2})日', 1);\nlet time = trim(str(row['KSJTSJ']));\nlet year = substring(date, 0, 4);\nlet localYear = len(year) == 4 && substring(date, 5, 7) == '12' && (month == '1' || month == '01') ? str(int(year) + 1) : year;\nlen(year) == 4 && len(month) > 0 && len(day) > 0 && len(time) > 0 ? localYear + '年' + month + '月' + day + '日 ' + time : ''",
+          "expr": "let date = regexFirst(str(row['KSRQ']), '^(\\\\d{4}-\\\\d{2}-\\\\d{2})(?:$|[ T])', 1);\nlet local = str(row['KSRQ2']);\nlet month = regexFirst(local, '(\\\\d{1,2})月', 1);\nlet day = regexFirst(local, '月(\\\\d{1,2})日', 1);\nlet time = trim(str(row['KSJTSJ']));\nlet year = substring(date, 0, 4);\nlet localYear = len(year) == 4 && substring(date, 5, 7) == '12' && (month == '1' || month == '01') ? str(int(year) + 1) : year;\nlet displayDate = len(year) == 4 && len(month) > 0 && len(day) > 0 ? localYear + '年' + month + '月' + day + '日' : date;\nlen(displayDate) == 0 ? time : (len(time) == 0 ? displayDate : displayDate + ' ' + time)",
           "key": "time"
         },
         {

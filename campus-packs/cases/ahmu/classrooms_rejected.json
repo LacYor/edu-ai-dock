@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "classrooms_rejected",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><form id=\"loginForm\"><input name=\"username\"/></form></body></html>"
+  },
+  "expect": false
+}

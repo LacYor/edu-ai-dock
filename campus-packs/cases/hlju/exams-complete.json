@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "id": "exams-complete",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "total": 6,
+      "rows": [
+        {
+          "KCMC": "示例考试"
+        },
+        {
+          "KCMC": "示例考试"
+        },
+        {
+          "KCMC": "示例考试"
+        },
+        {
+          "KCMC": "示例考试"
+        },
+        {
+          "KCMC": "示例考试"
+        }
+      ]
+    }
+  },
+  "expect": true
+}

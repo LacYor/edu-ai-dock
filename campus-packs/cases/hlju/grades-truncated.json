@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "grades-truncated",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": 200,
+      "content": {
+        "total": 501,
+        "list": [
+          {
+            "kcdm": "DEMO-1",
+            "kcmc": "示例课程甲",
+            "zzzscj": "56",
+            "xf": "2",
+            "bkcx": "正考"
+          }
+        ]
+      }
+    }
+  },
+  "expect": false
+}

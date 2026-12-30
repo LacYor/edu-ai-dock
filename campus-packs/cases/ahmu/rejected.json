@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><form id=\"loginForm\" action=\"/eams/login.action\"><input name=\"username\"/></form></body></html>"
+  },
+  "expect": false
+}

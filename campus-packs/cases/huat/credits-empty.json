@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "credits-empty",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": 200,
+      "data": []
+    }
+  },
+  "expect": true
+}

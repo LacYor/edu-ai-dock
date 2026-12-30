@@ -1,0 +1,42 @@
+{
+  "format": 1,
+  "id": "credits",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table class=\"formTable\">\n<tr><td class=\"title\">要求学分/实修学分:</td><td class=\"content\">100&nbsp;/&nbsp;50</td></tr>\n</table>\n<table width=\"100%\" class=\"formTable\">\n<tr align=\"center\"><td>序号</td><td>课程序号</td><td>课程名称</td><td>要求学分</td><td>实修学分</td><td>成绩</td><td>是否通过</td><td>备注</td></tr>\n<tr class=\"darkColumn\"><td colspan=\"3\">一&nbsp;专业选修课</td><td align=\"center\">12</td><td align=\"center\">2</td><td></td><td align=\"center\">缺 10 学分</td><td align=\"center\">&nbsp;</td></tr>\n<tr class=\"darkColumn\"><td colspan=\"3\">(一)&nbsp;专业拓展 专业拓展</td><td align=\"center\">12</td><td align=\"center\">2</td><td></td><td align=\"center\">缺 10 学分</td><td align=\"center\">&nbsp;</td></tr>\n<tr><td align=\"center\">1</td><td>04002D24</td><td>示例课程甲</td><td align=\"center\">2</td><td align=\"center\">2</td><td>80</td><td align=\"center\">是</td><td>在读</td></tr>\n<tr class=\"darkColumn\"><td colspan=\"3\">二&nbsp;通识教育 通识教育</td><td align=\"center\">33</td><td align=\"center\">28.5</td><td></td><td align=\"center\">缺 4.5 学分 缺 6 门</td><td align=\"center\">&nbsp;</td></tr>\n<tr><td align=\"center\">1</td><td>19001D01</td><td>示例课程乙</td><td align=\"center\">1</td><td align=\"center\">1</td><td>优秀</td><td align=\"center\">是</td><td></td></tr>\n<tr class=\"darkColumn\"><td colspan=\"3\">七&nbsp;公共选修课 公共选修课</td><td align=\"center\">4</td><td align=\"center\">8</td><td></td><td align=\"center\">是</td><td align=\"center\">&nbsp;</td></tr>\n</table>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "title": "专业选修课",
+        "fields": {
+          "required": "12",
+          "done": "2",
+          "group": "毕业学分要求",
+          "match": "category"
+        }
+      },
+      {
+        "title": "通识教育",
+        "fields": {
+          "required": "33",
+          "done": "28.5",
+          "group": "毕业学分要求",
+          "match": "category"
+        }
+      },
+      {
+        "title": "公共选修课",
+        "fields": {
+          "required": "4",
+          "done": "8",
+          "group": "公选课学分要求",
+          "match": "category"
+        }
+      }
+    ]
+  }
+}

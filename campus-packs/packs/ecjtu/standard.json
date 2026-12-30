@@ -2,8 +2,8 @@
   "protocol_version": 2,
   "id": "ecjtu",
   "name": "华东交通大学教务",
-  "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：填写学号与教务密码后自动登录（内置图形验证码识别模型），自动推断当前学年学期并支持空课表回退上一学期，支持整学期课表、全学期成绩查询与考试安排查询。",
-  "version": "1.0.1",
+  "description": "华东交通大学教务综合管理信息系统（jwxt.ecjtu.edu.cn）：填写学号与教务密码后自动登录（内置图形验证码识别模型），自动推断当前学年学期并支持空课表回退上一学期，支持整学期课表、全学期成绩查询、考试安排（含补考安排）查询。",
+  "version": "1.3.0",
   "maintainer": "xiaonimynz",
   "category": "school",
   "fields": [
@@ -37,7 +37,8 @@
     "fallbackTerms": "let y = int(substring(targetTerm, 0, 4)); let half = takeLast(targetTerm, 1); half == '1' ? [{'forcedTerm': str(y - 1) + '.2'}, {'forcedTerm': str(y - 1) + '.1'}, {'forcedTerm': str(y) + '.2'}] : [{'forcedTerm': str(y) + '.1'}, {'forcedTerm': str(y - 1) + '.2'}, {'forcedTerm': str(y - 1) + '.1'}]",
     "scheduleRows": "let t0 = indexOf(body, 'id=\"courseSche\"');\nlet t1 = t0 >= 0 ? indexOf(body, '</table>', t0) : -1;\nlet all = t0 >= 0 && t1 > t0 ? flatMap(range(0, 1), fn(k) {\n  let table = substring(body, t0, t1);\n  let trs = regexAll(table, '<tr[^>]*>([\\\\s\\\\S]*?)</tr>', 1);\n  flatMap(trs, fn(tr) {\n    let tds = regexAll(tr, '<td[^>]*>([\\\\s\\\\S]*?)</td>', 1);\n    let secLabel = len(tds) > 0 ? trim(stripTags(tds[0])) : '';\n    let secs = sections(secLabel, '');\n    (len(tds) >= 8 && regexFirst(secLabel, '^[0-9]+-[0-9]+$', 0) != '' && secs != null) ? flatMap(range(1, 8), fn(day) {\n      let cell = tds[day];\n      let lines = filter(map(split(regexReplace(cell, '<br\\\\s*/?>', '\\n'), '\\n'), fn(s) { trim(s) }), fn(s) { len(s) > 0 });\n      let isWeek = fn(s) { regexFirst(s, '^[0-9][0-9,\\\\-()单双]*\\\\s+[0-9,]+$', 0) != '' };\n      let isAttr = fn(s) { contains(s, '@') || isWeek(s) || regexFirst(s, '^.+?\\\\s+[0-9][0-9,\\\\-()单双]*\\\\s+[0-9,]+$', 0) != '' };\n      flatMap(range(0, len(lines)), fn(i) {\n        let ln = lines[i];\n        let prevAttr = i > 0 ? isAttr(lines[i - 1]) : true;\n        prevAttr && !isAttr(ln) ? flatMap(range(0, 1), fn(m) {\n          let nxt = i + 1 < len(lines) ? lines[i + 1] : '';\n          let hasRoom = contains(nxt, '@');\n          let teacher = hasRoom ? trim(substring(nxt, 0, indexOf(nxt, '@'))) : regexFirst(nxt, '^(.+?)\\\\s+[0-9][0-9,\\\\-()单双]*\\\\s+[0-9,]+$', 1);\n          let room = hasRoom ? trim(substring(nxt, indexOf(nxt, '@') + 1)) : '';\n          let weekLine = hasRoom ? (i + 2 < len(lines) ? lines[i + 2] : '') : regexFirst(nxt, '^.+?\\\\s+([0-9][0-9,\\\\-()单双]*\\\\s+[0-9,]+)$', 1);\n          let weeks = weekRanges(regexFirst(weekLine, '^([0-9][0-9,\\\\-()单双]*)\\\\s+[0-9,]+$', 1));\n          let secText = regexFirst(weekLine, '^[0-9][0-9,\\\\-()单双]*\\\\s+([0-9,]+)$', 1);\n          let esec = sections(secText, '');\n          (len(weeks) > 0 && esec != null) ? [{\n            'name': trim(ln), 'teacher': teacher, 'room': room, 'day': day,\n            'sectionStart': esec[0], 'sectionEnd': esec[1], 'weeks': weeks\n          }] : []\n        }) : []\n      })\n    }) : []\n  })\n}) : [];\nlet keyOf = fn(r) { str(r['day']) + '|' + str(r['sectionStart']) + '|' + str(r['sectionEnd']) + '|' + r['name'] + '|' + r['teacher'] + '|' + r['room'] + '|' + join(map(r['weeks'], fn(w) { str(w) }), ',') };\nmap(filter(range(0, len(all)), fn(i) { len(filter(range(0, i), fn(j) { keyOf(all[j]) == keyOf(all[i]) })) == 0 }), fn(i) { all[i] })",
     "gradeRows": "let blocks = regexAll(body, '<ul[^>]*class=\"[^\"]*term_score[^\"]*\"[^>]*>([\\\\s\\\\S]*?)</ul>', 1);\nflatMap(blocks, fn(blk) {\n  let items = map(regexAll(blk, '<li[^>]*>([\\\\s\\\\S]*?)</li>', 1), fn(x) { trim(stripTags(x)) });\n  (len(items) >= 6 && trim(items[0]) != '') ? [{\n    'term': trim(items[0]),\n    'code': regexFirst(items[1], '【([^】]+)】', 1),\n    'name': trim(regexReplace(items[1], '^【[^】]*】\\\\s*', '')),\n    'type': len(items) > 2 ? trim(items[2]) : '',\n    'method': len(items) > 3 ? trim(items[3]) : '',\n    'credits': len(items) > 4 ? trim(items[4]) : '',\n    'exam': len(items) > 5 ? trim(items[5]) : '',\n    'retake': len(items) > 6 ? trim(items[6]) : '',\n    'retry': len(items) > 7 ? trim(items[7]) : '',\n    'final': (len(items) > 7 && trim(items[7]) != '') ? trim(items[7]) : ((len(items) > 6 && trim(items[6]) != '') ? trim(items[6]) : (len(items) > 5 ? trim(items[5]) : ''))\n  }] : []\n})",
-    "examRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) { len(filter(g['cells'], fn(c) { trim(c['text']) == '学期' })) > 0 && len(filter(g['cells'], fn(c) { trim(c['text']) == '考试地点' })) > 0 });\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet header = filter(cells, fn(c) { trim(c['text']) == '学期' });\nlet hr = len(header) > 0 ? header[0]['row'] : 0;\nlet hc = filter(cells, fn(c) { c['row'] == hr });\nlet colOf = fn(label) { let h = filter(hc, fn(x) { trim(x['text']) == label }); len(h) > 0 ? h[0]['col'] : -1 };\nlet cTerm = colOf('学期');\nlet cName = colOf('课程名称');\nlet cType = colOf('课程性质');\nlet cCls = colOf('班级名称');\nlet cWeek = colOf('考试周次');\nlet cTime = colOf('考试时间');\nlet cLoc = colOf('考试地点');\nlet cNo = colOf('小班编号');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\ncName < 0 ? [] : flatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let nm = cellAt(rc, cName);\n  (r > hr && nm != '') ? [{\n    'term': cellAt(rc, cTerm), 'course': nm, 'type': cellAt(rc, cType), 'cls': cellAt(rc, cCls),\n    'week': cellAt(rc, cWeek), 'time': trim(regexReplace(cellAt(rc, cTime), '\\\\s+', ' ')),\n    'location': cellAt(rc, cLoc), 'classNo': cellAt(rc, cNo)\n  }] : []\n})"
+    "examRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) { len(filter(g['cells'], fn(c) { trim(c['text']) == '学期' })) > 0 && len(filter(g['cells'], fn(c) { trim(c['text']) == '考试地点' })) > 0 });\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet header = filter(cells, fn(c) { trim(c['text']) == '学期' });\nlet hr = len(header) > 0 ? header[0]['row'] : 0;\nlet hc = filter(cells, fn(c) { c['row'] == hr });\nlet colOf = fn(label) { let h = filter(hc, fn(x) { trim(x['text']) == label }); len(h) > 0 ? h[0]['col'] : -1 };\nlet cTerm = colOf('学期');\nlet cName = colOf('课程名称');\nlet cType = colOf('课程性质');\nlet cCls = colOf('班级名称');\nlet cWeek = colOf('考试周次');\nlet cTime = colOf('考试时间');\nlet cLoc = colOf('考试地点');\nlet cNo = colOf('小班编号');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\ncName < 0 ? [] : flatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let nm = cellAt(rc, cName);\n  (r > hr && nm != '') ? [{\n    'term': cellAt(rc, cTerm), 'course': nm, 'type': cellAt(rc, cType), 'cls': cellAt(rc, cCls),\n    'week': cellAt(rc, cWeek), 'time': trim(regexReplace(cellAt(rc, cTime), '\\\\s+', ' ')),\n    'location': cellAt(rc, cLoc), 'classNo': cellAt(rc, cNo)\n  }] : []\n})",
+    "makeupRows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) { len(filter(g['cells'], fn(c) { trim(c['text']) == '学期' })) > 0 && len(filter(g['cells'], fn(c) { trim(c['text']) == '课程编号' })) > 0 && len(filter(g['cells'], fn(c) { trim(c['text']) == '考试地点' })) > 0 });\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet header = filter(cells, fn(c) { trim(c['text']) == '学期' });\nlet hr = len(header) > 0 ? header[0]['row'] : 0;\nlet hc = filter(cells, fn(c) { c['row'] == hr });\nlet colOf = fn(label) { let h = filter(hc, fn(x) { trim(x['text']) == label }); len(h) > 0 ? h[0]['col'] : -1 };\nlet cTerm = colOf('学期');\nlet cCode = colOf('课程编号');\nlet cName = colOf('课程名称');\nlet cType = colOf('课程要求');\nlet cWeek = colOf('考试周次');\nlet cTime = colOf('考试时间');\nlet cLoc = colOf('考试地点');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\ncName < 0 ? [] : flatMap(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  let nm = cellAt(rc, cName);\n  (r > hr && nm != '') ? [{\n    'term': cellAt(rc, cTerm), 'code': cellAt(rc, cCode), 'course': nm, 'type': cellAt(rc, cType),\n    'week': cellAt(rc, cWeek), 'time': trim(regexReplace(cellAt(rc, cTime), '\\\\s+', ' ')),\n    'location': cellAt(rc, cLoc)\n  }] : []\n})"
   },
   "captcha_models": {
     "ecjtu": {
@@ -253,7 +254,23 @@
         "url": "trim(baseUrl) + '/examArrange/stuExam_findTerm.action'",
         "raw": true
       },
-      "rows": "examRows",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "trim(baseUrl) + '/examArrange/stuBKExam_stuBKExam.action?term=' + targetTerm",
+            "raw": true,
+            "acceptHttpError": true
+          },
+          "outputs": [
+            [
+              "bkRows",
+              "makeupRows"
+            ]
+          ]
+        }
+      ],
+      "rows": "let normalRows = map(examRows, fn(r) { {'term': r['term'], 'course': r['course'], 'type': r['type'], 'cls': r['cls'], 'week': r['week'], 'time': r['time'], 'location': r['location'], 'classNo': r['classNo'], 'code': '', 'kind': ''} });\nlet bkRows2 = map(bkRows, fn(r) { {'term': r['term'], 'course': r['course'], 'type': r['type'], 'cls': '', 'week': r['week'], 'time': r['time'], 'location': r['location'], 'classNo': '', 'code': r['code'], 'kind': '补考'} });\nflatMap([normalRows, bkRows2], fn(x) { x })",
       "rowTitle": "row['course']",
       "columns": [
         {
@@ -267,12 +284,21 @@
           "expr": "row['location']"
         },
         {
+          "label": "类型",
+          "expr": "row['kind']",
+          "key": "examName"
+        },
+        {
           "label": "学期",
           "expr": "row['term']"
         },
         {
           "label": "课程名称",
           "expr": "row['course']"
+        },
+        {
+          "label": "课程编号",
+          "expr": "row['code']"
         },
         {
           "label": "课程性质",

@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "exams_empty",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table id=\"grid9003\" class=\"gridtable\"><thead><tr><th>课程序号</th><th>课程名称</th><th>考试类别</th><th>考试日期</th><th>考试安排</th><th>考试地点</th><th>考试情况</th><th>考试形式</th><th>其它说明</th></tr></thead><tbody><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></tbody></table>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

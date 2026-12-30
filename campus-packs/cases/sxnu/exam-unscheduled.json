@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "exam-unscheduled",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "body": "<table id=\"dataList\"><tr><th>序号</th><th>校区</th><th>考试校区</th><th>考试场次</th><th>课程编号</th><th>课程名称</th><th>授课教师</th><th>考试时间</th><th>考场</th><th>座位号</th><th>准考证号</th><th>备注</th><th>操作</th></tr><tr><td>1</td><td>示例校区</td><td>示例考区</td><td>期末考试</td><td>EXAMPLE</td><td>示例考试</td><td>示例教师</td><td>2028-01-12 09:00-11:00</td><td>示例考场</td><td>9</td><td></td><td></td><td></td></tr><tr><td>2</td><td>示例校区</td><td>示例考区</td><td>期末考试</td><td>EXAMPLE</td><td>待排考课程2</td><td>示例教师</td><td></td><td>示例考场</td><td>9</td><td></td><td></td><td></td></tr><tr><td>3</td><td>示例校区</td><td>示例考区</td><td>期末考试</td><td>EXAMPLE</td><td>待排考课程3</td><td>示例教师</td><td>未安排</td><td>示例考场</td><td>9</td><td></td><td></td><td></td></tr><tr><td>4</td><td>示例校区</td><td>示例考区</td><td>期末考试</td><td>EXAMPLE</td><td>待排考课程4</td><td>示例教师</td><td>待定</td><td>示例考场</td><td>9</td><td></td><td></td><td></td></tr><tr><td>5</td><td>示例校区</td><td>示例考区</td><td>期末考试</td><td>EXAMPLE</td><td>待排考课程5</td><td>示例教师</td><td>暂未安排</td><td>示例考场</td><td>9</td><td></td><td></td><td></td></tr><tr><td>6</td><td>示例校区</td><td>示例考区</td><td>期末考试</td><td>EXAMPLE</td><td>待排考课程6</td><td>示例教师</td><td>未排考</td><td>示例考场</td><td>9</td><td></td><td></td><td></td></tr></table>",
+    "httpStatus": 200
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例考试",
+        "fields": {
+          "time": "2028-01-12 09:00-11:00",
+          "location": "示例考场",
+          "seat": "9",
+          "examName": "期末考试"
+        }
+      }
+    ]
+  }
+}

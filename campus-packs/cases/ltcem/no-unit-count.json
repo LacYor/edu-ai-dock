@@ -1,0 +1,45 @@
+{
+  "format": 1,
+  "id": "no-unit-count",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><script>\ntable0.marshalTable(1, 1, 18);\nvar teachers = \"\";\nvar actTeachers = [{\"id\":\"T9\",\"name\":\"王老师\"}];var actTeacherName = [\"王老师\"];\nactivity = new TaskActivity(\"F9000\",\"机械制图\",actTeacherName.join(\",\"),\"F9000\",\"机械制图\",\"R9\",\"教三-101\",\"111111111111111111\");\nindex = 0*unitCount + 11; table0.activities[index] = activity;\n</script></html>"
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "name": "机械制图",
+        "teacher": "王老师",
+        "room": "教三-101",
+        "day": 1,
+        "sections": [
+          12,
+          12
+        ],
+        "weeks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          9,
+          10,
+          11,
+          12,
+          13,
+          14,
+          15,
+          16,
+          17,
+          18
+        ]
+      }
+    ]
+  }
+}

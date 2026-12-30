@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "timetable-complete",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": [
+      {
+        "KEY": "xq2_1",
+        "KSJC": "3",
+        "JSJC": "4",
+        "SKSJ": "示例课程\n[示例教师]\n[1-5周]"
+      }
+    ]
+  },
+  "expect": true
+}

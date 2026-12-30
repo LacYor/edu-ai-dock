@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "exams-empty",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "total": 0,
+      "rows": []
+    }
+  },
+  "expect": true
+}

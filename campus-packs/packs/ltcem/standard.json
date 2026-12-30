@@ -1,0 +1,228 @@
+{
+  "protocol_version": 2,
+  "id": "ltcem",
+  "name": "辽宁开放大学（辽宁装备制造职业技术学院）",
+  "description": "辽宁开放大学（辽宁装备制造职业技术学院）统一身份认证（学号 + 密码）自动登录，同步金智 EAMS 教务学期课表。教务端仅校园网（或校内网络）可访问，公网访问返回 503。",
+  "version": "1.0.0",
+  "maintainer": "shuangjiang889",
+  "category": "school",
+  "fields": [
+    {
+      "key": "username",
+      "label": "学号",
+      "kind": "text",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "password",
+      "label": "统一身份认证密码",
+      "kind": "secret",
+      "required": true,
+      "default": "",
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务系统地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://gzjwxt.ltcem.com/eams",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "origin": "let u = regexReplace(trim(str(baseUrl)), '/+$', ''); let i = indexOf(u, '/eams'); let s = indexOf(u, '://'); let r = substring(u, s + 3); let sl = indexOf(r, '/'); i > 0 ? substring(u, 0, i) : (sl >= 0 ? substring(u, 0, s + 3 + sl) : u)",
+    "eamsBase": "origin + '/eams'",
+    "ssoBase": "'https://sso.ltcem.com'",
+    "serviceUrl": "origin + '/eams/loginExt.action'",
+    "ssoLoginUrl": "ssoBase + '/login?service=' + urlEncode(serviceUrl)",
+    "hasCasFields": "fn(b) { regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-croypto[\"\\']', 0) != '' && regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-page-flowkey[\"\\']', 0) != '' }",
+    "extractCroypto": "fn(b) { trim(regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-croypto[\"\\'][^>]*>([^<]*)<', 1)) }",
+    "extractExecution": "fn(b) { trim(regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-page-flowkey[\"\\'][^>]*>([^<]*)<', 1)) }",
+    "extractLoginError": "fn(b) { let m = regexFirst(b, '(?i)id\\s*=\\s*[\"\\']login-error-msg[\"\\'][^>]*>([\\s\\S]*?)</', 1); trim(stripTags(m)) }",
+    "hasLoginError": "fn(b) { len(extractLoginError(b)) > 0 }"
+  },
+  "login": {
+    "attempts": 1,
+    "steps": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "ssoLoginUrl",
+          "raw": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'"
+          }
+        },
+        "outputs": [
+          [
+            "casUrl",
+            "finalUrl"
+          ],
+          [
+            "loginCroypto",
+            "extractCroypto(body)"
+          ],
+          [
+            "loginExecution",
+            "extractExecution(body)"
+          ]
+        ],
+        "check": "hasCasFields(body)",
+        "message": "'统一身份认证页面加载失败，请稍后重试'",
+        "error": "统一身份认证页面加载失败，请稍后重试"
+      },
+      {
+        "request": {
+          "method": "POST",
+          "url": "casUrl",
+          "raw": true,
+          "acceptHttpError": true,
+          "headers": {
+            "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+            "Origin": "ssoBase",
+            "Referer": "casUrl"
+          },
+          "body": [
+            [
+              "username",
+              "trim(str(username))"
+            ],
+            [
+              "password",
+              "aesEcbEncrypt(str(password), base64DecodeBytes(loginCroypto))"
+            ],
+            [
+              "type",
+              "'UsernamePassword'"
+            ],
+            [
+              "_eventId",
+              "'submit'"
+            ],
+            [
+              "geolocation",
+              "''"
+            ],
+            [
+              "execution",
+              "loginExecution"
+            ],
+            [
+              "captcha_code",
+              "''"
+            ],
+            [
+              "rememberMe",
+              "'false'"
+            ],
+            [
+              "croypto",
+              "loginCroypto"
+            ],
+            [
+              "captcha_payload",
+              "aesEcbEncrypt('{}', base64DecodeBytes(loginCroypto))"
+            ]
+          ]
+        },
+        "check": "!hasCasFields(body) && contains(str(finalUrl), origin)",
+        "message": "extractLoginError(body)",
+        "error": "统一身份认证登录失败，请检查学号与密码"
+      }
+    ],
+    "success": "httpStatus == 200 && contains(str(finalUrl), origin) && !hasCasFields(body)",
+    "error": "辽宁开放大学统一身份认证登录失败，请检查学号与密码。教务端仅校园网（或校内网络）可访问，公网访问会返回 503。",
+    "sessionExpired": "httpStatus == 401 || hasCasFields(body) || contains(str(finalUrl), 'sso.ltcem.com')",
+    "stop": "let m = extractLoginError(body); contains(m, '密码') || contains(m, '锁定') || contains(m, '冻结') || contains(m, '不存在') || contains(m, '错误')"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "eamsBase + '/courseTableForStd.action'",
+        "raw": true,
+        "acceptHttpError": true,
+        "headers": {
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "eamsBase + '/home.action'"
+        }
+      },
+      "check": "httpStatus == 200 && !hasCasFields(body) && regexFirst(body, 'semesterCalendar\\([^)]*value\\s*:\\s*[\"\\']?(\\d+)', 1) != '' && regexFirst(body, 'addInput\\(form,\\s*[\"\\']?ids[\"\\']?,\\s*[\"\\']?(\\d+)', 1) != ''",
+      "message": "'教务课表页缺少学期或学号标识，请确认已开通教务权限并在校园网内访问'",
+      "error": "教务系统课表页面加载失败。请确认已开通教务权限，并在校园网（或校内网络）内访问；公网访问教务端会返回 503。",
+      "outputs": [
+        [
+          "semesterId",
+          "regexFirst(body, 'semesterCalendar\\([^)]*value\\s*:\\s*[\"\\']?(\\d+)', 1)"
+        ],
+        [
+          "studentId",
+          "regexFirst(body, 'addInput\\(form,\\s*[\"\\']?ids[\"\\']?,\\s*[\"\\']?(\\d+)', 1)"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/courseTableForStd!courseTable.action'",
+        "headers": {
+          "Referer": "eamsBase + '/courseTableForStd.action'"
+        },
+        "body": [
+          [
+            "ignoreHead",
+            "'1'"
+          ],
+          [
+            "semester.id",
+            "semesterId"
+          ],
+          [
+            "setting.kind",
+            "'std'"
+          ],
+          [
+            "startWeek",
+            "''"
+          ],
+          [
+            "ids",
+            "studentId"
+          ]
+        ],
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "once": true,
+      "probe": false,
+      "check": "httpStatus == 200 && (contains(body, 'unitCount') || contains(body, 'marshalTable(') || contains(body, 'new TaskActivity(')) && !hasCasFields(body)",
+      "message": "'未读取到课表数据，请确认当前学期已发布课表'",
+      "error": "未读取到课表数据，请确认当前学期已发布课表",
+      "term": "semesterId",
+      "maxSections": "12",
+      "mergeAdjacent": true,
+      "rows": "let blocks = filter(split(body, 'var teachers ='), fn(b) { contains(b, 'new TaskActivity') });\nlet settings = map(regexAll(body, 'table(\\d+)\\.marshalTable\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)', 0), fn(m) {\n  { table: regexFirst(m, 'table(\\d+)', 1), from: int(regexFirst(m, '\\.marshalTable\\(\\s*(\\d+)', 1)), end: int(regexFirst(m, ',\\s*(\\d+)\\s*\\)', 1)) }\n});\nlet unitCountText = regexFirst(body, 'var\\s+unitCount\\s*=\\s*(\\d+)', 1);\nlet unitCount = len(unitCountText) > 0 ? int(unitCountText) : 12;\nflatMap(blocks, fn(block) {\n  let argsPattern = 'actTeacherName\\.join\\([\\s\\S]*?\\)\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([01]{1,54})\"';\n  let name = trim(regexAll(block, argsPattern, 2)[0]);\n  let roomId = trim(regexAll(block, argsPattern, 3)[0]);\n  let location = trim(regexAll(block, argsPattern, 4)[0]);\n  let bits = regexAll(block, argsPattern, 5)[0];\n  let teacherText = regexFirst(block, 'var\\s+actTeachers\\s*=\\s*(\\[[\\s\\S]*?\\]);', 1);\n  let teacher = join(regexAll(teacherText, '\"?name\"?\\s*:\\s*\"([^\"]*)\"', 1), '、');\n  let actCells = regexAll(block, 'index\\s*=\\s*(\\d+)\\s*\\*\\s*unitCount\\s*\\+\\s*(\\d+)\\s*;\\s*table(\\d+)\\.activities', 0);\n  len(name) > 0 && len(bits) > 0 ? flatMap(actCells, fn(ac) {\n    let day = int(regexFirst(ac, 'index\\s*=\\s*(\\d+)\\s*\\*', 1)) + 1;\n    let sec = int(regexFirst(ac, '\\+\\s*(\\d+)\\s*;', 1)) + 1;\n    let tid = regexFirst(ac, 'table(\\d+)\\.activities', 1);\n    let cfgs = filter(settings, fn(s) { str(s['table']) == str(tid) });\n    let cfg = len(cfgs) > 0 ? cfgs[0] : null;\n    let weeks = cfg == null ? [] : map(filter(range(1, int(cfg['end']) + 1), fn(w) { charAt(bits, int(cfg['from']) + w - 2) == '1' }), fn(w) { w });\n    day >= 1 && day <= 7 && sec >= 1 && sec <= int(unitCount) && len(weeks) > 0 ? [{\n      name: name, teacher: teacher, room: location, day: day,\n      startSection: sec, endSection: sec, weeks: weeks\n    }] : []\n  }) : []\n})",
+      "row": {
+        "name": "pick(row, ['name'])",
+        "code": "''",
+        "group": "''",
+        "teacher": "pick(row, ['teacher'])",
+        "room": "pick(row, ['room'])",
+        "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
+        "note": "''",
+        "day": "int(pick(row, ['day']))",
+        "weeks": "row['weeks']"
+      }
+    }
+  ]
+}

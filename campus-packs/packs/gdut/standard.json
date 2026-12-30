@@ -3,7 +3,7 @@
   "id": "gdut",
   "name": "广东工业大学教务",
   "description": "广东工业大学教学管理系统（jxfw.gdut.edu.cn）：使用统一身份认证学号密码自动登录，一次请求同步整学期课表（含开学日期与作息时间），支持成绩查询与考试安排。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "maintainer": "社区贡献者",
   "category": "school",
   "fields": [
@@ -28,6 +28,14 @@
       "required": true,
       "default": "https://jxfw.gdut.edu.cn",
       "group": "教务设置"
+    },
+    {
+      "key": "weeks",
+      "label": "总周数",
+      "kind": "text",
+      "required": false,
+      "default": "20",
+      "group": "教务设置"
     }
   ],
   "defs": {
@@ -40,7 +48,8 @@
     "termCode": "let d = today(); let y = int(substring(d, 0, 4)); let m = int(substring(d, 5, 7)); let autumn = m >= 7 || m <= 1; let sy = autumn ? (m <= 1 ? y - 1 : y) : y - 1; str(sy) + (autumn ? '01' : '02')",
     "prevTermCode": "let t = termCode; let half = takeLast(t, 2); let y = int(substring(t, 0, 4)); half == '01' ? str(y - 1) + '02' : str(y) + '01'",
     "parseSections": "fn(raw) {\n  let text = replace(replace(trim(str(raw)), '第', ''), '节', '');\n  let noSpace = regexReplace(text, '\\\\s+', '');\n  let comma = regexReplace(noSpace, '[，、]', ',');\n  let norm = regexReplace(comma, '[—~－至到]', '-');\n  let compact = len(norm) == 4 && len(regexFirst(norm, '^\\\\d{4}$', 0)) > 0;\n  let c1 = compact ? int(substring(norm, 0, 2)) : 0;\n  let c2 = compact ? int(substring(norm, 2, 4)) : 0;\n  let p = sections(norm, '');\n  let s = regexFirst(norm, '^\\\\d{1,2}$', 1);\n  compact ? [c1, c2] : (p != null ? p : (len(s) > 0 ? [int(s), int(s)] : []))\n}",
-    "weekList": "fn(raw) { let ws = weekRanges(regexReplace(trim(str(raw)), '\\\\s+', ',')); filter(range(1, 31), fn(w) { has(ws, w) }) }"
+    "weekList": "fn(raw) { let ws = weekRanges(regexReplace(trim(str(raw)), '\\\\s+', ',')); filter(range(1, 31), fn(w) { has(ws, w) }) }",
+    "weeks": "'20'"
   },
   "login": {
     "attempts": 1,
@@ -187,6 +196,7 @@
       },
       "once": true,
       "probe": false,
+      "totalWeeks": "let n = trim(str(weeks)); len(regexFirst(n, '^[0-9]{1,2}$', 0)) > 0 && int(n) > 0 ? min(max(int(n), 1), 30) : 20",
       "check": "httpStatus == 200 && contains(body, '学生个人学期课表') && !contains(body, '统一认证中心登录') && (regexFirst(body, 'var\\\\s+kbxx\\\\s*=', 0) != '' || contains(body, '还未开放') || contains(body, '请稍后查询'))",
       "message": "contains(body, '统一认证中心登录') ? '登录状态已失效，请重新同步' : ''",
       "error": "无法读取学期课表页面，请稍后重试",

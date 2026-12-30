@@ -1,0 +1,155 @@
+{
+  "protocol_version": 2,
+  "id": "ahmu",
+  "version": "1.0.0",
+  "authProfiles": {
+    "academic": {
+      "mode": "standard",
+      "label": "教务账号"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "classrooms",
+      "kind": "records",
+      "auth": "academic",
+      "title": "空教室查询",
+      "action": "查询空教室",
+      "parameters": [
+        {
+          "key": "date",
+          "label": "日期",
+          "widget": "date"
+        },
+        {
+          "key": "campus",
+          "label": "校区",
+          "widget": "dropdown",
+          "default": "41",
+          "options": [
+            {
+              "value": "1",
+              "label": "见习"
+            },
+            {
+              "value": "2",
+              "label": "梅山路校区"
+            },
+            {
+              "value": "3",
+              "label": "翡翠路校区"
+            },
+            {
+              "value": "5",
+              "label": "临床学院制"
+            },
+            {
+              "value": "21",
+              "label": "铜陵路校区"
+            },
+            {
+              "value": "41",
+              "label": "新医科中心（杏林路校区）"
+            }
+          ]
+        },
+        {
+          "key": "sections",
+          "label": "节次范围（留空查全天）",
+          "widget": "range",
+          "min": 1,
+          "max": 13,
+          "required": false,
+          "default": ""
+        }
+      ],
+      "pagination": {
+        "size": 200,
+        "maxPages": 10,
+        "total": "int(regexFirst(body, 'pageInfo\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*(\\d+)\\s*\\)', 1))"
+      },
+      "request": {
+        "method": "POST",
+        "url": "eamsBase + '/classroom/apply/free!search.action'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "Accept": "'text/html, */*; q=0.01'",
+          "User-Agent": "'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36'",
+          "Referer": "eamsBase + '/classroom/apply/free.action'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Cookie": "trim(cookie)"
+        },
+        "body": [
+          [
+            "classroom.campus.id",
+            "query['campus']"
+          ],
+          [
+            "cycleTime.cycleCount",
+            "'1'"
+          ],
+          [
+            "cycleTime.cycleType",
+            "'1'"
+          ],
+          [
+            "cycleTime.dateBegin",
+            "query['date']"
+          ],
+          [
+            "cycleTime.dateEnd",
+            "query['date']"
+          ],
+          [
+            "roomApplyTimeType",
+            "let p = split(trim(str(query['sections'])), '-'); len(p) == 2 && len(trim(p[0])) > 0 && len(trim(p[1])) > 0 ? '0' : '1'"
+          ],
+          [
+            "timeBegin",
+            "let p = split(trim(str(query['sections'])), '-'); len(p) == 2 && len(trim(p[0])) > 0 && len(trim(p[1])) > 0 ? trim(p[0]) : '08:00'"
+          ],
+          [
+            "timeEnd",
+            "let p = split(trim(str(query['sections'])), '-'); len(p) == 2 && len(trim(p[0])) > 0 && len(trim(p[1])) > 0 ? trim(p[1]) : '22:00'"
+          ],
+          [
+            "pageNo",
+            "str(page)"
+          ],
+          [
+            "pageSize",
+            "str(pageSize)"
+          ]
+        ],
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "len(regexFirst(body, 'pageInfo\\(\\s*\\d+\\s*,\\s*\\d+\\s*,\\s*\\d+\\s*\\)', 0)) > 0",
+      "message": "len(regexFirst(body, 'id=\"loginForm\"', 0)) > 0 ? '教务登录状态已失效：请重新登录教务并导入 Cookie' : ''",
+      "error": "空教室查询失败：登录状态可能已失效，请稍后重试",
+      "rows": "let grids = htmlGrids(body);\nlet target = filter(grids, fn(g) {\n  let cells = g['cells'];\n  len(filter(cells, fn(c) { trim(c['text']) == '名称' })) > 0 && len(filter(cells, fn(c) { trim(c['text']) == '容量' })) > 0\n});\nlet cells = len(target) > 0 ? target[0]['cells'] : [];\nlet rows = len(target) > 0 ? target[0]['rows'] : [];\nlet headerHit = filter(cells, fn(c) { trim(c['text']) == '名称' });\nlet headerRow = len(headerHit) > 0 ? headerHit[0]['row'] : -1;\nlet headerCells = filter(cells, fn(c) { c['row'] == headerRow });\nlet colOf = fn(label) { let hit = filter(headerCells, fn(h) { trim(h['text']) == label }); len(hit) > 0 ? hit[0]['col'] : -1 };\nlet cName = colOf('名称');\nlet cBuilding = colOf('教学楼');\nlet cCampus = colOf('校区');\nlet cType = colOf('教室设备配置');\nlet cCap = colOf('容量');\nlet cellAt = fn(rc, col) { let hit = filter(rc, fn(c) { c['col'] == col }); len(hit) > 0 ? trim(hit[0]['text']) : '' };\nheaderRow < 0 ? [] : flatMap(filter(rows, fn(rc) {\n  let r = len(rc) > 0 ? rc[0]['row'] : -1;\n  r > headerRow && len(cellAt(rc, cName)) > 0\n}), fn(rc) [{\n  'title': cellAt(rc, cName), 'campus': cellAt(rc, cCampus), 'building': cellAt(rc, cBuilding),\n  'usage': cellAt(rc, cType), 'capacity': cellAt(rc, cCap)\n}])",
+      "rowTitle": "row['title']",
+      "columns": [
+        {
+          "key": "campus",
+          "label": "校区",
+          "expr": "row['campus']"
+        },
+        {
+          "key": "building",
+          "label": "教学楼",
+          "expr": "row['building']"
+        },
+        {
+          "key": "capacity",
+          "label": "容量",
+          "expr": "row['capacity']"
+        },
+        {
+          "label": "教室类型",
+          "expr": "row['usage']"
+        }
+      ]
+    }
+  ]
+}

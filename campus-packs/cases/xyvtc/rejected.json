@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><title>统一身份认证</title></head><body><input id=\"yhm\"><input id=\"mm\"></body></html>"
+  },
+  "expect": false
+}

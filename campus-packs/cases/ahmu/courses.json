@@ -1,0 +1,75 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<script type=\"text/javascript\">\n\tvar unitCount = 11;\n\tvar teachers = [{id:101,name:\"张老师\",lab:false}];\n\tvar actTeachers = [{id:101,name:\"张老师\",lab:false}];\n\tactivity = new TaskActivity(actTeacherId.join(','),actTeacherName.join(','),\"TMP001(0001)\",\"示例课程甲\",\"1001\",\"A101(示例校区)\",\"01110100000000000000000000000000000000000000000000000\",null,\"\",assistantName,\"\",\"\");\n\t\tindex =0*unitCount+0;\n\ttable0.activities[index][table0.activities[index].length]=activity;\n\t\tindex =0*unitCount+1;\n\ttable0.activities[index][table0.activities[index].length]=activity;\n\tvar teachers = [{id:102,name:\"李老师\",lab:false}];\n\tvar actTeachers = [{id:102,name:\"李老师\",lab:false}];\n\tactivity = new TaskActivity(actTeacherId.join(','),actTeacherName.join(','),\"TMP002(0002)\",\"示例课程乙\",\"1002\",\"B202(东校区)\",\"01001000000000000000000000000000000000000000000000000\",null,\"\",assistantName,\"\",\"\");\n\t\tindex =2*unitCount+4;\n\ttable0.activities[index][table0.activities[index].length]=activity;\n\t\tindex =2*unitCount+5;\n\ttable0.activities[index][table0.activities[index].length]=activity;\n\ttable0.marshalTable(2,1,20);\n</script>"
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "name": "示例课程甲",
+        "teacher": "张老师",
+        "room": "A101",
+        "day": 1,
+        "sections": [
+          1,
+          1
+        ],
+        "weeks": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "name": "示例课程甲",
+        "teacher": "张老师",
+        "room": "A101",
+        "day": 1,
+        "sections": [
+          2,
+          2
+        ],
+        "weeks": [
+          1,
+          2,
+          3,
+          5
+        ]
+      },
+      {
+        "name": "示例课程乙",
+        "teacher": "李老师",
+        "room": "B202",
+        "day": 3,
+        "sections": [
+          5,
+          5
+        ],
+        "weeks": [
+          1,
+          4
+        ]
+      },
+      {
+        "name": "示例课程乙",
+        "teacher": "李老师",
+        "room": "B202",
+        "day": 3,
+        "sections": [
+          6,
+          6
+        ],
+        "weeks": [
+          1,
+          4
+        ]
+      }
+    ]
+  }
+}

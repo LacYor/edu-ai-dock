@@ -1,0 +1,57 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "currentPage": 1,
+      "showCount": 100,
+      "totalResult": 2,
+      "items": [
+        {
+          "kcmc": "示例课程甲",
+          "kch": "TMP001",
+          "kssj": "2027-01-12(08:40-10:40)",
+          "cdmc": "C112",
+          "cdxqmc": "下沙",
+          "ksfs": "闭卷",
+          "ksmc": "示例学部集中排考"
+        },
+        {
+          "kcmc": "示例课程乙",
+          "kch": "TMP002",
+          "kssj": "2027-01-05(08:40-15:10)",
+          "cdmc": "下沙校区机房",
+          "cdxqmc": "下沙",
+          "ksfs": "上机",
+          "ksmc": "示例学部集中排考"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "time": "2027-01-12 08:40-10:40",
+          "location": "下沙 C112",
+          "examName": "闭卷",
+          "note": "示例学部集中排考"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "time": "2027-01-05 08:40-15:10",
+          "location": "下沙校区机房",
+          "examName": "上机",
+          "note": "示例学部集中排考"
+        }
+      }
+    ]
+  }
+}

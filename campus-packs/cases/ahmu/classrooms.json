@@ -1,0 +1,31 @@
+{
+  "format": 1,
+  "id": "classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<div class=\"grid\">\n<table id=\"grid9001\" class=\"gridtable\"><thead><tr><th>序号</th><th>名称</th><th>教学楼</th><th>校区</th><th>教室设备配置</th><th>容量</th></tr></thead><tbody><tr><td>1</td><td>示例教室A101</td><td>示例楼</td><td>示例校区</td><td>多媒体</td><td>60</td></tr><tr><td>2</td><td>示例教室B202</td><td></td><td>示例校区</td><td></td><td>30</td></tr></tbody></table>\n<script>page_grid9001.pageInfo(1,200,2);</script>\n</div>"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例教室A101",
+        "fields": {
+          "campus": "示例校区",
+          "building": "示例楼",
+          "capacity": "60"
+        }
+      },
+      {
+        "title": "示例教室B202",
+        "fields": {
+          "campus": "示例校区",
+          "capacity": "30"
+        }
+      }
+    ]
+  }
+}

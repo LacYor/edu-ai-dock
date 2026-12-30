@@ -1,0 +1,67 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "currentPage": 1,
+      "showCount": 100,
+      "totalResult": 2,
+      "items": [
+        {
+          "kcmc": "示例课程甲",
+          "kch": "TMP001",
+          "cj": "92",
+          "bfzcj": "92",
+          "jd": "4.20",
+          "xf": "2.0",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "必修",
+          "kclbmc": "普通共同课"
+        },
+        {
+          "kcmc": "示例课程乙",
+          "kch": "TMP002",
+          "cj": "良好",
+          "bfzcj": "85",
+          "jd": "3.50",
+          "xf": "1.5",
+          "xnmmc": "2026-2027",
+          "xqmmc": "2",
+          "kcxzmc": "选修",
+          "kclbmc": "通识课"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "score": "92",
+          "gpa": "4.20",
+          "credits": "2.0",
+          "term": "2026-2027 1",
+          "type": "必修",
+          "category": "普通共同课"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "score": "良好",
+          "gpa": "3.50",
+          "credits": "1.5",
+          "term": "2026-2027 2",
+          "type": "选修",
+          "category": "通识课"
+        }
+      }
+    ]
+  }
+}

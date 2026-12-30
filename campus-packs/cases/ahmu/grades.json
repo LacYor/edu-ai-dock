@@ -1,0 +1,33 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<table class=\"gridtable\"><thead><tr><th>学年度</th><th>学期</th><th>门数</th><th>总学分</th><th>绩点类型</th><th>绩点</th></tr></thead><tbody><tr><td>在校汇总</td><td>2</td><td>3.5</td><td>平均学分绩点</td><td>3.2</td></tr></tbody></table>\n<table id=\"grid9001\" class=\"gridtable\"><thead><tr><th>学年学期</th><th>课程代码</th><th>课程序号</th><th>课程名称</th><th>授课教师</th><th>课程类别</th><th>考核方式</th><th>学分</th><th>期末成绩</th><th>平时成绩</th><th>总评成绩</th><th>最终</th><th>绩点</th></tr></thead><tbody><tr><td>2025-2026 1</td><td>TMP001</td><td>TMP001.01</td><td>示例课程甲</td><td>张三</td><td>专业基础</td><td>考试</td><td>2</td><td>70</td><td>90</td><td>80</td><td>80</td><td>3</td></tr><tr><td>2025-2026 1</td><td>TMP002</td><td>TMP002.02</td><td>示例课程乙</td><td>李四</td><td>通识教育</td><td>考查</td><td>1.5</td><td></td><td></td><td>良好</td><td></td><td>3.5</td></tr></tbody></table>"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "score": "80",
+          "credits": "2",
+          "term": "2025-2026 1",
+          "category": "专业基础"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "score": "良好",
+          "credits": "1.5",
+          "term": "2025-2026 1",
+          "category": "通识教育"
+        }
+      }
+    ]
+  }
+}

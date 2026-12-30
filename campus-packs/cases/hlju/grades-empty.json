@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "grades-empty",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": 200,
+      "content": {
+        "total": 0,
+        "list": []
+      }
+    }
+  },
+  "expect": true
+}

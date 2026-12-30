@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "timetable-empty",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": []
+  },
+  "expect": true
+}
