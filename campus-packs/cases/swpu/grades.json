@@ -1,0 +1,132 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "xscjcx": {
+          "totalSize": 4,
+          "pageNumber": 1,
+          "pageSize": 100,
+          "rows": [
+            {
+              "KCM": "示例精细化学品",
+              "KCH": "DEMO3001",
+              "KXH": "2002",
+              "XSZCJMC": "89",
+              "ZCJ": 89.0,
+              "XF": 2.0,
+              "XFJD": 3.9,
+              "XNXQDM": "2099-2100-1",
+              "XNXQDM_DISPLAY": "2099-2100学年 秋季学期",
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "CXCKDM_DISPLAY": "初修",
+              "KSLXDM_DISPLAY": "考试",
+              "SFJG_DISPLAY": "是",
+              "XH": "209900000001"
+            },
+            {
+              "KCM": "示例艺术鉴赏",
+              "KCH": "DEMO3002",
+              "KXH": "2001",
+              "XSZCJMC": "60",
+              "ZCJ": 60.0,
+              "XF": 1.5,
+              "XFJD": 0.0,
+              "XNXQDM": "2098-2099-2",
+              "XNXQDM_DISPLAY": "2098-2099学年 春季学期",
+              "KCXZDM_DISPLAY": "任选",
+              "KCLBDM_DISPLAY": "通识任选",
+              "CXCKDM_DISPLAY": "补考",
+              "KSLXDM_DISPLAY": "考试",
+              "SFJG_DISPLAY": "是"
+            },
+            {
+              "KCM": "示例劳动教育",
+              "KCH": "DEMO3003",
+              "KXH": "2005",
+              "XSZCJMC": "优秀",
+              "ZCJ": 95.0,
+              "XF": 2.5,
+              "XFJD": null,
+              "XNXQDM": "2099-2100-1",
+              "XNXQDM_DISPLAY": "2099-2100学年 秋季学期",
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "通识必修",
+              "CXCKDM_DISPLAY": "初修",
+              "KSLXDM_DISPLAY": "考查",
+              "SFJG_DISPLAY": "是"
+            },
+            {
+              "KCM": "示例数值方法",
+              "KCH": "DEMO3004",
+              "KXH": "2006",
+              "XSZCJMC": null,
+              "ZCJ": 76.5,
+              "XF": 3,
+              "XFJD": 2.6,
+              "XNXQDM": "2099-2100-1",
+              "XNXQDM_DISPLAY": "2099-2100学年 秋季学期",
+              "KCXZDM_DISPLAY": "限选",
+              "KCLBDM_DISPLAY": "专业限选",
+              "CXCKDM_DISPLAY": "初修",
+              "KSLXDM_DISPLAY": "考试",
+              "SFJG_DISPLAY": "是"
+            }
+          ]
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/cjcx/modules/cjcx/xscjcx.do"
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "title": "示例精细化学品",
+        "fields": {
+          "term": "2099-2100-1",
+          "score": "89",
+          "credits": "2",
+          "type": "必修",
+          "category": "专业必修"
+        }
+      },
+      {
+        "title": "示例艺术鉴赏",
+        "fields": {
+          "term": "2098-2099-2",
+          "score": "60",
+          "credits": "1.5",
+          "type": "任选",
+          "category": "通识任选"
+        }
+      },
+      {
+        "title": "示例劳动教育",
+        "fields": {
+          "term": "2099-2100-1",
+          "score": "优秀",
+          "credits": "2.5",
+          "type": "必修",
+          "category": "通识必修"
+        }
+      },
+      {
+        "title": "示例数值方法",
+        "fields": {
+          "term": "2099-2100-1",
+          "score": "76.5",
+          "credits": "3",
+          "type": "限选",
+          "category": "专业限选"
+        }
+      }
+    ]
+  }
+}

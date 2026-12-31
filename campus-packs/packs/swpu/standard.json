@@ -1,0 +1,401 @@
+{
+  "protocol_version": 2,
+  "id": "swpu",
+  "name": "西南石油大学教务",
+  "description": "西南石油大学教务系统（金智 jwapp，支持成都校本部及同一教务平台校区）：点「前往获取」打开学校官方教务登录页，完成登录进入教务首页后点「导入」带入 Cookie，按学期同步整学期课表，查询全部学期成绩与考试/考核安排。若 Cookie 失效，重新「前往获取」登录导入即可。",
+  "version": "1.0.0",
+  "maintainer": "p3049288904",
+  "category": "school",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "教务 Cookie",
+      "kind": "secret",
+      "required": true,
+      "group": "登录配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务登录地址",
+      "kind": "url",
+      "required": true,
+      "default": "https://deanservices.swpu.edu.cn/jwapp/sys/jwauthapp/login/index.html",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "jwBase": "let o = regexFirst(trim(baseUrl), '^(https?://[^/]+)', 1); let u = regexFirst(trim(baseUrl), '^(https?://[^/]+/jwapp)(?:/|$)', 1); len(u) > 0 ? u : (len(o) > 0 ? o + '/jwapp' : 'https://deanservices.swpu.edu.cn/jwapp')",
+    "activeTerm": "currentTerm",
+    "termYear": "let p = split(str(activeTerm), '-'); (len(p) >= 2 && regexFirst(p[0], '^[0-9]{4}$', 0) != '' && regexFirst(p[1], '^[0-9]{4}$', 0) != '') ? p[0] + '-' + p[1] : str(academicTerm(today())['schoolYear'])",
+    "termNo": "let p = split(str(activeTerm), '-'); (len(p) >= 3 && (p[2] == '1' || p[2] == '2' || p[2] == '3')) ? p[2] : str(academicTerm(today())['number'])",
+    "prevTerm": "fn(t) { let p = split(str(t), '-'); (len(p) >= 3 && regexFirst(p[0], '^[0-9]{4}$', 0) != '') ? (p[2] == '1' ? str(int(p[0]) - 1) + '-' + p[0] + '-2' : p[0] + '-' + str(int(p[0]) + 1) + '-1') : '' }",
+    "nextTerm": "fn(t) { let p = split(str(t), '-'); (len(p) >= 3 && regexFirst(p[0], '^[0-9]{4}$', 0) != '') ? (p[2] == '1' ? p[0] + '-' + str(int(p[0]) + 1) + '-2' : str(int(p[0]) + 1) + '-' + str(int(p[0]) + 2) + '-1') : '' }",
+    "termCandidates": "let cur = str(activeTerm); let p1 = prevTerm(cur); let n1 = nextTerm(cur); let p2 = prevTerm(p1); let n2 = nextTerm(n1); filter([{'activeTerm': p1}, {'activeTerm': n1}, {'activeTerm': p2}, {'activeTerm': n2}], fn(c) { len(c['activeTerm']) > 0 })",
+    "dayOf": "fn(x) { let s = trim(str(x['SKXQ_DISPLAY'])); let n = trim(str(x['SKXQ'])); contains(s, '一') ? 1 : contains(s, '二') ? 2 : contains(s, '三') ? 3 : contains(s, '四') ? 4 : contains(s, '五') ? 5 : contains(s, '六') ? 6 : (contains(s, '日') || contains(s, '天')) ? 7 : (regexFirst(n, '^[1-7]$', 0) != '' ? int(n) : 0) }",
+    "weeksOf": "fn(x) { let t = replace(replace(replace(replace(replace(replace(replace(str(x['ZCMC']), '第', ''), '周', ''), '；', ','), ';', ','), '、', ','), '至', '-'), '，', ','); let norm = replace(replace(replace(replace(replace(t, '～', '-'), '~', '-'), '—', '-'), '–', '-'), '－', '-'); let ws = weekRanges(norm); filter(range(1, 31), fn(w) { has(ws, w) }) }",
+    "isArray": "fn(v) { v == [] || (v != null && v != str(v) && substring(trim(str(v)), 0, 1) == '[') }",
+    "isTimedExam": "fn(r) { let t = trim(str(r['KSSJAPLX'])); t == '01' || t == '1' }",
+    "maxSlot": "let nums = map(timeSlotsList, fn(x) { int(x['number']) }); let mx = flatMap(range(1, 31), fn(n) { has(nums, n) && len(filter(nums, fn(v) { v > n })) == 0 ? [n] : [] }); len(mx) > 0 ? mx[0] : 30"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "jwBase + '/sys/wdkb/*default/index.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+          "Referer": "jwBase + '/sys/homeapp/home/index.html'"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && !contains(str(finalUrl), 'jwauthapp/login')",
+      "error": "课表系统入口加载失败：Cookie 可能已失效，请点「前往获取」重新登录并导入 Cookie"
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/sys/wdkb/modules/jshkcb/dqxnxq.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jwBase + '/sys/wdkb/*default/index.do'"
+        },
+        "body": [
+          [
+            "_",
+            "'1'"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['dqxnxq']; let r = n == null ? null : n['rows']; httpStatus == 200 && str(b['code']) == '0' && r != null && len(r) > 0 && len(trim(str(r[0]['DM']))) > 0",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg', 'message'])); len(m) > 0 ? m : (httpStatus != 200 ? '服务器返回状态码 ' + str(httpStatus) : '未返回有效学期数据')",
+      "error": "读取当前学期失败：Cookie 可能已失效，请点「前往获取」重新登录并导入 Cookie",
+      "outputs": [
+        [
+          "currentTerm",
+          "trim(str(body['datas']['dqxnxq']['rows'][0]['DM']))"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/sys/wdkb/modules/xskcb/cxxljc.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jwBase + '/sys/wdkb/*default/index.do'"
+        },
+        "body": [
+          [
+            "XN",
+            "termYear"
+          ],
+          [
+            "XQ",
+            "termNo"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); httpStatus == 200 && str(b['code']) == '0'",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg', 'message'])); len(m) > 0 ? m : (httpStatus != 200 ? '服务器返回状态码 ' + str(httpStatus) : '未返回校历信息')",
+      "error": "校历信息读取失败：请稍后重试，若多次失败请重新导入 Cookie",
+      "outputs": [
+        [
+          "startDate",
+          "let r = body['datas']['cxxljc']['rows']; let s = (r != null && len(r) > 0 && r[0]['XQKSRQ'] != null) ? substring(trim(str(r[0]['XQKSRQ'])), 0, 10) : ''; regexFirst(s, '^[0-9]{4}-[0-9]{2}-[0-9]{2}$', 0) != '' ? s : ''"
+        ],
+        [
+          "totalWeeks",
+          "let r = body['datas']['cxxljc']['rows']; let v = (r != null && len(r) > 0) ? trim(str(r[0]['ZZC'])) : ''; regexFirst(v, '^[0-9]+$', 0) != '' && int(v) >= 1 && int(v) <= 30 ? int(v) : 20"
+        ]
+      ]
+    },
+    {
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/sys/wdkb/modules/jshkcb/jc.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jwBase + '/sys/wdkb/*default/index.do'"
+        },
+        "body": [
+          [
+            "_",
+            "'1'"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); httpStatus == 200 && str(b['code']) == '0'",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg', 'message'])); len(m) > 0 ? m : (httpStatus != 200 ? '服务器返回状态码 ' + str(httpStatus) : '未返回节次作息')",
+      "error": "节次作息读取失败：请稍后重试",
+      "outputs": [
+        [
+          "timeSlotsList",
+          "let r = (body['datas'] == null || body['datas']['jc'] == null || body['datas']['jc']['rows'] == null) ? [] : body['datas']['jc']['rows']; flatMap(range(1, 31), fn(n) { let hit = filter(r, fn(x) { let dm = trim(str(x['DM'])); regexFirst(dm, '^[0-9]+$', 0) != '' && int(dm) == n }); let h = len(hit) > 0 ? hit[0] : null; let s = h == null ? '' : clockTime(regexFirst(trim(str(h['KSSJ'])), '^([0-9]{1,2}:[0-9]{2})', 1)); let e = h == null ? '' : clockTime(regexFirst(trim(str(h['JSSJ'])), '^([0-9]{1,2}:[0-9]{2})', 1)); h != null && len(s) > 0 && len(e) > 0 && e > s ? [{'number': n, 'start': s, 'end': e}] : [] })"
+        ]
+      ]
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/sys/wdkb/modules/xskcb/cxxszhxqkb.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jwBase + '/sys/wdkb/*default/index.do'"
+        },
+        "body": [
+          [
+            "XNXQDM",
+            "str(activeTerm)"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "once": true,
+      "probe": false,
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['cxxszhxqkb']; let r = n == null ? null : n['rows']; httpStatus == 200 && str(b['code']) == '0' && isArray(r)",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg', 'message'])); len(m) > 0 ? m : (contains(str(finalUrl), 'jwauthapp/login') ? '登录状态已失效，请重新导入 Cookie' : '')",
+      "error": "课表查询失败：登录状态可能已失效，请重新导入 Cookie 后重试",
+      "totalWeeks": "int(totalWeeks)",
+      "term": "str(activeTerm)",
+      "maxSections": "max(1, min(maxSlot, 30))",
+      "startDate": "str(startDate)",
+      "timeSlots": "timeSlotsList",
+      "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['cxxszhxqkb']; let r = n == null ? null : n['rows']; filter(r, fn(x) { let ks = trim(str(x['KSJC'])); let js = trim(str(x['JSJC'])); len(trim(str(x['KCM']))) > 0 && str(x['ISTK']) != '1' && dayOf(x) >= 1 && len(weeksOf(x)) > 0 && regexFirst(ks, '^[0-9]+$', 0) != '' && regexFirst(js, '^[0-9]+$', 0) != '' && int(ks) >= 1 && int(js) >= int(ks) && int(js) <= 30})",
+      "row": {
+        "name": "trim(str(row['KCM']))",
+        "code": "trim(str(row['KCH']))",
+        "group": "pick(row, ['KXH', 'JXBID'])",
+        "teacher": "trim(str(row['SKJS']))",
+        "room": "trim(str(row['JASMC']))",
+        "sections": "let a = trim(str(row['KSJC'])); let b = trim(str(row['JSJC'])); (regexFirst(a, '^[0-9]+$', 0) != '' && regexFirst(b, '^[0-9]+$', 0) != '' && int(a) >= 1 && int(b) >= int(a)) ? [int(a), int(b)] : null",
+        "note": "let xz = trim(str(row['KCXZDM_DISPLAY'])); let lb = trim(str(row['KCLBDM_DISPLAY'])); len(xz) > 0 && len(lb) > 0 && xz != lb ? xz + ' · ' + lb : (len(lb) > 0 ? lb : xz)",
+        "day": "dayOf(row)",
+        "weeks": "weeksOf(row)"
+      },
+      "fallback": {
+        "candidates": "termCandidates",
+        "maxTries": 4
+      }
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "jwBase + '/sys/cjcx/*default/index.do'",
+            "headers": {
+              "Cookie": "trim(cookie)",
+              "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+              "Referer": "jwBase + '/sys/homeapp/home/index.html'"
+            },
+            "raw": true,
+            "acceptHttpError": true
+          },
+          "check": "httpStatus == 200 && !contains(str(finalUrl), 'jwauthapp/login')",
+          "error": "成绩系统入口加载失败：Cookie 可能已失效，请重新导入 Cookie"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/sys/cjcx/modules/cjcx/xscjcx.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jwBase + '/sys/cjcx/*default/index.do'"
+        },
+        "body": [
+          [
+            "querySetting",
+            "'[{\"name\":\"SFYX\",\"caption\":\"是否有效\",\"linkOpt\":\"AND\",\"builderList\":\"cbl_m_List\",\"builder\":\"m_value_equal\",\"value\":\"1\",\"value_display\":\"是\"},{\"name\":\"SHOWMAXCJ\",\"caption\":\"显示最高成绩\",\"linkOpt\":\"AND\",\"builderList\":\"cbl_m_List\",\"builder\":\"m_value_equal\",\"value\":\"0\",\"value_display\":\"否\"}]'"
+          ],
+          [
+            "*order",
+            "'-XNXQDM,-KCH,-KXH'"
+          ],
+          [
+            "pageSize",
+            "str(pageSize)"
+          ],
+          [
+            "pageNumber",
+            "str(page)"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "pagination": {
+        "size": 100,
+        "total": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['xscjcx']; let t = n == null ? null : n['totalSize']; let s = trim(str(t)); regexFirst(s, '^[0-9]+$', 0) != '' ? int(s) : 0",
+        "maxPages": 20
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['xscjcx']; let r = n == null ? null : n['rows']; httpStatus == 200 && str(b['code']) == '0' && isArray(r)",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg', 'message'])); len(m) > 0 ? m : (contains(str(finalUrl), 'jwauthapp/login') ? '登录状态已失效，请重新导入 Cookie' : '')",
+      "error": "成绩查询失败：请检查网络或重新导入 Cookie 后重试",
+      "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['xscjcx']; n['rows']",
+      "rowTitle": "trim(str(row['KCM']))",
+      "columns": [
+        {
+          "label": "学期",
+          "expr": "trim(str(row['XNXQDM']))",
+          "key": "term"
+        },
+        {
+          "label": "成绩",
+          "expr": "trim(pick(row, ['XSZCJMC', 'ZCJ']))",
+          "key": "score"
+        },
+        {
+          "label": "学分",
+          "expr": "trim(str(row['XF']))",
+          "key": "credits"
+        },
+        {
+          "label": "课程性质",
+          "expr": "trim(str(row['KCXZDM_DISPLAY']))",
+          "key": "type"
+        },
+        {
+          "label": "课程类别",
+          "expr": "trim(str(row['KCLBDM_DISPLAY']))",
+          "key": "category"
+        },
+        {
+          "label": "学期名称",
+          "expr": "trim(str(row['XNXQDM_DISPLAY']))"
+        },
+        {
+          "label": "课程代码",
+          "expr": "trim(str(row['KCH']))"
+        },
+        {
+          "label": "课序号",
+          "expr": "trim(str(row['KXH']))"
+        },
+        {
+          "label": "绩点",
+          "expr": "row['XFJD'] != null ? trim(str(row['XFJD'])) : ''"
+        },
+        {
+          "label": "修读类别",
+          "expr": "trim(str(row['CXCKDM_DISPLAY']))"
+        },
+        {
+          "label": "考核方式",
+          "expr": "trim(str(row['KSLXDM_DISPLAY']))"
+        },
+        {
+          "label": "是否及格",
+          "expr": "trim(str(row['SFJG_DISPLAY']))"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试",
+      "prepare": [
+        {
+          "request": {
+            "method": "GET",
+            "url": "jwBase + '/sys/wdkwapp/*default/index.do'",
+            "headers": {
+              "Cookie": "trim(cookie)",
+              "Accept": "'text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8'",
+              "Referer": "jwBase + '/sys/homeapp/home/index.html'"
+            },
+            "raw": true,
+            "acceptHttpError": true
+          },
+          "check": "httpStatus == 200 && !contains(str(finalUrl), 'jwauthapp/login')",
+          "error": "考试系统入口加载失败：Cookie 可能已失效，请重新导入 Cookie"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/sys/wdkwapp/api/wdks/queryMyExamArrangeMent.do'",
+        "headers": {
+          "Cookie": "trim(cookie)",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "jwBase + '/sys/wdkwapp/*default/index.do'"
+        },
+        "body": [
+          [
+            "XNXQDM",
+            "str(activeTerm)"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['queryMyExamArrangeMent']; httpStatus == 200 && str(b['code']) == '0' && n != null && isArray(n['arranged']) && (n['notArranged'] == null || isArray(n['notArranged']))",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg', 'message'])); len(m) > 0 ? m : (contains(str(finalUrl), 'jwauthapp/login') ? '登录状态已失效，请重新导入 Cookie' : '')",
+      "error": "考试安排查询失败：请检查网络或重新导入 Cookie 后重试",
+      "rows": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let d = b['datas']; let n = d == null ? null : d['queryMyExamArrangeMent']; let a = isArray(n['arranged']) ? n['arranged'] : []; let u = isArray(n['notArranged']) ? n['notArranged'] : []; flatMap([a, u], fn(x) { x })",
+      "rowTitle": "trim(str(row['KCM']))",
+      "columns": [
+        {
+          "label": "考试时间",
+          "expr": "let d = trim(str(row['KSRQ'])); let s = trim(str(row['SHOWKSSJ'])); let e = trim(str(row['JSSJ'])); let t = regexFirst(trim(str(row['KSSJMS'])), '([0-9]{2}:[0-9]{2})', 1); (isTimedExam(row) && len(s) > 0 && len(e) > 0) ? (d + ' ' + s + '-' + e) : (len(t) > 0 ? (d + ' ' + t) : (d != '' ? d : trim(str(row['KSSJMS']))))",
+          "key": "time"
+        },
+        {
+          "label": "考试地点",
+          "expr": "trim(str(row['JASMC']))",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "row['ZWH'] != null && trim(str(row['ZWH'])) != '' ? trim(str(row['ZWH'])) : ''",
+          "key": "seat"
+        },
+        {
+          "label": "考试类型",
+          "expr": "let raw = trim(str(row['KSDM_DISPLAY'])); let b = regexFirst(raw, '学期\\s*([^（(]+)[（(]', 1); b != '' ? trim(replace(b, '\"', '')) : (isTimedExam(row) ? '课程考试' : (len(raw) > 0 || len(trim(str(row['KSSJMS']))) > 0 ? '课程考核' : ''))",
+          "key": "examName"
+        },
+        {
+          "label": "时间说明",
+          "expr": "trim(str(row['KSSJMS']))"
+        },
+        {
+          "label": "任课教师",
+          "expr": "trim(str(row['SKJS']))"
+        },
+        {
+          "label": "考试说明",
+          "expr": "let p = trim(pick(row, ['KSSM', 'PKSM'])); isTimedExam(row) ? p : (len(trim(str(row['KSSJMS']))) > 0 ? ('考核截止时间：' + trim(str(row['KSSJMS'])) + (len(p) > 0 ? ' ｜ ' + p : '')) : p)",
+          "key": "note"
+        },
+        {
+          "label": "课程代码",
+          "expr": "trim(str(row['KCH']))"
+        }
+      ]
+    }
+  ]
+}

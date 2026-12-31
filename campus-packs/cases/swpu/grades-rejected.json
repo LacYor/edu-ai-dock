@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "grades-rejected",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "-1",
+      "msg": "会话超时",
+      "datas": null
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/cjcx/modules/cjcx/xscjcx.do"
+  },
+  "expect": false
+}

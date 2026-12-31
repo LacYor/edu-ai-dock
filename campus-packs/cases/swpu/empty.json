@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "empty",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "cxxszhxqkb": {
+          "pageNumber": 1,
+          "pageSize": 100,
+          "totalSize": 0,
+          "rows": []
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkb/modules/xskcb/cxxszhxqkb.do"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

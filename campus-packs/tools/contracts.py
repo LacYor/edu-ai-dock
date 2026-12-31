@@ -18,6 +18,13 @@ CAP_KEYS = {
     "records": COMMON | {"columns", "pagination", "rowTitle", "prepare"},
 }
 SERVICES = {"classrooms", "water", "electricity", "utilities"}
+DNS_LABEL = r"[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?"
+CN_DIRECTORY = re.compile(rf"https://{DNS_LABEL}\.({DNS_LABEL}\.cn)/(?:[a-zA-Z0-9_-]+/)*")
+# 离线工具只需 PSL 的二级 .cn 规则，客户端另用构建 JDK 的完整 PSL 复核。
+CN_SUFFIXES = set("""
+ac ah bj canva-apps com cq edu fj gd gov gs gx gz ha hb he hi hk hl hn jl js jx ln mil mo
+myqnapcloud net nm nx org qh sc sd sh sn sx tj tw xj xn--55qx5d xn--io0a7i xn--od0alg xz yn zj
+""".split())
 
 
 def require(condition, message):
@@ -97,9 +104,24 @@ def summary(pack, overrides):
     return item
 
 
+def web_login_approvals(config):
+    approvals = config.get("webLoginApprovals", {})
+    require(isinstance(approvals, dict), "webLoginApprovals 应按包 id 登记")
+    for pid, pair in approvals.items():
+        require(ID.fullmatch(pid) and isinstance(pair, dict) and set(pair) == {"entry", "target"}
+                and all(isinstance(v, str) for v in pair.values()), "webLoginApprovals 需要包 id、entry 和 target")
+        entry = CN_DIRECTORY.fullmatch(pair["entry"])
+        target = CN_DIRECTORY.fullmatch(pair["target"])
+        require(entry and target and entry[1] == target[1] and entry[1].split(".")[0] not in CN_SUFFIXES,
+                f"webLoginApprovals.{pid} 必须为同校独立 .cn 域下的 HTTPS 目录")
+    return approvals
+
+
 def generate(root=ROOT):
     config = load(root / "catalog.json")
-    require(isinstance(config, dict) and set(config) == {"order", "overrides"}, "catalog.json 结构错误")
+    require(isinstance(config, dict) and set(config) - {"webLoginApprovals"} == {"order", "overrides"},
+            "catalog.json 结构错误")
+    approvals = web_login_approvals(config)
     order, overrides = config["order"], config["overrides"]
     require(isinstance(order, list) and isinstance(overrides, dict), "catalog.json 类型错误")
     items = {}
@@ -122,7 +144,10 @@ def generate(root=ROOT):
             "目录为空或 catalog.json 中有重复、已删除的包")
     positions = {pid: i for i, pid in enumerate(order)}
     ids = sorted(items, key=lambda k: (items[k]["category"] != "tool", positions.get(k, len(order)), k))
-    result = encode({"protocol_version": 2, "packs": [items[k] for k in ids]})
+    index = {"protocol_version": 2, "packs": [items[k] for k in ids]}
+    if approvals:
+        index["webLoginApprovals"] = approvals
+    result = encode(index)
     require(len(result) <= LIMIT, "索引超过 1 MiB")
     return result
 

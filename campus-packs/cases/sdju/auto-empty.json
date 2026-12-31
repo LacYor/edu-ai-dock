@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "auto-empty",
+  "capability": "timetable",
+  "stage": "check",
+  "context": {
+    "manualTerm": false
+  },
+  "input": {
+    "body": {
+      "studentTableVms": [
+        {
+          "activities": []
+        }
+      ]
+    }
+  },
+  "expect": true
+}

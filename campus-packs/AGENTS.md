@@ -1,21 +1,24 @@
-# 校园包 AI 指引
+# AGENTS.md — 校园功能包 AI 入口
 
-新增学校或修复单校时，按 [接入与 PR 手册](docs/authoring.md) 依次执行。只需本仓库和 Python。命令在 `campus-packs/` 执行。
+完整规范已统一收口至仓库根目录 [`docs/`](../docs/README.md)，本文件仅保留导航与不可违反的底线。
 
-## 一句话委托
+## 开始前必读顺序
 
-用户给出教务网址和账号密码或 Cookie 就可以开始。AI 负责识别学校、查脚本、登录核实、编写 JSON、测试和准备 PR。默认先完成课表，其他能力按用户范围和已验证数据添加。不要要求用户找接口、抓包、选模板或运行命令。
+1. [隐私与安全边界](../docs/privacy-and-security.md)（凭据零留存、原样传递、合成样例、侦察上限、清理）
+2. [适配主流程](../docs/campus-packs/workflow.md)（查参考、授权核对、选择能力和交付）
+3. 按需查阅：
+   - [维护手册](../docs/campus-packs/authoring.md)（`pack.py`、`catalog.json`、`cases/`、诊断码）
+   - [v2 协议](../docs/campus-packs/protocol.md)（字段、能力、`timetable`/`records` 契约）
+   - [表达式速查](../docs/campus-packs/expressions.md)（作用域、学期日期、选项与共享用例）
+   - [登录与认证](../docs/campus-packs/guides/login-and-auth.md) · [网页登录 `webLogin`](../docs/campus-packs/guides/web-login.md) · [验证码](../docs/campus-packs/guides/captcha.md) · [解析与排障](../docs/campus-packs/guides/parsing.md) · [页面核对](../docs/campus-packs/guides/browser-recon.md)
+   - [拓展服务](../docs/campus-packs/guides/services.md)（认证组、查询参数与只读入口）
+   - [集成维护](../docs/campus-packs/integration.md)（通用能力、验收与发布）
 
-1. 先用 `../index/root_index.yaml` 定位 `../resources/<ID>/adapters.yaml`，读对应脚本。本地缺失再查 `ShiGuangSchedule/shiguang_warehouse`。复用已验证的过滤、周次、节次、合并、去重和校历规则。两处都没有才独立分析。查不到和无权访问要分别记录。
-2. 需要登录时优先复用用户授权的会话。允许向用户索要本人或获授权的账号密码、Cookie 等必要凭据。通过私密输入一次补齐缺项，一种方式可用就不再索要另一种。已提供的信息直接使用，不重复确认。
-3. 只在对应的学校官方入口和授权范围内使用凭据。密码原样传入。凭据仅供本次实测，禁止回显、写入文件、命令参数、日志、样例、提交或 PR。结束后清理本次临时数据。
-4. 遇到扫码、短信等本人验证时，只请用户完成该步，随后继续。登录最多 4 次，失败两轮即停，密码错误或锁定立即停。每项可选能力最多 5 分钟或 10 次请求，先到即停。只读核实，禁止扣费、缴费或提交申请。
-5. 依据实际响应选择实现。受阻时继续可完成的工作，注明缺少的证据。不要猜接口、伪造实测或发布占位包。
+## 核心铁律速记
 
-## 只改学校差异
-
-- `packs/<id>/standard.json` 声明请求、认证、成功条件、字段映射和校历。必有课表，可选成绩、考试、学分要求及自定义记录。
-- `packs/<id>/extension.json` 按需提供 [空教室和水电服务](docs/extensions/services.md)，独立升版。标准包须能单独使用。
-- 在 `cases/<id>/` 写合成样例。用 `pack.py finish` 生成 `index.json`，按手册全量检查并填写 [PR 模板](../.github/PULL_REQUEST_TEMPLATE/campus-pack.md)。区分离线回放、学校实测和客户端验收。未经用户授权不推送或开 PR。
-
-应用负责请求执行、会话、表达式、日期与学期运算、周次节次、合并、分页、查询控件、展示和存储。包内只用 [协议](docs/protocol.md) 已支持的 JSON 和表达式。单校任务不改应用、校验器或 `campus_expr.py`。缺公共能力时提供最小合成输入、预期结果与受阻步骤。仅维护通用能力时读 [集成维护](docs/integration.md)。
+- 每个目录有一个 `packs/<id>/standard.json`。空教室、水电使用可选的 `extension.json`，只升变更文件的版本。补齐 `cases/<id>/` 合成样例，用 `pack.py finish <id>` 生成 `index.json`。
+- 第一步先查本仓库 `resources/` 与拾光 `shiguang_warehouse`，有已验证脚本就复用其解析语义，但请求仍须真实实测。
+- 密码/Cookie/学号/票据严禁入库或写入回复；凭据逐字符原样传递，禁止 `trim`。
+- 单校任务不改 `campus_expr.py`、校验器和客户端。缺少原语时给出合成输入、预期结果与受阻步骤。禁止手改 `index.json`。
+- 优先复用用户已授权的会话。本人验证交由用户在校方入口完成。查询必须只读，禁止扣费或提交申请。
+- 实测登录总次数 ≤ 4、失败 ≤ 2 轮熔断；按 [PR 模板](../.github/PULL_REQUEST_TEMPLATE/campus-pack.md) 区分静态校验、合成样例、真实 HTTP 实测、待客户端验收。

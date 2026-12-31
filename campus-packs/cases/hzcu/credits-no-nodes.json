@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "credits-no-nodes",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html>xfyqjd_id fxfyqjd_id yqzdxf yxxf 暂无数据</html>"
+  },
+  "expect": false
+}

@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "1",
+      "msg": "学期参数错误",
+      "datas": {}
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkb/modules/xskcb/cxxszhxqkb.do"
+  },
+  "expect": false
+}

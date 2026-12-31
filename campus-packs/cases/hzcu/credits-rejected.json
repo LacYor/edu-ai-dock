@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "credits-rejected",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!doctype html><html><body><form action=\"/xtgl/login_slogin.html\"><input id=\"yhm\" name=\"yhm\"></form></body></html>"
+  },
+  "expect": false
+}

@@ -1,0 +1,25 @@
+{
+  "format": 1,
+  "id": "grades-empty",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "xscjcx": {
+          "totalSize": 0,
+          "pageNumber": 1,
+          "pageSize": 100,
+          "rows": []
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/cjcx/modules/cjcx/xscjcx.do"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

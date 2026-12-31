@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "bad-list",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": [
+      1,
+      2,
+      3
+    ]
+  },
+  "expect": false
+}

@@ -74,6 +74,45 @@ class PackToolsTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 generate(self.root)
 
+    def test_web_login_approvals_are_independent_of_the_pack(self):
+        catalog = self.root / "catalog.json"
+        pair = dict(entry="https://portal.example.cn/", target="https://jw.example.cn/jsxsd/")
+        config = dict(order=[], overrides={}, webLoginApprovals={"demo": pair})
+        catalog.write_bytes(encode(config))
+        index = decode(generate(self.root))
+        self.assertEqual(pack.affected(load(self.index), index), ["demo"])
+        self.assertEqual(index["webLoginApprovals"], {"demo": pair})
+        self.assertEqual([item["id"] for item in index["packs"]], ["zfsoft"])
+
+        # 复用完整的网页登录声明，目录审批可先于标准包发布。
+        data = load(ROOT / "packs/nuc/standard.json")
+        data["id"] = "demo"
+        data["webLogin"]["entry"] = pair["entry"]
+        data["fields"][1]["default"] = pair["target"]
+        path = self.packs / "demo/standard.json"
+        path.parent.mkdir()
+        path.write_bytes(encode(data))
+        self.assertEqual(check_files([path], self.root), ([], []))
+        for field, wrong in (("entry", "https://other.example.cn/"), ("target", "https://jw.example.cn/")):
+            config["webLoginApprovals"] = {"demo": dict(pair, **{field: wrong})}
+            catalog.write_bytes(encode(config))
+            self.assertIn("webLogin", "\n".join(check_files([path], self.root)[0]))
+        data["webLoginApprovals"] = {"demo": pair}
+        path.write_bytes(encode(data))
+        for approvals in ({}, {"other": pair}):
+            catalog.write_bytes(encode(dict(config, webLoginApprovals=approvals)))
+            self.assertIn("webLogin", "\n".join(check_files([path], self.root)[0]))
+
+        for invalid in (
+            dict(pair, target="https://jw.other.cn/"), dict(pair, entry="http://portal.example.cn/"),
+            dict(pair, entry="https://portal.example.cn:443/"), dict(pair, target=pair["target"] + "../"),
+            dict(pair, entry=pair["entry"] + "?x"), dict(pair, extra=True),
+            dict(entry="https://a.com.cn/", target="https://b.com.cn/"),
+        ):
+            catalog.write_bytes(encode(dict(config, webLoginApprovals={"demo": invalid})))
+            with self.assertRaisesRegex(ValueError, "webLoginApprovals"):
+                generate(self.root)
+
     def test_new_and_finish_only_touch_requested_pack(self):
         def run(command):
             return pack.run(Namespace(command=command, ids=["sample"], base=None,

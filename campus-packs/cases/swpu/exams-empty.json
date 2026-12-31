@@ -1,0 +1,24 @@
+{
+  "format": 1,
+  "id": "exams-empty",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "queryMyExamArrangeMent": {
+          "arranged": [],
+          "notArranged": [],
+          "stuInfo": {}
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkwapp/api/wdks/queryMyExamArrangeMent.do"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

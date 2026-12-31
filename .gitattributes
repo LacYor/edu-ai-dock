@@ -1,4 +1,5 @@
-# Lock line endings for campus-packs declarative assets and validators
+# Lock line endings for markdown docs, campus-packs declarative assets and validators
+*.md text eol=lf
 campus-packs/**/*.json text eol=lf
 campus-packs/**/*.py text eol=lf
 campus-packs/**/*.md text eol=lf

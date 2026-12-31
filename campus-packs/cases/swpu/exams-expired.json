@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "exams-expired",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body>请登录</body></html>",
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/jwauthapp/login/index.html"
+  },
+  "expect": false
+}

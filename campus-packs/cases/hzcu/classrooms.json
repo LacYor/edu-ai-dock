@@ -1,0 +1,55 @@
+{
+  "format": 1,
+  "id": "classrooms",
+  "capability": "classrooms",
+  "stage": "rows",
+  "package": "extension",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "totalCount": 2,
+      "pageNo": 1,
+      "pageSize": 100,
+      "items": [
+        {
+          "cdmc": " 示例教室A101 ",
+          "xqmc": "示例校区",
+          "jxlmc": "示例教学楼",
+          "zws": "60",
+          "cdlbmc": "多媒体",
+          "bz": "备注A"
+        },
+        {
+          "cdmc": "示例教室B202",
+          "xqmc": "示例校区",
+          "jxlmc": "示例教学楼",
+          "zws": "40",
+          "cdlbmc": "智慧教室",
+          "bz": ""
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例教室A101",
+        "fields": {
+          "campus": "示例校区",
+          "building": "示例教学楼",
+          "capacity": "60"
+        }
+      },
+      {
+        "title": "示例教室B202",
+        "fields": {
+          "campus": "示例校区",
+          "building": "示例教学楼",
+          "capacity": "40"
+        }
+      }
+    ]
+  }
+}

@@ -23,7 +23,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import campus_expr
-from tools.contracts import extension_specs, CAP_KEYS, SERVICES, VERSION, display, generate, load, ROOT
+from tools.contracts import extension_specs, CAP_KEYS, SERVICES, VERSION, display, generate, load, ROOT, web_login_approvals
 
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,63}$")
 FIELD_KEY_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]{0,31}$")
@@ -176,7 +176,8 @@ def _walk_ast(node, *, skip_bound=None):
 
 
 class Checker:
-    def __init__(self, path: Path, data: dict, errors: list, warnings: list, profile=None):
+    def __init__(self, path: Path, data: dict, errors: list, warnings: list, profile=None, root=ROOT):
+        self.root = root
         self.path = path
         self.location = f"{path} authProfiles.{profile}" if profile else str(path)
         self.data = data
@@ -364,8 +365,11 @@ class Checker:
         url = fields.get("baseUrl", {}).get("default")
         target = WEB_DIRECTORY.fullmatch(url) if isinstance(url, str) else None
         entry = WEB_DIRECTORY.fullmatch(web["entry"]) if isinstance(web["entry"], str) else None
-        if not target or not entry or target[1] != entry[1]:
-            self.err("webLogin.entry 与 baseUrl.default 须为同一学校域下以 / 结尾的 HTTPS 目录")
+        if entry and target and entry[1] == target[1]:
+            return
+        approvals = web_login_approvals(load(self.root / "catalog.json"))
+        if approvals.get(self.data.get("id")) != {"entry": web["entry"], "target": url}:
+            self.err("webLogin.entry 与 baseUrl.default 须为同校 .edu.cn 的 HTTPS 目录或与索引登记的地址对完全一致")
 
     def check_request(self, req, where, base_allowed):
         if not isinstance(req, dict):
@@ -1184,12 +1188,12 @@ class Checker:
         self.check_captcha_references()
 
 
-def check_files(paths):
+def check_files(paths, root=ROOT):
     errors, warnings = [], []
     for path in paths:
         try:
             if path.name != "extension.json":
-                Checker(path, load(path), errors, warnings).check()
+                Checker(path, load(path), errors, warnings, root=root).check()
             extra = path.with_name("extension.json")
             if path.name in ("standard.json", "extension.json") and (extra.exists() or path == extra):
                 path = extra

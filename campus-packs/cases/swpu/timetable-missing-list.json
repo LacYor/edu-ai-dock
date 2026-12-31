@@ -1,0 +1,17 @@
+{
+  "format": 1,
+  "id": "timetable-missing-list",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "cxxszhxqkb": {}
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/demo"
+  },
+  "expect": false
+}

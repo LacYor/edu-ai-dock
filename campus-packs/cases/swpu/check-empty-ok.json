@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "check-empty-ok",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "cxxszhxqkb": {
+          "rows": [],
+          "totalSize": 0
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkb/modules/xskcb/cxxszhxqkb.do"
+  },
+  "expect": true
+}

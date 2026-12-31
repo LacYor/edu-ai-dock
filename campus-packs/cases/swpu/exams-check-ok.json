@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "exams-check-ok",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "queryMyExamArrangeMent": {
+          "arranged": [],
+          "notArranged": []
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkwapp/api/wdks/queryMyExamArrangeMent.do"
+  },
+  "expect": true
+}

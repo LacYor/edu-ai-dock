@@ -1,0 +1,34 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "items": [
+        {
+          "kcmc": "示例课",
+          "ksmc": "期末考试",
+          "kssj": "2027-01-07(10:25-11:55)",
+          "cdmc": "F403A",
+          "sksj": "星期一第1-2节{2-6周,8-18周}"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课",
+        "fields": {
+          "examName": "期末考试",
+          "time": "2027-01-07 10:25-11:55",
+          "location": "F403A",
+          "note": "星期一第1-2节{2-6周,8-18周}"
+        }
+      }
+    ]
+  }
+}

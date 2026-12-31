@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "empty-check",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": []
+    }
+  },
+  "expect": true
+}

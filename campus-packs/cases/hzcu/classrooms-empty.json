@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "classrooms-empty",
+  "capability": "classrooms",
+  "stage": "rows",
+  "package": "extension",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 0,
+      "items": []
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

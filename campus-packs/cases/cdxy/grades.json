@@ -1,0 +1,40 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 1,
+      "items": [
+        {
+          "kcmc": "示例课程",
+          "cj": "95",
+          "jd": "4.5",
+          "xf": "3",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "必修",
+          "kclbmc": "通识教育课"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课程",
+        "fields": {
+          "score": "95",
+          "gpa": "4.5",
+          "credits": "3",
+          "term": "2026-2027 1",
+          "type": "必修",
+          "category": "通识教育课"
+        }
+      }
+    ]
+  }
+}

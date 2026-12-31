@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "exams-rejected",
+  "capability": "exams",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "message": "会话已过期，请重新登录"
+    }
+  },
+  "expect": false
+}

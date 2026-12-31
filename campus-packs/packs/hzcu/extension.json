@@ -1,0 +1,218 @@
+{
+  "protocol_version": 2,
+  "id": "hzcu",
+  "version": "1.0.1",
+  "authProfiles": {
+    "academic": {
+      "mode": "standard",
+      "label": "教务账号"
+    }
+  },
+  "capabilities": [
+    {
+      "id": "classrooms",
+      "kind": "records",
+      "auth": "academic",
+      "title": "空教室查询",
+      "action": "查询空教室",
+      "parameters": [
+        {
+          "key": "date",
+          "label": "日期（默认今天）",
+          "widget": "date"
+        },
+        {
+          "key": "startTime",
+          "label": "开始时间（可选，需与结束时间同时填写）",
+          "required": false
+        },
+        {
+          "key": "endTime",
+          "label": "结束时间（可选，需与开始时间同时填写）",
+          "required": false
+        },
+        {
+          "key": "room",
+          "label": "教室名称（可选）",
+          "required": false
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "jwBase + '/cdjy/cdjy_cxKxcdlb.html?doType=query&gnmkdm=N2155'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Accept": "'application/json, text/javascript, */*; q=0.01'",
+          "Referer": "jwBase + '/cdjy/cdjy_cxKxcdlb.html?gnmkdm=N2155'"
+        },
+        "body": [
+          [
+            "xqh_id",
+            "'1'"
+          ],
+          [
+            "xnm",
+            "xnmValue"
+          ],
+          [
+            "xqm",
+            "xqmValue"
+          ],
+          [
+            "cdlb_id",
+            "''"
+          ],
+          [
+            "cdejlb_id",
+            "''"
+          ],
+          [
+            "qszws",
+            "''"
+          ],
+          [
+            "jszws",
+            "''"
+          ],
+          [
+            "cdmc",
+            "trim(query['room'])"
+          ],
+          [
+            "cd_id",
+            "''"
+          ],
+          [
+            "lh",
+            "''"
+          ],
+          [
+            "jyfs",
+            "'1'"
+          ],
+          [
+            "cdjylx",
+            "''"
+          ],
+          [
+            "zysx",
+            "''"
+          ],
+          [
+            "sflb",
+            "''"
+          ],
+          [
+            "hbsl",
+            "''"
+          ],
+          [
+            "bbsl",
+            "''"
+          ],
+          [
+            "sfyzz",
+            "''"
+          ],
+          [
+            "sfjtjs",
+            "''"
+          ],
+          [
+            "tjsl",
+            "''"
+          ],
+          [
+            "tymbsl",
+            "''"
+          ],
+          [
+            "yczb",
+            "''"
+          ],
+          [
+            "zws",
+            "''"
+          ],
+          [
+            "sfbhkc",
+            "''"
+          ],
+          [
+            "kszws1",
+            "''"
+          ],
+          [
+            "sfkpk",
+            "''"
+          ],
+          [
+            "sfkjy",
+            "''"
+          ],
+          [
+            "qssj",
+            "query['date']"
+          ],
+          [
+            "jssj",
+            "query['date']"
+          ],
+          [
+            "qssd",
+            "let s = clockTime(trim(query['startTime'])); let e = clockTime(trim(query['endTime'])); len(s) > 0 && len(e) > 0 ? s : ''"
+          ],
+          [
+            "jssd",
+            "let s = clockTime(trim(query['startTime'])); let e = clockTime(trim(query['endTime'])); len(s) > 0 && len(e) > 0 ? e : ''"
+          ],
+          [
+            "queryModel.showCount",
+            "str(pageSize)"
+          ],
+          [
+            "queryModel.currentPage",
+            "str(page)"
+          ]
+        ],
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && hasRows(body, 'items') && pick(body, ['totalResult']) != ''",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['message', 'msg'])); len(m) > 0 ? m : (contains(str(body), 'login_slogin') || contains(str(body), 'id=\"yhm\"') ? '登录状态已失效，请重新登录教务系统后再试' : '')",
+      "error": "空教室查询失败：登录状态可能已失效或教务服务暂时不可用",
+      "pagination": {
+        "size": 100,
+        "total": "let t = pick(body, ['totalResult']); regexFirst(trim(t), '^[0-9]+$', 0) != '' ? int(trim(t)) : 0",
+        "maxPages": 10
+      },
+      "rows": "body['items']",
+      "rowTitle": "trim(str(pick(row, ['cdmc'])))",
+      "columns": [
+        {
+          "label": "校区",
+          "expr": "trim(str(pick(row, ['xqmc'])))",
+          "key": "campus"
+        },
+        {
+          "label": "教学楼",
+          "expr": "trim(str(pick(row, ['jxlmc'])))",
+          "key": "building"
+        },
+        {
+          "label": "容量",
+          "expr": "trim(str(pick(row, ['zws'])))",
+          "key": "capacity"
+        },
+        {
+          "label": "场地类别",
+          "expr": "trim(str(pick(row, ['cdlbmc'])))"
+        },
+        {
+          "label": "备注",
+          "expr": "trim(str(pick(row, ['bz'])))"
+        }
+      ]
+    }
+  ]
+}

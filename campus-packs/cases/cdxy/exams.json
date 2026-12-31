@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 1,
+      "items": [
+        {
+          "kcmc": "示例课程",
+          "ksmc": "期末考试",
+          "kssj": "2027-01-11(09:00-11:00)",
+          "cdmc": "示例楼101",
+          "cdxqmc": "北校区",
+          "zwh": "12",
+          "sksj": "星期一第3-4节"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课程",
+        "fields": {
+          "examName": "期末考试",
+          "time": "2027-01-11(09:00-11:00)",
+          "location": "示例楼101",
+          "seat": "12",
+          "note": "星期一第3-4节"
+        }
+      }
+    ]
+  }
+}

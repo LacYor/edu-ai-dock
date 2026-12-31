@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "empty",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": [],
+      "xsxx": {
+        "XNMC": "2031-2032",
+        "XQMMC": "1"
+      },
+      "qsxqj": "1"
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

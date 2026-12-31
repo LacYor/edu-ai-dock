@@ -1,0 +1,303 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "cxxszhxqkb": {
+          "pageNumber": 1,
+          "pageSize": 100,
+          "totalSize": 10,
+          "rows": [
+            {
+              "KCM": "示例高等化学",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 1,
+              "SKXQ_DISPLAY": "星期一",
+              "KSJC": 1,
+              "JSJC": 2,
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "1-4周,6-9周",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "示例物理导论",
+              "KCH": "DEMO1002",
+              "KXH": "2001",
+              "JXBID": "SYN-JXB-002",
+              "SKJS": "示例教师乙",
+              "JASMC": "示例楼B202",
+              "SKXQ": 4,
+              "SKXQ_DISPLAY": "星期四",
+              "KSJC": 6,
+              "JSJC": 7,
+              "KSSJ": "14:30",
+              "JSSJ": "16:05",
+              "ZCMC": "11周、3-5周",
+              "SKZC": "",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "限选",
+              "KCLBDM_DISPLAY": "通识限选",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "示例实验设计",
+              "KCH": "DEMO1003",
+              "KXH": "2003",
+              "JXBID": "SYN-JXB-003",
+              "SKJS": "示例教师丙,示例教师丁",
+              "JASMC": "示例实验楼301",
+              "SKXQ": 6,
+              "SKXQ_DISPLAY": "星期六",
+              "KSJC": 3,
+              "JSJC": 4,
+              "KSSJ": "09:50",
+              "JSSJ": "11:25",
+              "ZCMC": "2~10周(双)",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "示例实践研讨",
+              "KCH": "DEMO1004",
+              "KXH": null,
+              "JXBID": "SYN-JXB-004",
+              "SKJS": "示例教师戊",
+              "JASMC": "示例楼C101",
+              "SKXQ": 7,
+              "SKXQ_DISPLAY": null,
+              "KSJC": "11",
+              "JSJC": "12",
+              "KSSJ": "19:30",
+              "JSSJ": "20:50",
+              "ZCMC": "12周",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "",
+              "KCLBDM_DISPLAY": "专业选修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "停课不应导入示例",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 1,
+              "SKXQ_DISPLAY": "星期一",
+              "KSJC": 1,
+              "JSJC": 2,
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "1-4周,6-9周",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 1,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "无周次文字不应导入示例",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 1,
+              "SKXQ_DISPLAY": "星期一",
+              "KSJC": 1,
+              "JSJC": 2,
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "  ",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 1,
+              "SKXQ_DISPLAY": "星期一",
+              "KSJC": 1,
+              "JSJC": 2,
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "1-4周,6-9周",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "非法星期不应导入示例",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 0,
+              "SKXQ_DISPLAY": null,
+              "KSJC": 1,
+              "JSJC": 2,
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "1-4周,6-9周",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "节次倒置不应导入示例",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 1,
+              "SKXQ_DISPLAY": "星期一",
+              "KSJC": 9,
+              "JSJC": 5,
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "1-4周,6-9周",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "非数字节次不应导入示例",
+              "KCH": "DEMO1001",
+              "KXH": "2002",
+              "JXBID": "SYN-JXB-001",
+              "SKJS": "示例教师甲",
+              "JASMC": "示例楼A101",
+              "SKXQ": 1,
+              "SKXQ_DISPLAY": "星期一",
+              "KSJC": "A",
+              "JSJC": "B",
+              "KSSJ": "08:00",
+              "JSSJ": "09:35",
+              "ZCMC": "1-4周,6-9周",
+              "SKZC": "111111111000000000000000000000",
+              "ISTK": 0,
+              "KCXZDM_DISPLAY": "必修",
+              "KCLBDM_DISPLAY": "专业必修",
+              "XNXQDM": "2099-2100-1"
+            }
+          ]
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkb/modules/xskcb/cxxszhxqkb.do"
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "name": "示例高等化学",
+        "code": "DEMO1001",
+        "group": "2002",
+        "teacher": "示例教师甲",
+        "room": "示例楼A101",
+        "sections": [
+          1,
+          2
+        ],
+        "note": "必修 · 专业必修",
+        "day": 1,
+        "weeks": [
+          1,
+          2,
+          3,
+          4,
+          6,
+          7,
+          8,
+          9
+        ]
+      },
+      {
+        "name": "示例物理导论",
+        "code": "DEMO1002",
+        "group": "2001",
+        "teacher": "示例教师乙",
+        "room": "示例楼B202",
+        "sections": [
+          6,
+          7
+        ],
+        "note": "限选 · 通识限选",
+        "day": 4,
+        "weeks": [
+          3,
+          4,
+          5,
+          11
+        ]
+      },
+      {
+        "name": "示例实验设计",
+        "code": "DEMO1003",
+        "group": "2003",
+        "teacher": "示例教师丙,示例教师丁",
+        "room": "示例实验楼301",
+        "sections": [
+          3,
+          4
+        ],
+        "note": "必修 · 专业必修",
+        "day": 6,
+        "weeks": [
+          2,
+          4,
+          6,
+          8,
+          10
+        ]
+      },
+      {
+        "name": "示例实践研讨",
+        "code": "DEMO1004",
+        "group": "SYN-JXB-004",
+        "teacher": "示例教师戊",
+        "room": "示例楼C101",
+        "sections": [
+          11,
+          12
+        ],
+        "note": "专业选修",
+        "day": 7,
+        "weeks": [
+          12
+        ]
+      }
+    ]
+  }
+}

@@ -1029,8 +1029,8 @@
     {
       "id": "sdju",
       "name": "上海电机学院教务",
-      "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，自动推断当前学年学期并同步整学期课表（含校历与作息时间），支持全部学期成绩查询与考试安排查询。",
-      "version": "1.0.2",
+      "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，课表学期留空自动选择，也可填“本学期”“下学期”或学期代码（如 2026-2027-2）。同步课表包含校历与作息时间，支持全部学期成绩查询与考试安排查询。",
+      "version": "1.1.0",
       "maintainer": "585812",
       "category": "school",
       "capabilities": [
@@ -1314,6 +1314,52 @@
       }
     },
     {
+      "id": "ccsut",
+      "name": "长沙工业学院教务",
+      "description": "长沙工业学院超星教务（tls.ccsut.cn）。网页登录后导入 Cookie，自动读取学生标识与校区，按校历同步学期课表与作息，查询成绩与考试安排。校外访问需先连接学校 aTrust 零信任 VPN。",
+      "version": "1.0.0",
+      "maintainer": "shuying0910",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/ccsut/standard.json"
+    },
+    {
+      "id": "cdxy",
+      "name": "常德学院教务（正方 V9）",
+      "description": "常德学院正方 V9 教务（仅校园网访问，默认 http://172.16.12.13/jwglxt）：自动登录学号密码，自动匹配当前学年学期并按校历同步学期课表与节次作息，查询成绩与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "hdusgns",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/cdxy/standard.json"
+    },
+    {
       "id": "dlpu_ysxx",
       "name": "大连工业大学艺术与信息工程学院",
       "description": "大连工业大学艺术与信息工程学院强智教务（jsxsd）适配：学号 + 密码自动登录，按教学周历同步整学期课表与学期考试安排；课表按各大节独立显示，不合并相邻课程。",
@@ -1331,6 +1377,25 @@
         }
       ],
       "path": "packs/dlpu_ysxx/standard.json"
+    },
+    {
+      "id": "gdpi",
+      "name": "广东理工职业学院",
+      "description": "广东理工职业学院正方新版教务（jwgl.gdpi.edu.cn）。学校已关闭教务本地密码登录：请在服务大厅用学号密码登录，进入「理工教务管理系统 → 进入服务」后，复制教务页面的完整 Cookie 填入；自动同步当前学期课表，并查询考试安排。",
+      "version": "1.0.0",
+      "maintainer": "nanguaxian-mooncake",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gdpi/standard.json"
     },
     {
       "id": "gdsspt",
@@ -1425,6 +1490,40 @@
       "path": "packs/gupt/standard.json"
     },
     {
+      "id": "hzcu",
+      "name": "浙大城市学院教务（正方 V9）",
+      "description": "浙大城市学院正方 V9 教务：使用学号与密码自动登录，读取当前学年学期与校历并同步学期课表，查询成绩、考试安排与学分要求。",
+      "version": "1.1.4",
+      "maintainer": "toshangG",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        },
+        {
+          "id": "credits",
+          "title": "学分查询"
+        }
+      ],
+      "path": "packs/hzcu/standard.json",
+      "extension": {
+        "version": "1.0.1",
+        "path": "packs/hzcu/extension.json",
+        "capabilities": [
+          "classrooms"
+        ]
+      }
+    },
+    {
       "id": "jyvtc",
       "name": "济源职业技术学院教务",
       "description": "济源职业技术学院教务系统（统一身份认证 CAS + WebVPN + 青果教务两层登录）。支持课表同步(含双季作息)、全部成绩查询与考试安排（当前学期最新轮次）。",
@@ -1451,7 +1550,7 @@
       "id": "ltcem",
       "name": "辽宁开放大学（辽宁装备制造职业技术学院）",
       "description": "辽宁开放大学（辽宁装备制造职业技术学院）统一身份认证（学号 + 密码）自动登录，同步金智 EAMS 教务学期课表。教务端仅校园网（或校内网络）可访问，公网访问返回 503。",
-      "version": "1.0.0",
+      "version": "1.0.1",
       "maintainer": "shuangjiang889",
       "category": "school",
       "capabilities": [
@@ -1507,6 +1606,29 @@
         }
       ],
       "path": "packs/stbu/standard.json"
+    },
+    {
+      "id": "swpu",
+      "name": "西南石油大学教务",
+      "description": "西南石油大学教务系统（金智 jwapp，支持成都校本部及同一教务平台校区）：点「前往获取」打开学校官方教务登录页，完成登录进入教务首页后点「导入」带入 Cookie，按学期同步整学期课表，查询全部学期成绩与考试/考核安排。若 Cookie 失效，重新「前往获取」登录导入即可。",
+      "version": "1.0.0",
+      "maintainer": "p3049288904",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/swpu/standard.json"
     },
     {
       "id": "sxnu",
@@ -1619,5 +1741,11 @@
       ],
       "path": "packs/zjgsu/standard.json"
     }
-  ]
+  ],
+  "webLoginApprovals": {
+    "hniu": {
+      "entry": "https://ehall.hniu.cn/",
+      "target": "https://jw.hniu.cn/jsxsd/"
+    }
+  }
 }

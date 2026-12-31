@@ -1,0 +1,124 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "queryMyExamArrangeMent": {
+          "stuInfo": {
+            "XH": "209900000001"
+          },
+          "showkeys": [
+            "KCM",
+            "KSRQ"
+          ],
+          "notArranged": [
+            {
+              "KCM": "未排考示例课",
+              "KCH": "DEMO4999"
+            }
+          ],
+          "arranged": [
+            {
+              "KCM": "示例笔试课甲",
+              "KCH": "DEMO4001",
+              "KXH": "2032",
+              "KSXH": "2032",
+              "KSRQ": "2099-12-23",
+              "SHOWKSSJ": "10:00",
+              "JSSJ": "11:40",
+              "KSSJ": "09:41",
+              "KSSJMS": "2099年12月23日 10:00-11:40 星期三",
+              "JASMC": "示例楼C402",
+              "ZWH": 1.0,
+              "KSSJAPLX": "01",
+              "KSDM_DISPLAY": "2099-2100学年 秋季学期 \"期末统考\"（示例校区）",
+              "SKJS": "示例教师甲",
+              "KSSM": "闭卷",
+              "PKSM": null,
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "示例实践考核乙",
+              "KCH": "DEMO4002",
+              "KXH": "2001",
+              "KSXH": "2001",
+              "KSRQ": "2099-12-31",
+              "SHOWKSSJ": null,
+              "JSSJ": null,
+              "KSSJ": null,
+              "KSSJMS": "2099年12月31日 00:05(星期四)",
+              "JASMC": null,
+              "ZWH": null,
+              "KSSJAPLX": "02",
+              "KSDM_DISPLAY": "2099-2100学年 秋季学期 课程结业\"考核\"（示例校区）",
+              "SKJS": "示例教师丙,示例教师丁",
+              "KSSM": null,
+              "PKSM": "线上提交报告",
+              "XNXQDM": "2099-2100-1"
+            },
+            {
+              "KCM": "示例体能考核丙",
+              "KCH": "DEMO4003",
+              "KXH": "2054",
+              "KSXH": "2054",
+              "KSRQ": "2100-01-04",
+              "SHOWKSSJ": null,
+              "JSSJ": null,
+              "KSSJ": null,
+              "KSSJMS": "2100年01月04日 09:00(星期一)",
+              "JASMC": null,
+              "ZWH": null,
+              "KSSJAPLX": "02",
+              "KSDM_DISPLAY": "2099-2100学年 秋季学期 体质测试（示例校区）",
+              "SKJS": "示例教师戊",
+              "KSSM": "按班级通知完成",
+              "PKSM": null,
+              "XNXQDM": "2099-2100-1"
+            }
+          ]
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkwapp/api/wdks/queryMyExamArrangeMent.do"
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "title": "示例笔试课甲",
+        "fields": {
+          "time": "2099-12-23 10:00-11:40",
+          "location": "示例楼C402",
+          "seat": "1",
+          "examName": "期末统考",
+          "note": "闭卷"
+        }
+      },
+      {
+        "title": "示例实践考核乙",
+        "fields": {
+          "time": "2099-12-31 00:05",
+          "examName": "课程结业考核",
+          "note": "考核截止时间：2099年12月31日 00:05(星期四) ｜ 线上提交报告"
+        }
+      },
+      {
+        "title": "示例体能考核丙",
+        "fields": {
+          "time": "2100-01-04 09:00",
+          "examName": "体质测试",
+          "note": "考核截止时间：2100年01月04日 09:00(星期一) ｜ 按班级通知完成"
+        }
+      },
+      {
+        "title": "未排考示例课",
+        "fields": {}
+      }
+    ]
+  }
+}

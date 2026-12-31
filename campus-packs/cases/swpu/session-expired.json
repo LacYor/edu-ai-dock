@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "session-expired",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body><form action='/jwapp/sys/jwauthapp/login.do'></form></body></html>",
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/jwauthapp/login/index.html"
+  },
+  "expect": false
+}

@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset=\"utf-8\"><title>教学管理信息服务平台</title></head><body><input type=\"hidden\" id=\"csrftoken\" name=\"csrftoken\" value=\"demo\" /><input type=\"text\" id=\"yhm\" name=\"yhm\" /></body></html>"
+  },
+  "expect": false
+}

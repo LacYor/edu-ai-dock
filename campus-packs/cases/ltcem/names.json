@@ -1,0 +1,69 @@
+{
+  "format": 1,
+  "id": "names",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body>\n<script type=\"text/javascript\">\nvar unitCount = 12;\ntable0.marshalTable(1, 1, 18);\nvar teachers = \"\";\nvar actTeachers = [{\"id\":\"T101\",\"name\":\"示例教师甲\"}];\nvar actTeacherName = [\"示例教师甲\"];\nactivity = new TaskActivity(\"SYN1001.01\",\"示例课程甲(SYN1001.01)\",actTeacherName.join(\",\"),\"SYN1001.01\",\"示例课程甲(SYN1001.01)\",\"R101\",\"实训室（示例楼112）(本校区)\",\"000000000000011111\");\nindex = 4*unitCount + 4; table0.activities[index] = activity;\nindex = 4*unitCount + 5; table0.activities[index] = activity;\nvar teachers = \"\";\nvar actTeachers = [{\"id\":\"T102\",\"name\":\"示例教师乙\"}];\nvar actTeacherName = [\"示例教师乙\"];\nactivity = new TaskActivity(\"SYN2002.02\",\"示例课程乙(SYN2002.02)\",actTeacherName.join(\",\"),\"SYN2002.02\",\"示例课程乙(SYN2002.02)\",\"R202\",\"教学楼阶402(本校区)\",\"111111110000000000\");\nindex = 0*unitCount + 3; table0.activities[index] = activity;\n</script></body></html>"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "name": "示例课程甲",
+        "teacher": "示例教师甲",
+        "room": "示例楼112",
+        "day": 5,
+        "sections": [
+          5,
+          5
+        ],
+        "weeks": [
+          14,
+          15,
+          16,
+          17,
+          18
+        ]
+      },
+      {
+        "name": "示例课程甲",
+        "teacher": "示例教师甲",
+        "room": "示例楼112",
+        "day": 5,
+        "sections": [
+          6,
+          6
+        ],
+        "weeks": [
+          14,
+          15,
+          16,
+          17,
+          18
+        ]
+      },
+      {
+        "name": "示例课程乙",
+        "teacher": "示例教师乙",
+        "room": "教学楼阶402",
+        "day": 1,
+        "sections": [
+          4,
+          4
+        ],
+        "weeks": [
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8
+        ]
+      }
+    ]
+  }
+}

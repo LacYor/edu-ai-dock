@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "totalCount": 2,
+      "items": [
+        {
+          "kcmc": " 合成课程甲 ",
+          "kch": "A001",
+          "cj": "优秀",
+          "xf": "3.0",
+          "jd": "4.0",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "必修",
+          "kclbmc": "通识课"
+        },
+        {
+          "kcmc": "合成课程乙",
+          "kch": "B002",
+          "cj": "85",
+          "xf": "2.0",
+          "jd": "3.5",
+          "xnmmc": "2025-2026",
+          "xqmmc": "2",
+          "kcxzmc": "选修",
+          "kclbmc": "专业选修课"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "合成课程甲",
+        "fields": {
+          "score": "优秀",
+          "gpa": "4.0",
+          "credits": "3.0",
+          "term": "2026-2027学年第1学期",
+          "type": "必修",
+          "category": "通识课"
+        }
+      },
+      {
+        "title": "合成课程乙",
+        "fields": {
+          "score": "85",
+          "gpa": "3.5",
+          "credits": "2.0",
+          "term": "2025-2026学年第2学期",
+          "type": "选修",
+          "category": "专业选修课"
+        }
+      }
+    ]
+  }
+}

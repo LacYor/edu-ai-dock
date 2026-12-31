@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "grades-check",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 0,
+      "items": []
+    }
+  },
+  "expect": true
+}

@@ -2,10 +2,10 @@
   "protocol_version": 2,
   "id": "sdju",
   "name": "上海电机学院教务",
-  "version": "1.0.2",
+  "version": "1.1.0",
   "maintainer": "585812",
   "category": "school",
-  "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，自动推断当前学年学期并同步整学期课表（含校历与作息时间），支持全部学期成绩查询与考试安排查询。",
+  "description": "上海电机学院教务系统（树维 EAMS）：点击「前往获取」完成统一身份认证登录并导入 Cookie，课表学期留空自动选择，也可填“本学期”“下学期”或学期代码（如 2026-2027-2）。同步课表包含校历与作息时间，支持全部学期成绩查询与考试安排查询。",
   "fields": [
     {
       "key": "baseUrl",
@@ -21,6 +21,13 @@
       "kind": "secret",
       "required": true,
       "group": "账号配置"
+    },
+    {
+      "key": "termChoice",
+      "label": "课表学期（留空自动）",
+      "kind": "text",
+      "required": false,
+      "group": "教务设置"
     }
   ],
   "defs": {
@@ -29,8 +36,8 @@
     "numberOrZero": "fn(value) {\n  let digits = regexFirst(trim(str(value)), '^[0-9]+$', 0);\n  digits == '' ? 0 : int(digits)\n}",
     "formatTermName": "fn(code, rawName) {\n  let c = trim(str(code));\n  let yr = regexFirst(c, '^([0-9]{4}-[0-9]{4})-([0-9]+)$', 1);\n  let idx = regexFirst(c, '^([0-9]{4}-[0-9]{4})-([0-9]+)$', 2);\n  yr != '' && idx != '' ? yr + '学年第' + idx + '学期' : (c != '' ? c : trim(str(rawName)))\n}",
     "semesterBlocks": "fn(html) {\n  let serialized = regexFirst(html, \"var\\\\s+semesters\\\\s*=\\\\s*JSON\\\\.parse\\\\(\\\\s*'([^']*)'\\\\s*\\\\)\", 1);\n  let json = replace(serialized, '\\\\\"', '\"');\n  regexAll(json, '\\\\{[^{}]*\\\\}', 0)\n}",
-    "schoolSemesters": "filter(map(semesterBlocks(body), fn(block) {\n  let code = regexFirst(block, '\"code\"\\\\s*:\\\\s*\"([^\"]+)\"', 1);\n  let rawName = regexFirst(block, '\"nameZh\"\\\\s*:\\\\s*\"([^\"]+)\"', 1);\n  {\n    id: regexFirst(block, '\"id\"\\\\s*:\\\\s*([0-9]+)', 1),\n    name: formatTermName(code, rawName),\n    startDate: regexFirst(block, '\"startDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1),\n    endDate: regexFirst(block, '\"endDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1)\n  }\n}), fn(s) { s['id'] != '' && s['name'] != '' && s['startDate'] != '' && s['endDate'] >= s['startDate'] })",
-    "selectSemester": "let candidates = schoolSemesters;\nlet preferred = filter(candidates, fn(s) { s['id'] == preferredSemesterId });\nlet started = filter(candidates, fn(s) { s['startDate'] <= today() });\nlet latest = filter(started, fn(s) {\n  len(filter(started, fn(t) { t['startDate'] > s['startDate'] })) == 0\n});\nlet earliest = filter(candidates, fn(s) {\n  len(filter(candidates, fn(t) { t['startDate'] < s['startDate'] })) == 0\n});\nlen(preferred) > 0 ? preferred[0] : (len(latest) > 0 ? latest[0] : earliest[0])",
+    "schoolSemesters": "filter(map(semesterBlocks(body), fn(block) {\n  let code = regexFirst(block, '\"code\"\\\\s*:\\\\s*\"([^\"]+)\"', 1);\n  let rawName = regexFirst(block, '\"nameZh\"\\\\s*:\\\\s*\"([^\"]+)\"', 1);\n  {\n    code: code,\n    id: regexFirst(block, '\"id\"\\\\s*:\\\\s*([0-9]+)', 1),\n    name: formatTermName(code, rawName),\n    startDate: regexFirst(block, '\"startDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1),\n    endDate: regexFirst(block, '\"endDate\"\\\\s*:\\\\s*\"([0-9]{4}-[0-9]{2}-[0-9]{2})\"', 1)\n  }\n}), fn(s) { s['id'] != '' && s['name'] != '' && s['startDate'] != '' && s['endDate'] >= s['startDate'] })",
+    "selectSemester": "let candidates = schoolSemesters;\nlet started = filter(candidates, fn(s) { s['startDate'] <= today() });\nlet latest = filter(started, fn(s) {\n  len(filter(started, fn(t) { t['startDate'] > s['startDate'] })) == 0\n});\nlet future = filter(candidates, fn(s) { s['startDate'] > today() });\nlet nextTerms = filter(future, fn(s) {\n  len(filter(future, fn(t) { t['startDate'] < s['startDate'] })) == 0\n});\nlet preferred = filter(candidates, fn(s) { s['id'] == preferredSemesterId });\nautoTerm ? (len(preferred) > 0 ? preferred : (len(latest) > 0 ? latest : nextTerms)) :\ntermInput == '本学期' ? latest :\ntermInput == '下学期' ? nextTerms :\nfilter(candidates, fn(s) { s['code'] == termInput || s['name'] == termInput })",
     "calendarWeeks": "let w = daysBetween(semester['startDate'], semester['endDate']) / 7 + 1; w > 0 ? w : 20",
     "courseName": "fn(r) { let name = trim(str(r['courseName'])); name != '' ? name : trim(str(r['name'])) }",
     "courseWeeks": "fn(r) { let idx = r['weekIndexes']; idx == null ? [] : filter(range(1, max(calendarWeeks, 25) + 1), fn(w) { has(idx, w) }) }",
@@ -42,7 +49,11 @@
     "normalizeExamTime": "fn(rawTime) {\n  let text = replace(rawTime, '：', ':');\n  let datePattern = '([0-9]{4})[-/年]([0-9]{1,2})[-/月]([0-9]{1,2})';\n  let dy = regexFirst(text, datePattern, 1);\n  let dm = regexFirst(text, datePattern, 2);\n  let dd = regexFirst(text, datePattern, 3);\n  let timePattern = '(?:^|[^0-9:]|[^0-9]:)([0-9]{1,2}:[0-9]{2})\\\\s*[-~～至—–]\\\\s*([0-9]{1,2}:[0-9]{2})(?:$|[^0-9:])';\n  let start = clockTime(regexFirst(text, timePattern, 1));\n  let end = clockTime(regexFirst(text, timePattern, 2));\n  dy == '' || start == '' || end <= start ? '' :\n    dy + '-' + padStart(dm, 2, '0') + '-' + padStart(dd, 2, '0') + ' ' + start + '-' + end\n}",
     "examBlocks": "regexAll(body, \"(?i)<div\\\\b[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*container-print[^\\\"']*[\\\"'][^>]*>[\\\\s\\\\S]*?</table\\\\s*>\", 0)",
     "examTablePattern": "\"(?i)<table\\\\b[^>]*\\\\bclass\\\\s*=\\\\s*[\\\"'][^\\\"']*exam-table[^\\\"']*[\\\"'][^>]*>[\\\\s\\\\S]*?<tbody\\\\b[^>]*>([\\\\s\\\\S]*?)</tbody\\\\s*>\"",
-    "examRows": "flatMap(examBlocks, fn(block) {\n  let isFinished = regexFirst(block, \"(?i)container-print[^\\\"']*\\\\bfinished\\\\b\", 0) != '';\n  let tbody = regexFirst(block, examTablePattern, 1);\n  tbody == '' ? [] : flatMap(regexAll(tbody, '(?i)<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr\\\\s*>', 1), fn(tr) {\n    let cells = regexAll(tr, '(?i)<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td\\\\s*>', 1);\n    let name = len(cells) >= 6 ? cleanHtml(cells[5]) : '';\n    len(cells) < 6 || name == '' ? [] : {\n      let rawTime = cleanHtml(cells[1]);\n      let time = normalizeExamTime(rawTime);\n      let location = cleanHtml(cells[2]);\n      let examType = cleanHtml(cells[3]);\n      let seat = cleanHtml(cells[4]);\n      let remark = len(cells) >= 7 ? cleanHtml(cells[6]) : '';\n      let noteParts = filter([isFinished ? '已结束' : '', remark, time == '' ? rawTime : ''], fn(x) { x != '' });\n      [{ name: name, time: time, location: location, examName: examType == '' ? '考试' : examType, seat: seat, note: join(noteParts, ' · ') }]\n    }\n  })\n})"
+    "examRows": "flatMap(examBlocks, fn(block) {\n  let isFinished = regexFirst(block, \"(?i)container-print[^\\\"']*\\\\bfinished\\\\b\", 0) != '';\n  let tbody = regexFirst(block, examTablePattern, 1);\n  tbody == '' ? [] : flatMap(regexAll(tbody, '(?i)<tr\\\\b[^>]*>([\\\\s\\\\S]*?)</tr\\\\s*>', 1), fn(tr) {\n    let cells = regexAll(tr, '(?i)<td\\\\b[^>]*>([\\\\s\\\\S]*?)</td\\\\s*>', 1);\n    let name = len(cells) >= 6 ? cleanHtml(cells[5]) : '';\n    len(cells) < 6 || name == '' ? [] : {\n      let rawTime = cleanHtml(cells[1]);\n      let time = normalizeExamTime(rawTime);\n      let location = cleanHtml(cells[2]);\n      let examType = cleanHtml(cells[3]);\n      let seat = cleanHtml(cells[4]);\n      let remark = len(cells) >= 7 ? cleanHtml(cells[6]) : '';\n      let noteParts = filter([isFinished ? '已结束' : '', remark, time == '' ? rawTime : ''], fn(x) { x != '' });\n      [{ name: name, time: time, location: location, examName: examType == '' ? '考试' : examType, seat: seat, note: join(noteParts, ' · ') }]\n    }\n  })\n})",
+    "termInput": "trim(str(termChoice))",
+    "autoTerm": "termInput == '' || termInput == '自动'",
+    "termActivities": "let students = body != null && body != str(body) ? body['studentTableVms'] : null;\nstudents != null && len(students) > 0 && students[0] != null ? students[0]['activities'] : null",
+    "termChoice": "''"
   },
   "prepare": [
     {
@@ -55,8 +66,8 @@
         "raw": true,
         "acceptHttpError": true
       },
-      "check": "httpStatus == 200 && len(schoolSemesters) > 0",
-      "message": "contains(finalUrl, 'authserver') || contains(finalUrl, '/sso/login') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : ''",
+      "check": "httpStatus == 200 && len(schoolSemesters) > 0 && len(selectSemester) == 1",
+      "message": "contains(finalUrl, 'authserver') || contains(finalUrl, '/sso/login') ? '教务登录已失效，请点击「前往获取」重新登录并导入 Cookie' : (len(schoolSemesters) > 0 ? '无法确定课表学期，请留空自动或填写：' + join(map(schoolSemesters, fn(s) { s['code'] }), '、') : '')",
       "error": "无法读取上海电机学院教务页面，请点击「前往获取」重新登录并导入 Cookie",
       "outputs": [
         [
@@ -65,7 +76,11 @@
         ],
         [
           "semester",
-          "selectSemester"
+          "selectSemester[0]"
+        ],
+        [
+          "manualTerm",
+          "!autoTerm"
         ]
       ]
     }
@@ -100,7 +115,7 @@
       "totalWeeks": "calendarWeeks",
       "maxSections": "let sections = numberOrZero(timeTableLayout['maxIndexNo']); sections > 0 ? sections : 12",
       "timeSlots": "let units = timeTableLayout['courseUnitList']; units == null ? [] : map(units, fn(u) { {number: numberOrZero(u['indexNo']), start: u['startTime'], end: u['endTime']} })",
-      "rows": "let students = body != null && body != str(body) ? body['studentTableVms'] : null;\nlet activities = students != null && len(students) > 0 && students[0] != null && students[0]['activities'] != null ? students[0]['activities'] : [];\nfilter(activities, fn(r) {\n  let day = numberOrZero(r['weekday']);\n  let start = numberOrZero(r['startUnit']);\n  let end = numberOrZero(r['endUnit']);\n  courseName(r) != '' && day >= 1 && day <= 7 && start >= 1 && end >= start && len(courseWeeks(r)) > 0\n})",
+      "rows": "filter(termActivities == null ? [] : termActivities, fn(r) {\n  let day = numberOrZero(r['weekday']);\n  let start = numberOrZero(r['startUnit']);\n  let end = numberOrZero(r['endUnit']);\n  courseName(r) != '' && day >= 1 && day <= 7 && start >= 1 && end >= start && len(courseWeeks(r)) > 0\n})",
       "row": {
         "name": "courseName(row)",
         "code": "trim(str(row['courseCode']))",
@@ -113,9 +128,11 @@
         "weeks": "courseWeeks(row)"
       },
       "fallback": {
-        "candidates": "let students = body != null && body != str(body) ? body['studentTableVms'] : null;\nlet activities = students != null && len(students) > 0 && students[0] != null ? students[0]['activities'] : null;\nactivities == null || len(activities) > 0 ? [] : {\n  let remainingStarted = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] <= today() });\n  let orderedStarted = flatMap(range(0, len(remainingStarted)), fn(i) {\n    filter(remainingStarted, fn(s) { len(filter(remainingStarted, fn(t) { t['startDate'] > s['startDate'] })) == i })\n  });\n  let remainingFuture = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] > today() });\n  let orderedFuture = flatMap(range(0, len(remainingFuture)), fn(i) {\n    filter(remainingFuture, fn(s) { len(filter(remainingFuture, fn(t) { t['startDate'] < s['startDate'] })) == i })\n  });\n  map(flatMap([orderedStarted, orderedFuture], fn(g) { g }), fn(s) { {preferredSemesterId: s['id']} })\n}",
+        "candidates": "manualTerm || termActivities == null || len(termActivities) > 0 ? [] : {\n  let remainingStarted = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] <= today() });\n  let orderedStarted = flatMap(range(0, len(remainingStarted)), fn(i) {\n    filter(remainingStarted, fn(s) { len(filter(remainingStarted, fn(t) { t['startDate'] > s['startDate'] })) == i })\n  });\n  let remainingFuture = filter(semesters, fn(s) { s['id'] != semester['id'] && s['startDate'] > today() });\n  let orderedFuture = flatMap(range(0, len(remainingFuture)), fn(i) {\n    filter(remainingFuture, fn(s) { len(filter(remainingFuture, fn(t) { t['startDate'] < s['startDate'] })) == i })\n  });\n  map(flatMap([orderedStarted, orderedFuture], fn(g) { g }), fn(s) { {preferredSemesterId: s['id']} })\n}",
         "maxTries": 4
-      }
+      },
+      "check": "termActivities != null && (!manualTerm || len(termActivities) > 0)",
+      "message": "termActivities == null ? '无法读取教务课表，请检查登录状态' : semester['name'] + '暂无排课，请稍后再试或更换学期'"
     },
     {
       "id": "grades",

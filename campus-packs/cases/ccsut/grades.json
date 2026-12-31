@@ -1,0 +1,54 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 0,
+      "msg": "ok",
+      "page": 1,
+      "total": 2,
+      "data": [
+        {
+          "kcmc": "示例甲",
+          "zhcj": "88",
+          "jd": "3.3",
+          "xf": "3",
+          "xnxq": "2025-2026-2",
+          "kclb": "通识教育课程",
+          "kkyxmc": "示例学院"
+        },
+        {
+          "kcmc": "示例乙",
+          "tscjzwmc": "优秀",
+          "xf": "2"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例甲",
+        "fields": {
+          "score": "88",
+          "gpa": "3.3",
+          "credits": "3",
+          "term": "2025-2026-2",
+          "category": "通识教育课程",
+          "college": "示例学院"
+        }
+      },
+      {
+        "title": "示例乙",
+        "fields": {
+          "score": "优秀",
+          "credits": "2"
+        }
+      }
+    ]
+  }
+}

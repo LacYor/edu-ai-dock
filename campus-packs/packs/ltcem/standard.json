@@ -3,7 +3,7 @@
   "id": "ltcem",
   "name": "辽宁开放大学（辽宁装备制造职业技术学院）",
   "description": "辽宁开放大学（辽宁装备制造职业技术学院）统一身份认证（学号 + 密码）自动登录，同步金智 EAMS 教务学期课表。教务端仅校园网（或校内网络）可访问，公网访问返回 503。",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "maintainer": "shuangjiang889",
   "category": "school",
   "fields": [
@@ -134,7 +134,7 @@
         "error": "统一身份认证登录失败，请检查学号与密码"
       }
     ],
-    "success": "httpStatus == 200 && contains(str(finalUrl), origin) && !hasCasFields(body)",
+    "success": "!hasCasFields(body) && contains(str(finalUrl), origin) && (httpStatus == 200 || httpStatus == 503)",
     "error": "辽宁开放大学统一身份认证登录失败，请检查学号与密码。教务端仅校园网（或校内网络）可访问，公网访问会返回 503。",
     "sessionExpired": "httpStatus == 401 || hasCasFields(body) || contains(str(finalUrl), 'sso.ltcem.com')",
     "stop": "let m = extractLoginError(body); contains(m, '密码') || contains(m, '锁定') || contains(m, '冻结') || contains(m, '不存在') || contains(m, '错误')"
@@ -151,17 +151,17 @@
           "Referer": "eamsBase + '/home.action'"
         }
       },
-      "check": "httpStatus == 200 && !hasCasFields(body) && regexFirst(body, 'semesterCalendar\\([^)]*value\\s*:\\s*[\"\\']?(\\d+)', 1) != '' && regexFirst(body, 'addInput\\(form,\\s*[\"\\']?ids[\"\\']?,\\s*[\"\\']?(\\d+)', 1) != ''",
+      "check": "httpStatus == 200 && !hasCasFields(body) && regexFirst(body, 'semesterCalendar[(][^)]*value\\s*:\\s*[\"\\']?(\\d+)', 1) != '' && regexFirst(body, 'addInput[(]form,\\s*[\"\\']?ids[\"\\']?,\\s*[\"\\']?(\\d+)', 1) != ''",
       "message": "'教务课表页缺少学期或学号标识，请确认已开通教务权限并在校园网内访问'",
       "error": "教务系统课表页面加载失败。请确认已开通教务权限，并在校园网（或校内网络）内访问；公网访问教务端会返回 503。",
       "outputs": [
         [
           "semesterId",
-          "regexFirst(body, 'semesterCalendar\\([^)]*value\\s*:\\s*[\"\\']?(\\d+)', 1)"
+          "regexFirst(body, 'semesterCalendar[(][^)]*value\\s*:\\s*[\"\\']?(\\d+)', 1)"
         ],
         [
           "studentId",
-          "regexFirst(body, 'addInput\\(form,\\s*[\"\\']?ids[\"\\']?,\\s*[\"\\']?(\\d+)', 1)"
+          "regexFirst(body, 'addInput[(]form,\\s*[\"\\']?ids[\"\\']?,\\s*[\"\\']?(\\d+)', 1)"
         ]
       ]
     }
@@ -213,11 +213,11 @@
       "mergeAdjacent": true,
       "rows": "let blocks = filter(split(body, 'var teachers ='), fn(b) { contains(b, 'new TaskActivity') });\nlet settings = map(regexAll(body, 'table(\\d+)\\.marshalTable\\(\\s*(\\d+)\\s*,\\s*(\\d+)\\s*,\\s*(\\d+)\\s*\\)', 0), fn(m) {\n  { table: regexFirst(m, 'table(\\d+)', 1), from: int(regexFirst(m, '\\.marshalTable\\(\\s*(\\d+)', 1)), end: int(regexFirst(m, ',\\s*(\\d+)\\s*\\)', 1)) }\n});\nlet unitCountText = regexFirst(body, 'var\\s+unitCount\\s*=\\s*(\\d+)', 1);\nlet unitCount = len(unitCountText) > 0 ? int(unitCountText) : 12;\nflatMap(blocks, fn(block) {\n  let argsPattern = 'actTeacherName\\.join\\([\\s\\S]*?\\)\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([^\"]*)\"\\s*,\\s*\"([01]{1,54})\"';\n  let name = trim(regexAll(block, argsPattern, 2)[0]);\n  let roomId = trim(regexAll(block, argsPattern, 3)[0]);\n  let location = trim(regexAll(block, argsPattern, 4)[0]);\n  let bits = regexAll(block, argsPattern, 5)[0];\n  let teacherText = regexFirst(block, 'var\\s+actTeachers\\s*=\\s*(\\[[\\s\\S]*?\\]);', 1);\n  let teacher = join(regexAll(teacherText, '\"?name\"?\\s*:\\s*\"([^\"]*)\"', 1), '、');\n  let actCells = regexAll(block, 'index\\s*=\\s*(\\d+)\\s*\\*\\s*unitCount\\s*\\+\\s*(\\d+)\\s*;\\s*table(\\d+)\\.activities', 0);\n  len(name) > 0 && len(bits) > 0 ? flatMap(actCells, fn(ac) {\n    let day = int(regexFirst(ac, 'index\\s*=\\s*(\\d+)\\s*\\*', 1)) + 1;\n    let sec = int(regexFirst(ac, '\\+\\s*(\\d+)\\s*;', 1)) + 1;\n    let tid = regexFirst(ac, 'table(\\d+)\\.activities', 1);\n    let cfgs = filter(settings, fn(s) { str(s['table']) == str(tid) });\n    let cfg = len(cfgs) > 0 ? cfgs[0] : null;\n    let weeks = cfg == null ? [] : map(filter(range(1, int(cfg['end']) + 1), fn(w) { charAt(bits, int(cfg['from']) + w - 2) == '1' }), fn(w) { w });\n    day >= 1 && day <= 7 && sec >= 1 && sec <= int(unitCount) && len(weeks) > 0 ? [{\n      name: name, teacher: teacher, room: location, day: day,\n      startSection: sec, endSection: sec, weeks: weeks\n    }] : []\n  }) : []\n})",
       "row": {
-        "name": "pick(row, ['name'])",
+        "name": "let n = trim(pick(row, ['name'])); let c = regexFirst(n, '^(.*?)[(（][A-Za-z][A-Za-z0-9._-]*[0-9][A-Za-z0-9._-]*[)）]$', 1); len(c) > 0 ? trim(c) : n",
         "code": "''",
         "group": "''",
         "teacher": "pick(row, ['teacher'])",
-        "room": "pick(row, ['room'])",
+        "room": "let r = trim(pick(row, ['room'])); let i = regexFirst(r, '（([^（）]+)）', 1); let cleaned = trim(regexReplace(r, '[（(][^（）()]*校区[^（）()]*[）)]', '')); len(i) > 0 && !contains(i, '校区') ? trim(i) : cleaned",
         "sections": "[int(pick(row, ['startSection'])), int(pick(row, ['endSection']))]",
         "note": "''",
         "day": "int(pick(row, ['day']))",

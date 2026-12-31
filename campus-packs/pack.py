@@ -51,7 +51,11 @@ def affected(old, new):
         require(len(data) == len(doc["packs"]), "旧索引有重复项，请复核")
         return data
     a, b = entries(old), entries(new)
-    return sorted(k for k in a.keys() | b.keys() if a.get(k) != b.get(k))
+    changed = {k for k in a.keys() | b.keys() if a.get(k) != b.get(k)}
+    before, after = old.get("webLoginApprovals", {}), new.get("webLoginApprovals", {})
+    require(isinstance(before, dict), "旧索引 webLoginApprovals 结构错误")
+    changed.update(k for k in before.keys() | after.keys() if before.get(k) != after.get(k))
+    return sorted(changed)
 
 
 def check_versions(root, base, files):
@@ -125,7 +129,7 @@ def run(args, root=ROOT):
     old = target.read_bytes() if target.exists() else None
     sources = files + sorted((root / "packs").glob("*/extension.json"))
     snapshot = {p: p.read_bytes() for p in [*sources, root / "catalog.json"]} if full else {}
-    errors, warnings = check_files(paths)
+    errors, warnings = check_files(paths, root)
     case_errors, counts = run_cases(root, None if full else ids)
     errors.extend(case_errors)
     info.update(packCount=len(paths), cases=sum(counts.values()), covered=len(counts))

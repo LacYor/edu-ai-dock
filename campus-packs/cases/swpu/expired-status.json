@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "expired-status",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 401,
+    "body": {
+      "code": "0",
+      "datas": {
+        "cxxszhxqkb": {
+          "rows": []
+        }
+      }
+    },
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/wdkb/modules/xskcb/cxxszhxqkb.do"
+  },
+  "expect": false
+}

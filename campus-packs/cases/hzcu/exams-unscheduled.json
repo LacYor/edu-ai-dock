@@ -1,0 +1,27 @@
+{
+  "format": 1,
+  "id": "exams-unscheduled",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 1,
+      "items": [
+        {
+          "kcmc": "合成未排考课程",
+          "kch": "D004"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "合成未排考课程",
+        "fields": {}
+      }
+    ]
+  }
+}

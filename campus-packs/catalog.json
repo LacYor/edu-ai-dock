@@ -1,4 +1,10 @@
 {
+  "webLoginApprovals": {
+    "hniu": {
+      "entry": "https://ehall.hniu.cn/",
+      "target": "https://jw.hniu.cn/jsxsd/"
+    }
+  },
   "order": [
     "kingosoft",
     "kingosoft_web",

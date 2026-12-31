@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "rejected-json",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "msg": "未登录",
+      "message": "请重新登录"
+    }
+  },
+  "expect": false
+}

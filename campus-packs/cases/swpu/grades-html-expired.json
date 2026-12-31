@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "grades-html-expired",
+  "capability": "grades",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html><body>redirect to /jwapp/sys/jwauthapp/login/index.html</body></html>",
+    "finalUrl": "https://deanservices.swpu.edu.cn/jwapp/sys/jwauthapp/login/index.html"
+  },
+  "expect": false
+}

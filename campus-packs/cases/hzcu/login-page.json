@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "login-page",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!doctype html><html><head><title>教学管理信息服务平台</title></head><body><form action=\"/xtgl/login_slogin.html\" method=\"post\"><input id=\"csrftoken\" name=\"csrftoken\" type=\"hidden\" value=\"sample-token-value\"><input id=\"yhm\" name=\"yhm\" type=\"text\"><input id=\"mm\" name=\"mm\" type=\"password\"></form></body></html>",
+    "finalUrl": "https://ijw.hzcu.edu.cn/xtgl/login_slogin.html"
+  },
+  "expect": false
+}

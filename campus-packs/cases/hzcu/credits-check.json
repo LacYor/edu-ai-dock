@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "credits-check",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!doctype html><html><body><ul><li fxfyqjd_id=\"\" class=\"root\"><div class=\"title\" xfyqjd_id=\"1\">主修</div><p class=\"title1\" yqzdxf=\"55.5\" yxxf=\"30.5\">主修&nbsp;要求学分：55.5</p><ul><li fxfyqjd_id=\"1\"><div class=\"title\" xfyqjd_id=\"2\">专业选修课程</div><p class=\"title1\" yqzdxf=\"29.5\" yxxf=\"7.5\">专业选修课程&nbsp;要求学分：29.5</p><ul><li fxfyqjd_id=\"2\"><div class=\"title\" xfyqjd_id=\"3\">方向</div><p class=\"title1\" yqzdxf=\"15\" yxxf=\"0\">方向&nbsp;要求学分：15</p><ul><li fxfyqjd_id=\"3\"><div class=\"title\" xfyqjd_id=\"4\">智能工厂方向</div><p class=\"title1\" yqzdxf=\"15\" yxxf=\"0\">智能工厂方向&nbsp;要求学分：15</p></li><li fxfyqjd_id=\"3\"><div class=\"title\" xfyqjd_id=\"5\">智能车辆方向</div><p class=\"title1\" yqzdxf=\"15\" yxxf=\"0\">智能车辆方向&nbsp;要求学分：15</p></li><li fxfyqjd_id=\"3\"><div class=\"title\" xfyqjd_id=\"6\">增材制造方向</div><p class=\"title1\" yqzdxf=\"15\" yxxf=\"0\">增材制造方向&nbsp;要求学分：15</p></li></ul></li></ul></li><li fxfyqjd_id=\"1\"><div class=\"title\" xfyqjd_id=\"7\">通识必修课程</div><p class=\"title1\" yqzdxf=\"26\" yxxf=\"23\">通识必修课程&nbsp;要求学分：26</p></li></ul></li></ul></body></html>"
+  },
+  "expect": true
+}
