@@ -15,7 +15,7 @@
 | **拾光脚本库（维护态）** | 存量「AI 教务导入」脚本库，兼作校园包解析语义参考 | JS + YAML + CI 生成索引 | `resources/`、`index/` | [脚本库说明](docs/legacy-scripts/overview.md) |
 
 <!-- AUTO_STATS_START -->
-当前共收录 **176** 所学校、**178** 个适配脚本（由 `scripts/build_index.py` 自动统计，请勿手改本段）。
+当前共收录 **183** 所学校、**185** 个适配脚本（由 `scripts/build_index.py` 自动统计，请勿手改本段）。
 <!-- AUTO_STATS_END -->
 
 [校园包索引](campus-packs/index.json)按学校或通用系统列出标准包和可选拓展。标准包独立提供课表与教务记录。空教室和水电服务按需安装、独立升版。上方自动统计只计算拾光脚本库。

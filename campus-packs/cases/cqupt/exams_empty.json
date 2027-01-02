@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "exams_empty",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset='utf-8'><title>.:::::::教务在线  学生考试安排  :::::::.</title></head><body><div id='head'><ul><li>〉〉2026-2027学年1学期 学生考试安排>>示例同学  </li></ul><div style='float: right;'>今天是第 3 周 星期 2</div></div><div id='stuKsTabs'><ul><li><a href='#stuKsTab-ks'>课程考试</a></li></ul><div id='stuKsTab-ks' class='printTable'><table><thead><tr ><td>No.</td><td>学号</td><td>姓名</td><td>考试类型</td><td>课程编号</td><td>课程名称</td><td>考试周次</td><td>星期</td><td>考试时间</td><td>考试地点</td><td>考生座位</td><td>考试资格</td></tr></thead><tbody></tbody></table></div></div></body></html>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

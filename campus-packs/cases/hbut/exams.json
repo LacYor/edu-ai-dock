@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "total": 1,
+      "results": [
+        {
+          "kcmc": "示例课程甲",
+          "jsmc": "示例楼C101",
+          "kssj": "2099-01-04 09:00~11:00",
+          "zwh": "8",
+          "ksfs": "笔试",
+          "kspcmc": "2099-2100-1期末考试"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "examName": "示例课程甲",
+          "time": "2099-01-04 09:00~11:00",
+          "location": "示例楼C101",
+          "seat": "8",
+          "note": "笔试 2099-2100-1期末考试"
+        }
+      }
+    ]
+  }
+}

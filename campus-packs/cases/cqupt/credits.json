@@ -1,0 +1,47 @@
+{
+  "format": 1,
+  "id": "credits",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<h3 style='font-size: 24px; text-align: center;'>示例专业培养方案对照</h3><h3>1. 通识教育</h3><h3>（1）示例理论课</h3><table class='pTable'><tr align='center'><td>课程号</td><td>课程名称</td><td>学分</td><td>开课学期</td><td>修读要求</td><td>学期：成绩</td><td>获得学分</td></tr><tr align='center'><td>A0001</td><td>示例课程</td><td>2</td><td>1</td><td>必修</td><td>20241:90</td><td>2</td></tr><tr><td align='center'><b>学分要求</b></td><td colspan='4'>必修：18 学分，选修：1 学分</td><td colspan='2' rowspan='2' style='background: #C0FFFF;text-align:center'><b>必修 : 15&nbsp;&nbsp;&nbsp;选修 : 1.0&nbsp;&nbsp;&nbsp; </b></td></tr><tr><td align='center'><b>备注</b></td><td colspan='4'>示例备注。</td></tr></table><h3>（2）示例体育课</h3><table class='pTable'><tr align='center'><td>课程号</td><td>课程名称</td><td>学分</td><td>开课学期</td><td>修读要求</td><td>学期：成绩</td><td>获得学分</td></tr><tr align='center'><td>A0001</td><td>示例课程</td><td>2</td><td>1</td><td>必修</td><td>20241:90</td><td>2</td></tr><tr><td align='center'><b>学分要求</b></td><td colspan='4'>必修：7 学分，选修：0 学分</td><td colspan='2' rowspan='2' style='background: #C0FFFF;text-align:center'><b>必修 : 6&nbsp;&nbsp;&nbsp; </b></td></tr><tr><td align='center'><b>备注</b></td><td colspan='4'>示例备注。</td></tr></table><h3>（3）示例实践课</h3><table class='pTable'><tr align='center'><td>课程号</td><td>课程名称</td><td>学分</td><td>开课学期</td><td>修读要求</td><td>学期：成绩</td><td>获得学分</td></tr><tr align='center'><td>A0001</td><td>示例课程</td><td>2</td><td>1</td><td>必修</td><td>20241:90</td><td>2</td></tr><tr><td align='center'><b>学分要求</b></td><td colspan='4'>必修：20.5 学分，选修：1 学分</td><td colspan='2' rowspan='2' style='background: #C0FFFF;text-align:center'><b> </b></td></tr><tr><td align='center'><b>备注</b></td><td colspan='4'>示例备注。</td></tr></table><h3>（4）示例美育</h3><b>学分要求：</b>必修：0 学分，选修：2 学分<b><br>备注：</b>示例备注。<h3>（5）示例劳动教育</h3><b>备注：</b>示例备注，无学分要求。<h3>未在培养方案中的课程</h3><table class='pTable'><tr><td>学期</td><td>课程号</td></tr><tr><td>20241</td><td>A0009</td></tr></table>"
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "title": "示例理论课",
+        "fields": {
+          "required": "19",
+          "done": "16",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "示例体育课",
+        "fields": {
+          "required": "7",
+          "done": "6",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "示例实践课",
+        "fields": {
+          "required": "21.5",
+          "done": "0",
+          "group": "毕业学分要求"
+        }
+      },
+      {
+        "title": "示例美育",
+        "fields": {
+          "required": "2",
+          "done": "0",
+          "group": "毕业学分要求"
+        }
+      }
+    ]
+  }
+}

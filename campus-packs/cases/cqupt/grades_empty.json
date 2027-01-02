@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "grades_empty",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset='utf-8'><title>.:::::::教务在线  学生成绩总表与排名查询 :::::::.</title></head><body><li>〉〉2026-2027学年1学期 学生成绩总表与排名查询>>2024000001 示例同学  </li><div style='float: right;'>今天是第 3 周 星期 2</div><div id='cjAllTab'><div id='cjAllTab-zypm'><div id='cjAllTab-cjzb'><table id='bzyTable'><thead><tr><td rowspan='2' >序号</td><td rowspan='2' >学期</td><td rowspan='2'>课程编号</td><td rowspan='2'>课程名称</td><td rowspan='2'>类别</td><td rowspan='2'>学分</td><td rowspan='2'>考试性质</td><td rowspan='2'>成绩</td><td rowspan='2'>绩点</td><td rowspan='2'>随课<br>实验</td><td colspan='2'>交叉通识课</td><td rowspan='2'>跨专业</td><td rowspan='2'>计算<br>绩点</td><td rowspan='2'>备注</td><td rowspan='2'>学分<br>统计</td></tr><tr><td>人文</td><td>自然</td></tr></thead><tbody></tbody></table></div></div></div></body></html>"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

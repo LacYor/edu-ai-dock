@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "electricity-unbound",
+  "package": "extension",
+  "capability": "electricity",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code_": "0",
+      "result_": "true",
+      "message_": "成功！",
+      "body": "{\"result\":\"-1\",\"message\":\"未绑定房间\",\"roomfullname\":\"\",\"roomnum\":\"\",\"modlist\":[]}"
+    }
+  },
+  "expect": false
+}

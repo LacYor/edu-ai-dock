@@ -1,0 +1,38 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 1,
+      "items": [
+        {
+          "kcmc": "示例课甲",
+          "ksmc": "示例统一期末考试",
+          "kssj": "2027-01-15(09:00-11:00)",
+          "cdmc": "示例楼A101",
+          "cdxqmc": "文昌校区",
+          "zwh": "19",
+          "sksj": "星期一第3-4节{6-18周}"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课甲",
+        "fields": {
+          "examName": "示例统一期末考试",
+          "time": "2027-01-15 09:00-11:00",
+          "location": "文昌校区 示例楼A101",
+          "seat": "19",
+          "note": "星期一第3-4节{6-18周}"
+        }
+      }
+    ]
+  }
+}

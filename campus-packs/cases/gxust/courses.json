@@ -1,0 +1,96 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": [
+        {
+          "kcmc": " 示例课甲 ",
+          "kch": "GX001",
+          "jxbmc": "示例课甲-0001",
+          "xm": "教师甲",
+          "cdmc": "示例楼A101",
+          "xqj": "1",
+          "jcs": "1-2",
+          "zcd": "6-16周",
+          "xqmc": "文昌校区"
+        },
+        {
+          "kcmc": "示例课乙",
+          "kch": "GX002",
+          "jxbmc": "示例课乙-0001",
+          "xm": "教师乙",
+          "cdmc": "示例楼B202",
+          "xqj": "3",
+          "jcs": "8-10",
+          "zcd": "第18周",
+          "xqmc": "文昌校区"
+        },
+        {
+          "kcmc": "示例课丙",
+          "kch": "GX003",
+          "jxbmc": "示例课丙-0001",
+          "xm": "教师丙",
+          "cdmc": "示例楼C303",
+          "xqj": "5",
+          "jcs": "3-4",
+          "zcd": "2-6双",
+          "xqmc": "柳江校区"
+        },
+        {
+          "kcmc": "缺周次",
+          "xqj": "3",
+          "jcs": "3-4"
+        }
+      ],
+      "xsxx": {
+        "XNM": "2026",
+        "XQM": "3"
+      }
+    }
+  },
+  "context": {
+    "maxSections": 13
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "name": "示例课甲",
+        "code": "GX001",
+        "group": "示例课甲-0001",
+        "teacher": "教师甲",
+        "room": "示例楼A101",
+        "day": 1,
+        "sections": [1, 2],
+        "weeks": [6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16],
+        "note": "文昌校区"
+      },
+      {
+        "name": "示例课乙",
+        "code": "GX002",
+        "group": "示例课乙-0001",
+        "teacher": "教师乙",
+        "room": "示例楼B202",
+        "day": 3,
+        "sections": [8, 10],
+        "weeks": [18],
+        "note": "文昌校区"
+      },
+      {
+        "name": "示例课丙",
+        "code": "GX003",
+        "group": "示例课丙-0001",
+        "teacher": "教师丙",
+        "room": "示例楼C303",
+        "day": 5,
+        "sections": [3, 4],
+        "weeks": [2, 4, 6],
+        "note": "柳江校区"
+      }
+    ]
+  }
+}

@@ -1,0 +1,28 @@
+{
+  "format": 1,
+  "id": "empty-classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "context": {
+    "term": "2026-2027-1",
+    "startDate": "2026-08-31",
+    "totalWeeks": 22,
+    "query": { "date": "2026-12-31", "building": "2", "periods": "1" }
+  },
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 0,
+      "msg": "ok",
+      "page": 1,
+      "rows": 100,
+      "total": 0,
+      "totalPages": 1
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

@@ -1,0 +1,86 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "data": [
+        {
+          "kcmc": "<span style=\"color:red\">示例课程甲</span>",
+          "kcbh": "DEMO1001",
+          "jxbmc": "示例课程甲-01",
+          "tmc": "示例教师甲",
+          "croommc": "示例楼A101",
+          "kcxz": "示例课程性质",
+          "xingqi": 1,
+          "djc": 1,
+          "zcstr": "7,8,9,10"
+        },
+        {
+          "kcmc": "[DEMO1002]示例课程乙",
+          "kcbh": "DEMO1002",
+          "jxbmc": "示例课程乙-01",
+          "tmc": "示例教师乙,(,示例教师丙,)",
+          "croommc": "示例楼B202",
+          "kcxz": "示例课程性质",
+          "xingqi": 3,
+          "djc": 5,
+          "zcstr": "12-14,16-17"
+        },
+        {
+          "kcmc": "",
+          "xingqi": 0,
+          "djc": 1,
+          "zcstr": "1"
+        }
+      ]
+    }
+  },
+  "context": {
+    "term": "2026-2027-1",
+    "totalWeeks": 22,
+    "startDate": "2026-08-31"
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "name": "示例课程甲",
+        "code": "DEMO1001",
+        "day": 1,
+        "sections": [
+          1,
+          1
+        ],
+        "weeks": [
+          7,
+          8,
+          9,
+          10
+        ],
+        "teacher": "示例教师甲",
+        "room": "示例楼A101"
+      },
+      {
+        "name": "示例课程乙",
+        "code": "DEMO1002",
+        "day": 3,
+        "sections": [
+          5,
+          5
+        ],
+        "weeks": [
+          12,
+          13,
+          14,
+          16,
+          17
+        ],
+        "teacher": "示例教师乙、示例教师丙",
+        "room": "示例楼B202"
+      }
+    ]
+  }
+}

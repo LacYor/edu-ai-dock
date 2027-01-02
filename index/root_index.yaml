@@ -73,6 +73,10 @@ schools:
     name: "成都农业科技职业学院"
     initial: "C"
 
+  - id: "CQIFS"
+    name: "重庆外语外事学院"
+    initial: "C"
+
   - id: "DLGC"
     name: "大连工程学院"
     initial: "D"
@@ -317,8 +321,20 @@ schools:
     name: "江西电子信息职业技术学院"
     initial: "J"
 
+  - id: "JJU"
+    name: "九江学院"
+    initial: "J"
+
+  - id: "KMMU"
+    name: "昆明医科大学"
+    initial: "K"
+
   - id: "LNXL"
     name: "辽宁中医药大学杏林学院"
+    initial: "L"
+
+  - id: "LZJZ"
+    name: "林州建筑职业技术学院"
     initial: "L"
 
   - id: "IMTCME"
@@ -449,6 +465,10 @@ schools:
     name: "武汉轻工大学"
     initial: "W"
 
+  - id: "WZU"
+    name: "梧州学院"
+    initial: "W"
+
   - id: "XUPT"
     name: "西安邮电大学"
     initial: "X"
@@ -515,6 +535,10 @@ schools:
 
   - id: "ZJTIE"
     name: "浙江经济职业技术学院"
+    initial: "Z"
+
+  - id: "ZJGSU"
+    name: "浙江工商大学"
     initial: "Z"
 
   - id: "CSUFT"
@@ -691,6 +715,10 @@ schools:
 
   - id: "SDJM"
     name: "山东经贸职业学院"
+    initial: "S"
+
+  - id: "SICT"
+    name: "山东商业职业技术大学"
     initial: "S"
 
   - id: "SWPU"

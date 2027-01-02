@@ -1,0 +1,51 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "items": [
+        {
+          "kcmc": "示例课程甲",
+          "ksmc": "结课考试",
+          "kssj": "2027-01-13(14:30-16:00)",
+          "cdmc": "示例楼105",
+          "cdxqmc": "仁爱学院",
+          "sksj": "星期三第3-4节{18周}",
+          "ksfs": "笔试"
+        },
+        {
+          "kcmc": "示例课程乙",
+          "ksmc": "",
+          "kssj": "",
+          "cdmc": "",
+          "cdxqmc": "",
+          "sksj": "待安排",
+          "ksfs": "机试"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "examName": "结课考试",
+          "time": "2027-01-13 14:30-16:00",
+          "location": "示例楼105"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "examName": "机试"
+        }
+      }
+    ]
+  }
+}

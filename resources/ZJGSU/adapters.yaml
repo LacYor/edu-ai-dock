@@ -1,0 +1,10 @@
+# 浙江工商大学（jwxt.zjgsu.edu.cn，正方新教务）
+
+adapters:
+  - adapter_id: "ZJGSU_01"
+    adapter_name: "浙江工商大学ZJGSU"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "zjgsu.js"
+    import_url: "https://jwxt.zjgsu.edu.cn/jwglxt/xtgl/login_slogin.html"
+    maintainer: "xiaoku007"
+    description: "正方教务课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表、作息节次与校历（学期开始日期和总周数）。导入前会二次确认。"

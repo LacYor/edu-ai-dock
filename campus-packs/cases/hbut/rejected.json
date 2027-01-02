@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "finalUrl": "https://auth.hbut.edu.cn/authserver/login?service=https%3A%2F%2Fjwxt.hbut.edu.cn%2Fadmin%2Fcaslogin",
+    "body": "<!DOCTYPE html><html><head><title>统一身份认证平台</title></head><body><form id=\"loginForm\">请登录</form></body></html>"
+  },
+  "expect": false
+}

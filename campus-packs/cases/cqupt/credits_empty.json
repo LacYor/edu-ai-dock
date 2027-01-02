@@ -1,0 +1,14 @@
+{
+  "format": 1,
+  "id": "credits_empty",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<h3 style='font-size: 24px; text-align: center;'>示例专业培养方案对照</h3><h3>1. 通识教育</h3><h3>（1）示例劳动教育</h3><b>备注：</b>示例备注，无学分要求。"
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

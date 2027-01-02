@@ -1,0 +1,37 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "total": 1,
+      "results": [
+        {
+          "kcmc": "[DEMO1002]示例课程乙",
+          "kcbh": "DEMO1002",
+          "zhcj": "88",
+          "xf": "2",
+          "xfjd": "3.8",
+          "kcxz": "11",
+          "xnxq": "2099-2100-1"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "score": "88",
+          "credits": "2",
+          "type": "11",
+          "term": "2099-2100-1"
+        }
+      }
+    ]
+  }
+}

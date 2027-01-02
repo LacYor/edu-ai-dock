@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "electricity-rejected",
+  "package": "extension",
+  "capability": "electricity",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code_": 0,
+      "result_": "true",
+      "message_": "获取成功！",
+      "body": "{\"result\":\"0\",\"ver\":2,\"existflag\":\"0\",\"message\":\"操作成功\"}"
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "indexBody": ""
+  },
+  "expect": false
+}

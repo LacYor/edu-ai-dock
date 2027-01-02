@@ -1,0 +1,109 @@
+{
+  "format": 1,
+  "id": "classrooms",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "rows",
+  "context": {
+    "term": "2026-2027-1",
+    "startDate": "2026-08-31",
+    "totalWeeks": 22,
+    "query": {
+      "date": "2026-12-31",
+      "building": "2",
+      "periods": "3-4"
+    }
+  },
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "ret": 0,
+      "msg": "ok",
+      "page": 1,
+      "rows": 100,
+      "total": 3,
+      "totalPages": 1,
+      "results": [
+        {
+          "id": "A101",
+          "jsbh": "示例教室A101",
+          "jsmc": "示例教室A101",
+          "jslx": "05",
+          "jxldm": "2",
+          "jxlmc": "示例教学楼",
+          "xqmc": "示例校区",
+          "xqdm": "1",
+          "zdskrnrs": 120,
+          "szlc": "3",
+          "sfqy": "1",
+          "jyzt": "1",
+          "jsglbmmc": "教务处"
+        },
+        {
+          "id": "A102",
+          "jsbh": "示例教室A102（VR实验室）",
+          "jsmc": "示例教室A102（VR实验室）",
+          "jslx": "12",
+          "jxldm": "2",
+          "jxlmc": "示例教学楼",
+          "xqmc": "示例校区",
+          "xqdm": "1",
+          "zdskrnrs": 120,
+          "sfqy": "1",
+          "jyzt": "1",
+          "jsglbmmc": "教务处",
+          "szlc": "3"
+        },
+        {
+          "id": "A103",
+          "jsbh": "示例教室A103",
+          "jsmc": "示例教室A103",
+          "jslx": "16",
+          "jxldm": "2",
+          "jxlmc": "示例教学楼",
+          "xqmc": "示例校区",
+          "xqdm": "1",
+          "zdskrnrs": 60,
+          "szlc": "2",
+          "sfqy": "1",
+          "jyzt": "1",
+          "jsglbmmc": "教务处"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "title": "示例教室A101",
+        "fields": {
+          "campus": "示例校区",
+          "building": "示例教学楼",
+          "floor": "3",
+          "usage": "多媒体",
+          "capacity": "120"
+        }
+      },
+      {
+        "title": "示例教室A102（VR实验室）",
+        "fields": {
+          "campus": "示例校区",
+          "building": "示例教学楼",
+          "usage": "专业实验室",
+          "capacity": "120"
+        }
+      },
+      {
+        "title": "示例教室A103",
+        "fields": {
+          "campus": "示例校区",
+          "building": "示例教学楼",
+          "floor": "2",
+          "usage": "智慧多媒体",
+          "capacity": "60"
+        }
+      }
+    ]
+  }
+}

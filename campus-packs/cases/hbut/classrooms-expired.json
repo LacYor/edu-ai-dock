@@ -1,0 +1,18 @@
+{
+  "format": 1,
+  "id": "classrooms-expired",
+  "package": "extension",
+  "capability": "classrooms",
+  "stage": "check",
+  "context": {
+    "term": "2026-2027-1",
+    "startDate": "2026-08-31",
+    "totalWeeks": 22,
+    "query": { "date": "2026-12-31", "building": "", "periods": "" }
+  },
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><title>统一身份认证平台</title></head><body><form id=\"forms\"><input id=\"username\"><input id=\"password\"><img id=\"captchaImg\"><a id=\"login\">登录</a></form></body></html>"
+  },
+  "expect": false
+}

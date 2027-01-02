@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset='utf-8'><title>统一身份认证平台</title></head><body><form id='pwdFromId' method='post' action='/authserver/login'><input id='username' name='username' type='text' placeholder='请输入统一认证码'><input id='password' name='passwordText' type='password' placeholder='请输入密码'><input type='hidden' id='pwdEncryptSalt' value='SyntheticSalt0001'><span id='showErrorTip' class='form-error'></span></form></body></html>"
+  },
+  "expect": false
+}

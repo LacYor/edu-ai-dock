@@ -1,0 +1,63 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": "<!DOCTYPE html><html><head><meta charset='utf-8'><title>.:::::::教务在线  学生成绩总表与排名查询 :::::::.</title></head><body><li>〉〉2026-2027学年1学期 学生成绩总表与排名查询>>2024000001 示例同学  </li><div style='float: right;'>今天是第 3 周 星期 2</div><div id='cjAllTab'><div id='cjAllTab-zypm'><div id='cjAllTab-cjzb'><table id='bzyTable'><thead><tr><td rowspan='2' >序号</td><td rowspan='2' >学期</td><td rowspan='2'>课程编号</td><td rowspan='2'>课程名称</td><td rowspan='2'>类别</td><td rowspan='2'>学分</td><td rowspan='2'>考试性质</td><td rowspan='2'>成绩</td><td rowspan='2'>绩点</td><td rowspan='2'>随课<br>实验</td><td colspan='2'>交叉通识课</td><td rowspan='2'>跨专业</td><td rowspan='2'>计算<br>绩点</td><td rowspan='2'>备注</td><td rowspan='2'>学分<br>统计</td></tr><tr><td>人文</td><td>自然</td></tr></thead><tbody><tr><td align='center'>1</td><td align='center'>20241</td><td>A0001</td><td>示例课程甲</td><td align='center' class='tj-kclb'>必修</td><td class='tj-xf'>2</td><td align='center'>正常考试</td><td align='center'>90<input type='hidden' name='bzf' value='0'></td><td align='center' class='tj-cjjd'>4</td><td align='center'></td><td align='center' class='tj-rwType' data='0'> </td><td align='center'> </td><td align='center' class='tj-kzy' data='0'> </td><td align='center'>√<input type='hidden' name='isXfjd' value='1'></td><td></td><td></td></tr><tr><td align='center'>2</td><td align='center'>20242</td><td>A0002</td><td>示例课程乙</td><td align='center' class='tj-kclb'>选修</td><td class='tj-xf'>1.5</td><td align='center'>正常考试</td><td align='center'>B+<input type='hidden' name='bzf' value='0'></td><td align='center' class='tj-cjjd'>3.3</td><td align='center'></td><td align='center' class='tj-rwType' data='0'> </td><td align='center'> </td><td align='center' class='tj-kzy' data='0'> </td><td align='center'>√<input type='hidden' name='isXfjd' value='1'></td><td></td><td></td></tr><tr><td align='center'>3</td><td align='center'>20251</td><td>A0003</td><td>示例课程丙</td><td align='center' class='tj-kclb'>必修</td><td class='tj-xf'>5</td><td align='center'>正常考试</td><td align='center'>60<input type='hidden' name='bzf' value='0'></td><td align='center' class='tj-cjjd'>1</td><td align='center'></td><td align='center' class='tj-rwType' data='0'> </td><td align='center'> </td><td align='center' class='tj-kzy' data='0'> </td><td align='center'>√<input type='hidden' name='isXfjd' value='1'></td><td>补考</td><td></td></tr><tr><td align='center'>4</td><td align='center'>20252</td><td>A0004</td><td>示例课程丁</td><td align='center' class='tj-kclb'>选修</td><td class='tj-xf'></td><td align='center'>正常考试</td><td align='center'>通过<input type='hidden' name='bzf' value='0'></td><td align='center' class='tj-cjjd'>2</td><td align='center'></td><td align='center' class='tj-rwType' data='0'> </td><td align='center'> </td><td align='center' class='tj-kzy' data='0'> </td><td align='center'>√<input type='hidden' name='isXfjd' value='1'></td><td></td><td></td></tr></tbody></table></div></div></div></body></html>"
+  },
+  "expect": {
+    "count": 4,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "score": "90",
+          "gpa": "4",
+          "credits": "2",
+          "term": "2024-2025学年1学期",
+          "type": "必修",
+          "examType": "正常考试",
+          "code": "A0001"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "score": "B+",
+          "gpa": "3.3",
+          "credits": "1.5",
+          "term": "2024-2025学年2学期",
+          "type": "选修",
+          "examType": "正常考试",
+          "code": "A0002"
+        }
+      },
+      {
+        "title": "示例课程丙",
+        "fields": {
+          "score": "60",
+          "gpa": "1",
+          "credits": "5",
+          "term": "2025-2026学年1学期",
+          "type": "必修",
+          "examType": "正常考试",
+          "code": "A0003",
+          "note": "补考"
+        }
+      },
+      {
+        "title": "示例课程丁",
+        "fields": {
+          "score": "通过",
+          "gpa": "2",
+          "term": "2025-2026学年2学期",
+          "type": "选修",
+          "examType": "正常考试",
+          "code": "A0004"
+        }
+      }
+    ]
+  }
+}

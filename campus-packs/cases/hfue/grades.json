@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "items": [
+        { "kcmc": "示例课甲", "kch": "A001", "cj": "93", "xf": "1.0", "jd": "4.30", "xnmmc": "2025-2026", "xqmmc": "1", "kcxzmc": "公共必修课", "kclbmc": "公共课" },
+        { "kcmc": "示例课乙", "kch": "B002", "cj": "77", "xf": "2.0", "jd": "2.70", "xnmmc": "2025-2026", "xqmmc": "2", "kcxzmc": "专业基础", "kclbmc": "专业课" }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      { "title": "示例课甲", "fields": { "score": "93", "gpa": "4.30", "credits": "1.0", "term": "2025-2026 1", "type": "公共必修课", "category": "公共课" } },
+      { "title": "示例课乙", "fields": { "score": "77", "gpa": "2.70", "credits": "2.0", "term": "2025-2026 2", "type": "专业基础", "category": "专业课" } }
+    ]
+  }
+}

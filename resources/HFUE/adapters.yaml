@@ -3,6 +3,6 @@ adapters:
     adapter_name: "合肥经济学院HFUE"
     category: "BACHELOR_AND_ASSOCIATE"
     asset_js_path: "hfue.js"
-    import_url: "https://www.hfue.edu.cn/"
+    import_url: "https://vpn.hfue.edu.cn:8443/http/webvpn1d1800074c8dbd59fe8bc5cfd2e64912/sso/lyiotlogin"
     maintainer: "Nexio课程表"
-    description: "教务系统课表适配。登录后直接点导入即可，不需要手动进入课表页；脚本会自动读取学年学期、整学期课表与作息节次。导入前会二次确认。"
+    description: "教务系统课表适配（经 WebVPN 访问）。打开后点「统一身份认证登录」，输入学号、密码并填写算术验证码登录；进入教务后点「个人课表查询」进入课表页，再点导入即可，无需手动读取接口。导入前会二次确认。"

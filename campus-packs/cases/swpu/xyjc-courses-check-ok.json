@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "id": "xyjc-courses-check-ok",
+  "capability": "xyjc_courses",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "queryXyzhbx": {
+          "fanbx": {
+            "name": "毕业要求",
+            "creditsRequired": 100,
+            "creditsTaken": 60,
+            "children": [
+              {
+                "name": "示例一级课组",
+                "children": [
+                  {
+                    "name": "示例二级课组",
+                    "children": [
+                      {
+                        "name": "示例方向课程群",
+                        "creditsRequired": 4,
+                        "creditsTaken": 2,
+                        "passed": false,
+                        "data": [
+                          {
+                            "KCM": "合成课程甲",
+                            "XF": 2,
+                            "CJ": "88",
+                            "ZT_DISPLAY": "已修"
+                          },
+                          {
+                            "KCM": "合成课程乙",
+                            "XF": 2,
+                            "CJ": "",
+                            "ZT_DISPLAY": "在修"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "name": "示例直属末级课组",
+                "creditsRequired": 2,
+                "creditsTaken": 2,
+                "passed": true,
+                "data": [
+                  {
+                    "KCM": "合成课程丙",
+                    "XF": 2,
+                    "CJ": "95",
+                    "ZT_DISPLAY": "已修"
+                  }
+                ]
+              },
+              {
+                "name": "示例零学分空壳课组",
+                "creditsRequired": 0,
+                "creditsTaken": 0,
+                "data": []
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "expect": true
+}

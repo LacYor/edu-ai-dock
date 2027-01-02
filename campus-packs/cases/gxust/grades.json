@@ -1,0 +1,61 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "items": [
+        {
+          "kcmc": "示例课甲",
+          "cj": "76",
+          "jd": "7.00",
+          "xf": "1.0",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "通识选修",
+          "kclbmc": "通识课"
+        },
+        {
+          "kcmc": "示例课乙",
+          "cj": "及格",
+          "jd": "6.00",
+          "xf": "2.0",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "实践环节",
+          "kclbmc": "通识课"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课甲",
+        "fields": {
+          "score": "76",
+          "gpa": "7.00",
+          "credits": "1.0",
+          "term": "2026-2027 1",
+          "type": "通识选修",
+          "category": "通识课"
+        }
+      },
+      {
+        "title": "示例课乙",
+        "fields": {
+          "score": "及格",
+          "gpa": "6.00",
+          "credits": "2.0",
+          "term": "2026-2027 1",
+          "type": "实践环节",
+          "category": "通识课"
+        }
+      }
+    ]
+  }
+}

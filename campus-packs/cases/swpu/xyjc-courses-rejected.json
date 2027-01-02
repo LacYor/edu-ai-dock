@@ -1,0 +1,11 @@
+{
+  "format": 1,
+  "id": "xyjc-courses-rejected",
+  "capability": "xyjc_courses",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": "<html>jwauthapp login page</html>"
+  },
+  "expect": false
+}

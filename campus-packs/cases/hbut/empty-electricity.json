@@ -1,0 +1,19 @@
+{
+  "format": 1,
+  "id": "empty-electricity",
+  "package": "extension",
+  "capability": "electricity",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "code_": "0",
+      "result_": "true",
+      "message_": "成功！",
+      "body": "{\"result\":\"0\",\"roomfullname\":\"示例公寓1栋-101房间\",\"roomnum\":\"101\",\"message\":\"操作成功\",\"modlist\":[]}"
+    }
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

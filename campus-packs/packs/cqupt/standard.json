@@ -1,0 +1,238 @@
+{
+  "protocol_version": 2,
+  "id": "cqupt",
+  "name": "重庆邮电大学教务",
+  "description": "重庆邮电大学教务在线（jwzx.cqupt.edu.cn）：在应用内打开教务在线，用统一认证码登录后导入会话 Cookie，即可同步学期课表（支持单双周与 4 节连上）、成绩查询、考试安排与学分要求进度。",
+  "version": "1.0.0",
+  "maintainer": "Tyler3374",
+  "category": "school",
+  "fields": [
+    {
+      "key": "cookie",
+      "label": "教务在线 Cookie（登录后导入）",
+      "kind": "secret",
+      "required": true,
+      "group": "账号配置"
+    },
+    {
+      "key": "baseUrl",
+      "label": "教务地址（教务在线课表页）",
+      "kind": "url",
+      "required": true,
+      "default": "https://jwzx.cqupt.edu.cn/student/kebiao.php",
+      "group": "教务设置"
+    }
+  ],
+  "defs": {
+    "entryUrl": "siteRoot + '/student/kebiao.php'",
+    "bitWeeks": "fn(mask) { let s = trim(str(mask)); len(s) > 0 ? filter(range(1, len(s) + 1), fn(w) { charAt(s, w - 1) == '1' }) : [] }",
+    "parseBlocks": "fn(html) { let marked = regexReplace(str(html), '(?i)(<div\\b[^>]*\\bkbTd\\b[^>]*>)', '@@KB@@$1'); let parts = split(marked, '@@KB@@'); map(range(1, len(parts)), fn(i) { let p = parts[i]; let cut = split(p, '</div>'); len(cut) > 0 ? cut[0] : p }) }",
+    "sectionRange": "fn(label, blk) { let nums = regexAll(label, '\\d+', 0); let s = len(nums) > 0 ? int(nums[0]) : 0; let e = len(nums) > 0 ? int(nums[len(nums) - 1]) : 0; let csRaw = regexFirst(blk, '([0-9]+|[一二三四五六七八九十]+)\\s*节连上', 1); let cs = regexFirst(csRaw, '^[0-9]+$', 0) != '' ? csRaw : (regexFirst(csRaw, '^[一二三四五六七八九十]+$', 0) != '' ? str(indexOf('一二三四五六七八九十', charAt(csRaw, 0)) + 1) : ''); let c = len(cs) > 0 ? int(cs) : 0; s >= 1 && e >= s ? (c > 0 ? [s, min(s + c - 1, 12)] : [s, e]) : [] }",
+    "siteRoot": "'https://jwzx.cqupt.edu.cn'",
+    "termStartDate": "fn(html) { let rx = '今天是第\\s*(\\d+)\\s*周[\\s\\S]{0,80}?星期\\s*([1-7])'; let w = regexFirst(html, rx, 1); let dd = regexFirst(html, rx, 2); let wi = len(w) > 0 ? int(w) : 0; let di = len(dd) > 0 ? int(dd) : 0; wi > 0 && di > 0 ? addDays(today(), (1 - wi) * 7 + 1 - di) : '' }",
+    "colText": "fn(r, idx) { let m = filter(r, fn(c) { int(c['col']) == idx }); len(m) > 0 ? trim(str(m[0]['text'])) : '' }",
+    "termName": "fn(t) { let s = trim(str(t)); let ok = regexFirst(s, '^\\d{5}$', 0) != ''; let y = ok ? substring(s, 0, 4) : ''; let k = ok ? substring(s, 4, 5) : ''; ok ? y + '-' + str(int(y) + 1) + '学年' + k + '学期' : s }",
+    "parseTenths": "fn(s) { let t = trim(str(s)); let dot = indexOf(t, '.'); let w = dot < 0 ? t : substring(t, 0, dot); let f = dot < 0 ? '0' : substring(t, dot + 1, dot + 2); let wv = len(w) > 0 ? int(w) : 0; let fv = len(f) > 0 ? int(f) : 0; wv * 10 + fv }",
+    "fmtTenths": "fn(v) { let w = v / 10; let f = v % 10; f == 0 ? str(w) : str(w) + '.' + str(f) }",
+    "gradeRows": "fn(html) {\nlet grids = htmlGrids(html);\nlet main = filter(grids, fn(g) { let cs = g['cells']; len(cs) > 2 && trim(str(cs[0]['text'])) == '序号' && contains(str(cs[2]['text']), '课程编号') });\nlet rows = len(main) > 0 ? main[0]['rows'] : [];\nflatMap(rows, fn(r) {\n  let no = colText(r, 0);\n  let term = colText(r, 1);\n  let code = colText(r, 2);\n  let name = colText(r, 3);\n  (regexFirst(no, '^\\d+$', 0) != '' && regexFirst(term, '^\\d{5}$', 0) != '' && len(code) > 0 && len(name) > 0) ? [{'name': name, 'code': code, 'term': termName(term), 'type': colText(r, 4), 'credits': colText(r, 5), 'examType': colText(r, 6), 'score': colText(r, 7), 'gpa': colText(r, 8), 'note': colText(r, 14)}] : []\n})\n}",
+    "examRows": "fn(html) {\nlet grids = htmlGrids(html);\nlet main = filter(grids, fn(g) { let cs = g['cells']; len(cs) > 3 && trim(str(cs[0]['text'])) == 'No.' && contains(str(cs[3]['text']), '考试类型') });\nlet rows = len(main) > 0 ? main[0]['rows'] : [];\nflatMap(rows, fn(r) {\n  let no = colText(r, 0);\n  let name = colText(r, 5);\n  (regexFirst(no, '^\\d+$', 0) != '' && len(name) > 0) ? [{'name': name, 'code': colText(r, 4), 'examType': colText(r, 3), 'week': regexFirst(colText(r, 6), '(\\d+)', 1), 'weekday': colText(r, 7), 'timeText': colText(r, 8), 'place': colText(r, 9), 'seat': colText(r, 10), 'qualify': colText(r, 11)}] : []\n})\n}",
+    "creditRows": "fn(html) {\nlet marked = regexReplace(html, '(?i)<h3\\b', '@@H3@@');\nlet chunks = split(marked, '@@H3@@');\nflatMap(range(1, len(chunks)), fn(i) {\n  let c = chunks[i];\n  let rawName = stripTags(regexFirst(c, '^[^>]*>([\\s\\S]*?)</h3>', 1));\n  let name = trim(regexReplace(regexReplace(rawName, '^[（(]\\d+[)）]\\s*', ''), '^\\d+\\.\\s*', ''));\n  let pos = indexOf(c, '学分要求');\n  let win = pos < 0 ? '' : substring(c, pos, pos + 1000);\n  let reqBi = regexFirst(win, '必修\\s*[：:]\\s*([\\d.]+)\\s*学分', 1);\n  let reqXuan = regexFirst(win, '选修\\s*[：:]\\s*([\\d.]+)\\s*学分', 1);\n  let doneBi = regexFirst(win, '必修\\s*[:：]\\s*([0-9.]+)(?![0-9.]|\\s*学分)', 1);\n  let doneXuan = regexFirst(win, '选修\\s*[:：]\\s*([0-9.]+)(?![0-9.]|\\s*学分)', 1);\n  (pos >= 0 && (len(reqBi) > 0 || len(reqXuan) > 0) && len(name) > 0) ? [{'title': name, 'required': fmtTenths(parseTenths(reqBi) + parseTenths(reqXuan)), 'done': fmtTenths(parseTenths(doneBi) + parseTenths(doneXuan)), 'group': '毕业学分要求'}] : []\n})\n}"
+  },
+  "prepare": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "entryUrl",
+        "headers": {
+          "Cookie": "cookie"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && regexFirst(trim(baseUrl), '^https://jwzx\\.cqupt\\.edu\\.cn(?:/.*)?$', 0) != '' && regexFirst(body, 'id\\s*=\\s*[\"\\']stuPanel[\"\\']', 0) != '' && contains(body, '学生课表')",
+      "error": "教务登录状态已失效：请在教务在线重新登录后导入新的 Cookie"
+    }
+  ],
+  "capabilities": [
+    {
+      "id": "timetable",
+      "kind": "timetable",
+      "title": "学期课表",
+      "action": "同步课表",
+      "request": {
+        "method": "GET",
+        "url": "entryUrl",
+        "headers": {
+          "Cookie": "cookie"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "once": true,
+      "probe": false,
+      "check": "httpStatus == 200 && regexFirst(body, 'id\\s*=\\s*[\"\\']stuPanel[\"\\']', 0) != '' && contains(body, '学生课表')",
+      "error": "课表获取失败：请在教务在线重新登录后导入新的 Cookie",
+      "totalWeeks": "let zcs = regexAll(body, 'zc\\s*=\\s*[\"\\']([01]+)[\"\\']', 1); let m = len(filter(range(1, 31), fn(k) { len(filter(zcs, fn(z) { len(z) >= k })) > 0 })); let opts = htmlOptionValues(body, 'zcGuolv'); let nums = map(filter(opts, fn(o) { regexFirst(o, '^[1-9][0-9]*$', 0) != '' }), fn(o) { int(o) }); let mx = flatMap(range(1, 31), fn(n) { has(nums, n) && len(filter(nums, fn(v) { v > n })) == 0 ? [n] : [] }); m > 0 ? m : (len(mx) > 0 ? mx[0] : 20)",
+      "term": "let m = regexFirst(body, '(\\d{4}-\\d{4})学年\\s*(\\d+)\\s*学期', 0); len(m) > 0 ? regexReplace(m, '\\s+', '') : academicTerm(today())['id']",
+      "startDate": "termStartDate(body)",
+      "maxSections": "12",
+      "timeSlots": "['08:00-08:45', '08:55-09:40', '10:15-11:00', '11:10-11:55', '14:00-14:45', '14:55-15:40', '16:15-17:00', '17:10-17:55', '19:00-19:45', '19:55-20:40', '20:50-21:35', '21:45-22:30']",
+      "rows": "let seg = regexFirst(body, 'id\\s*=\\s*[\"\\']stuPanel[\"\\'][\\s\\S]*?</table>', 0);\nlet cells = htmlGrid(seg, '');\nflatMap(cells, fn(cell) {\n  let col = int(cell['col']);\n  let r = int(cell['row']);\n  let html = str(cell['html']);\n  let sameRow = filter(cells, fn(x) { int(x['row']) == r && int(x['col']) == 0 });\n  let label = len(sameRow) > 0 ? str(sameRow[0]['text']) : '';\n  let blocks = parseBlocks(html);\n  (col >= 1 && col <= 7 && len(blocks) > 0) ? flatMap(blocks, fn(blk) {\n    let sr = sectionRange(label, blk);\n    let zc = regexFirst(blk, 'zc\\s*=\\s*[\"\\']([01]+)[\"\\']', 1);\n    let weeks = bitWeeks(zc);\n    let grp = trim(regexFirst(blk, '(?i)>\\s*([A-Za-z0-9]+)\\s*<br\\s*/?>', 1));\n    let code = trim(regexFirst(blk, '(?i)<br\\s*/?>\\s*([A-Za-z0-9]+)[-—]', 1));\n    let name = trim(regexFirst(blk, '(?i)<br\\s*/?>\\s*[A-Za-z0-9]+[-—]([^<]+?)\\s*<br\\s*/?>', 1));\n    let room = trim(regexFirst(blk, '地点[:：]\\s*([^<\\n]*)', 1));\n    let tRaw = trim(stripTags(regexFirst(blk, '(?i)color\\s*:\\s*#0000ff[^>]*>([^<]*)<', 1)));\n    let tMatch = regexFirst(tRaw, '^(.*?)\\s*(?:必修|选修|限选|任选|重修|学位课|专业课|公共课|基础课|跨专业|[0-9.]+\\s*学分)', 0);\n    let tName = trim(regexFirst(tRaw, '^(.*?)\\s*(?:必修|选修|限选|任选|重修|学位课|专业课|公共课|基础课|跨专业|[0-9.]+\\s*学分)', 1));\n    let teacher = len(tMatch) > 0 ? tName : tRaw;\n    (len(sr) == 2 && len(weeks) > 0 && len(name) > 0) ? [{'name': name, 'code': code, 'group': grp, 'teacher': teacher, 'room': room, 'sections': sr, 'note': '', 'day': col, 'weeks': weeks}] : []\n  }) : []\n})",
+      "row": {
+        "name": "trim(str(row['name']))",
+        "code": "str(row['code'])",
+        "group": "str(row['group'])",
+        "teacher": "str(row['teacher'])",
+        "room": "str(row['room'])",
+        "sections": "row['sections']",
+        "note": "str(row['note'])",
+        "day": "int(row['day'])",
+        "weeks": "row['weeks']"
+      },
+      "message": "httpStatus != 200 ? '教务在线返回状态码 ' + str(httpStatus) + '，请稍后重试或重新登录后导入新的 Cookie' : ''"
+    },
+    {
+      "id": "grades",
+      "kind": "records",
+      "title": "成绩查询",
+      "action": "查询成绩",
+      "request": {
+        "method": "GET",
+        "url": "siteRoot + '/student/chengjiPm.php'",
+        "headers": {
+          "Cookie": "cookie"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && contains(body, '学生成绩总表') && regexFirst(body, 'id\\s*=\\s*[\"\\']bzyTable[\"\\']', 0) != ''",
+      "error": "成绩查询失败：请在教务在线重新登录后导入新的 Cookie",
+      "rows": "gradeRows(body)",
+      "rowTitle": "row['name']",
+      "columns": [
+        {
+          "label": "成绩",
+          "expr": "row['score']",
+          "key": "score"
+        },
+        {
+          "label": "绩点",
+          "expr": "row['gpa']",
+          "key": "gpa"
+        },
+        {
+          "label": "学分",
+          "expr": "row['credits']",
+          "key": "credits"
+        },
+        {
+          "label": "学期",
+          "expr": "row['term']",
+          "key": "term"
+        },
+        {
+          "label": "课程性质",
+          "expr": "row['type']",
+          "key": "type"
+        },
+        {
+          "label": "考试性质",
+          "expr": "row['examType']",
+          "key": "examType"
+        },
+        {
+          "label": "课程编号",
+          "expr": "row['code']",
+          "key": "code"
+        },
+        {
+          "label": "备注",
+          "expr": "row['note']",
+          "key": "note"
+        }
+      ]
+    },
+    {
+      "id": "exams",
+      "kind": "records",
+      "title": "考试安排",
+      "action": "查询考试安排",
+      "request": {
+        "method": "GET",
+        "url": "siteRoot + '/student/ksap.php'",
+        "headers": {
+          "Cookie": "cookie"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && contains(body, '学生考试安排') && regexFirst(body, 'id\\s*=\\s*[\"\\']stuKsTab-ks[\"\\']', 0) != ''",
+      "error": "考试安排查询失败：请在教务在线重新登录后导入新的 Cookie",
+      "rows": "examRows(body)",
+      "rowTitle": "row['name']",
+      "columns": [
+        {
+          "label": "考试类型",
+          "expr": "row['examType']",
+          "key": "examName"
+        },
+        {
+          "label": "时间",
+          "expr": "let sd = termStartDate(body);\nlet wRaw = trim(str(row['week']));\nlet dRaw = trim(str(row['weekday']));\nlet w = regexFirst(wRaw, '^[0-9]+$', 0) != '' ? int(wRaw) : 0;\nlet d = regexFirst(dRaw, '^[1-7]$', 0) != '' ? int(dRaw) : 0;\nlet day = (sd != '' && w >= 1 && d >= 1 && d <= 7) ? addDays(sd, (w - 1) * 7 + d - 1) : '';\nlet t = regexFirst(str(row['timeText']), '([0-9]{1,2}[:：][0-9]{2}\\s*[-~—～至]\\s*[0-9]{1,2}[:：][0-9]{2})', 1);\nlet clock = replace(replace(replace(replace(replace(t, '：', ':'), '～', '-'), '—', '-'), '~', '-'), ' ', '');\n(day != '' && clock != '') ? day + ' ' + clock : day",
+          "key": "time"
+        },
+        {
+          "label": "地点",
+          "expr": "row['place']",
+          "key": "location"
+        },
+        {
+          "label": "座位号",
+          "expr": "row['seat']",
+          "key": "seat"
+        },
+        {
+          "label": "备注",
+          "expr": "let q = trim(str(row['qualify'])); len(q) > 0 ? '考试资格：' + q : ''",
+          "key": "note"
+        }
+      ]
+    },
+    {
+      "id": "credits",
+      "kind": "records",
+      "title": "学分查询",
+      "action": "查询学分要求",
+      "request": {
+        "method": "GET",
+        "url": "siteRoot + '/student/chengjiPyfaDz2024.php'",
+        "headers": {
+          "Cookie": "cookie"
+        },
+        "raw": true,
+        "acceptHttpError": true
+      },
+      "check": "httpStatus == 200 && contains(body, '培养方案对照') && regexFirst(body, '(?i)<h3\\b', 0) != '' ",
+      "error": "学分要求查询失败：请在教务在线重新登录后导入新的 Cookie",
+      "rows": "creditRows(body)",
+      "rowTitle": "row['title']",
+      "columns": [
+        {
+          "label": "要求学分",
+          "expr": "row['required']",
+          "key": "required"
+        },
+        {
+          "label": "已修学分",
+          "expr": "row['done']",
+          "key": "done"
+        },
+        {
+          "label": "分组",
+          "expr": "row['group']",
+          "key": "group"
+        }
+      ]
+    }
+  ]
+}

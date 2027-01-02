@@ -1,0 +1,12 @@
+{
+  "format": 1,
+  "id": "rejected-html",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "finalUrl": "http://jwgl.tjrac.edu.cn/xtgl/login_slogin.html",
+    "body": "<!DOCTYPE html><html><body><form action='/xtgl/login_slogin.html'><input id=\"csrftoken\" name=\"csrftoken\" value=\"demo\"><input id=\"yhm\" name=\"yhm\"></form></body></html>"
+  },
+  "expect": false
+}

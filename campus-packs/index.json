@@ -683,7 +683,15 @@
           "title": "学分查询"
         }
       ],
-      "path": "packs/fjpit/standard.json"
+      "path": "packs/fjpit/standard.json",
+      "extension": {
+        "version": "1.0.0",
+        "path": "packs/fjpit/extension.json",
+        "capabilities": [
+          "electricity",
+          "water"
+        ]
+      }
     },
     {
       "id": "hlju",
@@ -1360,6 +1368,33 @@
       "path": "packs/cdxy/standard.json"
     },
     {
+      "id": "cqupt",
+      "name": "重庆邮电大学教务",
+      "description": "重庆邮电大学教务在线（jwzx.cqupt.edu.cn）：在应用内打开教务在线，用统一认证码登录后导入会话 Cookie，即可同步学期课表（支持单双周与 4 节连上）、成绩查询、考试安排与学分要求进度。",
+      "version": "1.0.0",
+      "maintainer": "Tyler3374",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        },
+        {
+          "id": "credits",
+          "title": "学分查询"
+        }
+      ],
+      "path": "packs/cqupt/standard.json"
+    },
+    {
       "id": "dlpu_ysxx",
       "name": "大连工业大学艺术与信息工程学院",
       "description": "大连工业大学艺术与信息工程学院强智教务（jsxsd）适配：学号 + 密码自动登录，按教学周历同步整学期课表与学期考试安排；课表按各大节独立显示，不合并相邻课程。",
@@ -1490,6 +1525,83 @@
       "path": "packs/gupt/standard.json"
     },
     {
+      "id": "gxust",
+      "name": "广西科技大学教务",
+      "description": "广西科技大学正方 V9 教务系统（教务入口仅支持 HTTP，请保持默认地址）：学号密码自动登录，自动推断当前学年学期并按校历与节次作息同步整学期课表，支持全学期成绩与考试安排查询。",
+      "version": "1.0.0",
+      "maintainer": "sensen1234",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/gxust/standard.json"
+    },
+    {
+      "id": "hbut",
+      "name": "湖北工业大学",
+      "description": "湖北工业大学综合教务管理系统（统一身份认证）：在「前往获取」中登录并导入 Cookie，自动读取当前学期并同步课表，查询成绩与考试安排。",
+      "version": "1.0.0",
+      "maintainer": "GaB",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/hbut/standard.json",
+      "extension": {
+        "version": "1.0.0",
+        "path": "packs/hbut/extension.json",
+        "capabilities": [
+          "classrooms",
+          "electricity"
+        ]
+      }
+    },
+    {
+      "id": "hfue",
+      "name": "合肥经济学院教务（WebVPN）",
+      "description": "合肥经济学院正方教务系统的 Cookie 模式功能包：在学校 WebVPN 内完成统一身份认证后导入会话 Cookie；支持当前学期课表、成绩查询与当前学期考试安排。",
+      "version": "1.0.0",
+      "maintainer": "onino-L",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        }
+      ],
+      "path": "packs/hfue/standard.json"
+    },
+    {
       "id": "hzcu",
       "name": "浙大城市学院教务（正方 V9）",
       "description": "浙大城市学院正方 V9 教务：使用学号与密码自动登录，读取当前学年学期与校历并同步学期课表，查询成绩、考试安排与学分要求。",
@@ -1610,8 +1722,8 @@
     {
       "id": "swpu",
       "name": "西南石油大学教务",
-      "description": "西南石油大学教务系统（金智 jwapp，支持成都校本部及同一教务平台校区）：点「前往获取」打开学校官方教务登录页，完成登录进入教务首页后点「导入」带入 Cookie，按学期同步整学期课表，查询全部学期成绩与考试/考核安排。若 Cookie 失效，重新「前往获取」登录导入即可。",
-      "version": "1.0.0",
+      "description": "西南石油大学教务系统（金智 jwapp）自动登录版：填写学号/教工号与教务密码，应用自动获取并识别 4 位图形验证码（不区分大小写）完成登录，按学期同步整学期课表，查询全部学期成绩、考试/考核安排、培养方案学分要求与学业监测课程明细。若密码错误或账号被锁定会停止重试。",
+      "version": "2.0.0",
       "maintainer": "p3049288904",
       "category": "school",
       "capabilities": [
@@ -1626,6 +1738,14 @@
         {
           "id": "exams",
           "title": "考试安排"
+        },
+        {
+          "id": "credits",
+          "title": "学分要求"
+        },
+        {
+          "id": "xyjc_courses",
+          "title": "学业监测课程明细"
         }
       ],
       "path": "packs/swpu/standard.json"
@@ -1652,6 +1772,33 @@
         }
       ],
       "path": "packs/sxnu/standard.json"
+    },
+    {
+      "id": "tjra",
+      "name": "天津仁爱学院教务（正方 V9）",
+      "description": "天津仁爱学院正方 V9 教务（教务入口仅支持 HTTP，请在可信网络下使用）：登录教务网页后导入 Cookie，自动匹配当前学年学期并按校历同步整学期课表与节次作息，支持成绩、考试安排与学分进度查询。",
+      "version": "1.0.0",
+      "maintainer": "wangtx307",
+      "category": "school",
+      "capabilities": [
+        {
+          "id": "timetable",
+          "title": "学期课表"
+        },
+        {
+          "id": "grades",
+          "title": "成绩查询"
+        },
+        {
+          "id": "exams",
+          "title": "考试安排"
+        },
+        {
+          "id": "credits",
+          "title": "学分查询"
+        }
+      ],
+      "path": "packs/tjra/standard.json"
     },
     {
       "id": "wfust",

@@ -1,0 +1,414 @@
+{
+  "protocol_version": 2,
+  "id": "hbut",
+  "version": "1.0.0",
+  "authProfiles": {
+    "academic": {
+      "mode": "standard",
+      "label": "教务账号"
+    },
+    "living": {
+      "mode": "independent",
+      "label": "宿舍水电（学号）",
+      "fields": [
+        {
+          "key": "xh",
+          "label": "学号",
+          "kind": "secret"
+        },
+        {
+          "key": "xm",
+          "label": "姓名（可留空）",
+          "kind": "text",
+          "required": false
+        }
+      ],
+      "defs": {
+        "hbutRaw": "str(pick(body, ['body']))",
+        "hbutVal": "fn(t, k) { regexFirst(t, '\"' + k + '\"\\s*:\\s*\"?(-?[0-9.]+)', 1) }",
+        "hbutTxt": "fn(t, k) { regexFirst(t, '\"' + k + '\"\\s*:\\s*\"([^\"]*)\"', 1) }"
+      },
+      "prepare": [
+        {
+          "request": {
+            "method": "POST",
+            "url": "'https://code.hbut.edu.cn/smartWaterAndElectricityService/SWAEServlet'",
+            "contentType": "application/x-www-form-urlencoded",
+            "headers": {
+              "Accept": "'application/json, text/plain, */*'"
+            },
+            "body": [
+              [
+                "param",
+                "'{\"cmd\":\"login\",\"account\":\"' + str(xh) + '\",\"outid\":\"' + str(xh) + '\"}'"
+              ],
+              [
+                "customercode",
+                "'2'"
+              ],
+              [
+                "method",
+                "'login'"
+              ],
+              [
+                "command",
+                "'JBSWaterElecService'"
+              ]
+            ]
+          },
+          "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); str(b['code_']) == '0' && hbutVal(hbutRaw, 'result') == '0' && hbutTxt(hbutRaw, 'empname') != '' && (len(trim(str(xm))) == 0 || hbutTxt(hbutRaw, 'empname') == trim(str(xm)))",
+          "error": "学号校验失败：请确认学号填写正确，且姓名（可留空）与本人姓名一致。",
+          "outputs": []
+        }
+      ]
+    }
+  },
+  "capabilities": [
+    {
+      "id": "classrooms",
+      "kind": "records",
+      "auth": "academic",
+      "title": "空教室查询",
+      "action": "查询空教室",
+      "parameters": [
+        {
+          "key": "date",
+          "label": "日期",
+          "widget": "date"
+        },
+        {
+          "key": "building",
+          "label": "教学楼",
+          "required": false,
+          "widget": "dropdown",
+          "options": [
+            {
+              "value": "",
+              "label": "全部教学楼"
+            },
+            {
+              "value": "9",
+              "label": "1号"
+            },
+            {
+              "value": "16",
+              "label": "2号"
+            },
+            {
+              "value": "24",
+              "label": "3号"
+            },
+            {
+              "value": "1",
+              "label": "4号"
+            },
+            {
+              "value": "14",
+              "label": "5号"
+            },
+            {
+              "value": "23",
+              "label": "6教实训楼"
+            },
+            {
+              "value": "17",
+              "label": "7号"
+            },
+            {
+              "value": "18",
+              "label": "北教1"
+            },
+            {
+              "value": "5",
+              "label": "北教2"
+            },
+            {
+              "value": "15",
+              "label": "北教3"
+            },
+            {
+              "value": "bqtyndl",
+              "label": "北区太阳能大楼"
+            },
+            {
+              "value": "bqwqg",
+              "label": "北区网球馆"
+            },
+            {
+              "value": "6",
+              "label": "创业园"
+            },
+            {
+              "value": "100",
+              "label": "大学生活动中心"
+            },
+            {
+              "value": "2",
+              "label": "工1"
+            },
+            {
+              "value": "25",
+              "label": "工2"
+            },
+            {
+              "value": "10",
+              "label": "机电楼"
+            },
+            {
+              "value": "7",
+              "label": "金工楼"
+            },
+            {
+              "value": "3",
+              "label": "金工实习楼"
+            },
+            {
+              "value": "19",
+              "label": "科技楼"
+            },
+            {
+              "value": "8",
+              "label": "酿造楼"
+            },
+            {
+              "value": "20",
+              "label": "农机楼"
+            },
+            {
+              "value": "21",
+              "label": "轻工楼"
+            },
+            {
+              "value": "11",
+              "label": "生化楼"
+            },
+            {
+              "value": "27",
+              "label": "实训中心"
+            },
+            {
+              "value": "sc001",
+              "label": "双创大楼"
+            },
+            {
+              "value": "scdl",
+              "label": "双创大楼A座"
+            },
+            {
+              "value": "26",
+              "label": "图书馆"
+            },
+            {
+              "value": "12",
+              "label": "土建楼"
+            },
+            {
+              "value": "31",
+              "label": "土建新楼"
+            },
+            {
+              "value": "000",
+              "label": "无楼栋"
+            },
+            {
+              "value": "99",
+              "label": "无楼号"
+            },
+            {
+              "value": "22",
+              "label": "运动场所"
+            },
+            {
+              "value": "28",
+              "label": "资环二"
+            },
+            {
+              "value": "13",
+              "label": "资环楼"
+            },
+            {
+              "value": "30",
+              "label": "资环三"
+            },
+            {
+              "value": "29",
+              "label": "资环一"
+            }
+          ]
+        },
+        {
+          "key": "periods",
+          "label": "节次（如 1-4，留空为当天全天）",
+          "required": false,
+          "widget": "text"
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "url": "base + '/admin/xsd/pkgl/kjscx/getKxjscx?gridtype=jqgrid'",
+        "headers": {
+          "Cookie": "cookie",
+          "Accept": "'application/json, text/plain, */*'",
+          "X-Requested-With": "'XMLHttpRequest'",
+          "Referer": "base + '/admin/indexMain/M1408'"
+        },
+        "acceptHttpError": true,
+        "body": [
+          [
+            "xnxq",
+            "term"
+          ],
+          [
+            "xqdm",
+            "'1'"
+          ],
+          [
+            "jxldm",
+            "trim(str(query['building']))"
+          ],
+          [
+            "jsmc",
+            "''"
+          ],
+          [
+            "jsrlMin",
+            "''"
+          ],
+          [
+            "jsrlMax",
+            "''"
+          ],
+          [
+            "jslx",
+            "''"
+          ],
+          [
+            "type",
+            "'1'"
+          ],
+          [
+            "zcStr",
+            "let d = daysBetween(startDate, query['date']); let w = int(d / 7) + 1; str(w < 1 ? 1 : (w > int(totalWeeks) ? int(totalWeeks) : w))"
+          ],
+          [
+            "xqStr",
+            "let d = daysBetween(startDate, query['date']); str(((d % 7) + 7) % 7 + 1)"
+          ],
+          [
+            "jcStr",
+            "let p = trim(str(query['periods'])); len(p) == 0 ? '' : { let a = split(p, '-'); let sRaw = trim(str(a[0])); let eRaw = len(a) > 1 ? trim(str(a[1])) : sRaw; let s = regexFirst(sRaw, '^[0-9]+$', 0) != '' ? int(sRaw) : 0; let e = regexFirst(eRaw, '^[0-9]+$', 0) != '' ? int(eRaw) : 0; s >= 1 && e >= s && e <= 11 ? join(map(range(s, e + 1), fn(n) { str(n) }), ',') : '' }"
+          ],
+          [
+            "queryFields",
+            "'id,jsbh,jsmc,jslx,zdskrnrs,jxlmc,szlc,gnqmc,xqmc,'"
+          ],
+          [
+            "page.pn",
+            "str(page)"
+          ],
+          [
+            "page.size",
+            "str(pageSize)"
+          ]
+        ]
+      },
+      "pagination": {
+        "size": 100,
+        "total": "let t = pick(body, ['total']); regexFirst(trim(t), '^[0-9]+$', 0) != '' ? int(trim(t)) : 0",
+        "maxPages": 15
+      },
+      "check": "httpStatus == 200 && body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' && str(pick(body, ['ret'])) == '0' && (isArray(body['results']) || (regexFirst(trim(str(pick(body, ['total']))), '^[0-9]+$', 0) != '' && int(trim(str(pick(body, ['total'])))) == 0))",
+      "message": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); let m = trim(pick(b, ['msg'])); len(m) > 0 ? m : (contains(str(body), 'login_slogin') || contains(str(body), 'id=\"yhm\"') ? '教务登录已失效，请重新登录并导入 Cookie' : '')",
+      "error": "空教室查询失败：请在「前往获取」中重新登录统一身份认证并导入教务 Cookie",
+      "rows": "let r = body['results']; isArray(r) ? r : []",
+      "rowTitle": "trim(str(pick(row, ['jsmc'])))",
+      "columns": [
+        {
+          "key": "campus",
+          "label": "校区",
+          "expr": "trim(str(pick(row, ['xqmc'])))"
+        },
+        {
+          "key": "building",
+          "label": "教学楼",
+          "expr": "trim(str(pick(row, ['jxlmc'])))"
+        },
+        {
+          "key": "floor",
+          "label": "楼层",
+          "expr": "trim(str(pick(row, ['szlc'])))"
+        },
+        {
+          "key": "usage",
+          "label": "类型",
+          "expr": "let m = {'05':'多媒体','04':'语音室','03':'实验室','09':'网络教室','6':'实习场所','10':'练功房','14':'体育教室','7':'实训场所','8':'报告厅','11':'基础实验室','12':'专业实验室','15':'工图教室','16':'智慧多媒体','17':'画室','18':'操场','19':'多媒体（创）','99':'无教室类型'}; let k = trim(str(pick(row, ['jslx']))); len(str(pick(m, [k]))) > 0 ? str(pick(m, [k])) : k"
+        },
+        {
+          "key": "capacity",
+          "label": "座位数",
+          "expr": "trim(str(pick(row, ['zdskrnrs'])))"
+        }
+      ]
+    },
+    {
+      "id": "electricity",
+      "kind": "records",
+      "auth": "living",
+      "title": "宿舍电费",
+      "action": "查询电费",
+      "request": {
+        "method": "POST",
+        "url": "'https://code.hbut.edu.cn/smartWaterAndElectricityService/SWAEServlet'",
+        "contentType": "application/x-www-form-urlencoded",
+        "headers": {
+          "Accept": "'application/json, text/plain, */*'"
+        },
+        "body": [
+          [
+            "param",
+            "'{\"cmd\":\"h5_getstuindexpage\",\"account\":\"' + str(xh) + '\",\"outid\":\"' + str(xh) + '\"}'"
+          ],
+          [
+            "customercode",
+            "'2'"
+          ],
+          [
+            "method",
+            "'h5_getstuindexpage'"
+          ],
+          [
+            "command",
+            "'JBSWaterElecService'"
+          ]
+        ]
+      },
+      "check": "let b = body != null && body != str(body) && substring(trim(str(body)), 0, 1) == '{' ? body : toMap([]); str(b['code_']) == '0' && hbutVal(hbutRaw, 'result') == '0'",
+      "message": "hbutTxt(hbutRaw, 'message')",
+      "error": "电费查询失败：请先在微信「i湖工」的智能水电里绑定宿舍房间后再查询。",
+      "rows": "let raw = hbutRaw; let room = hbutTxt(raw, 'roomfullname'); let parts = split(raw, '\"accode\":'); flatMap(range(1, len(parts)), fn(i) { let c = parts[i]; regexFirst(trim(str(c)), '^\"?51101\\\\b', 0) != '' ? [toMap([['room', room], ['balance', hbutVal(c, 'odd')], ['price', regexFirst(c, '\"price\"\\\\s*:\\\\s*\"?([0-9.]+)', 1)], ['usage', hbutVal(c, 'todayuse')], ['meter', hbutTxt(c, 'blunum')]])] : [] })",
+      "rowTitle": "row['room']",
+      "columns": [
+        {
+          "key": "balance",
+          "label": "余额（元）",
+          "expr": "row['balance']"
+        },
+        {
+          "label": "电价（元/度）",
+          "expr": "row['price']",
+          "key": "price"
+        },
+        {
+          "key": "usage",
+          "label": "今日用量（kWh）",
+          "expr": "row['usage']"
+        },
+        {
+          "label": "表号",
+          "expr": "row['meter']",
+          "key": "meter"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,8 @@
+adapters:
+  - adapter_id: "JJU_01"
+    adapter_name: "九江学院JJU"
+    category: "BACHELOR_AND_ASSOCIATE"
+    asset_js_path: "jju.js"
+    import_url: "https://zhjw1.jju.edu.cn"
+    maintainer: "Nexio课程表"
+    description: "脚本会自动读取学年学期与整学期课表。作息未包含，使用默认时间。导入前会二次确认。"

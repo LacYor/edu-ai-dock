@@ -1,0 +1,46 @@
+{
+  "format": 1,
+  "id": "credits-check-ok",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "0",
+      "datas": {
+        "queryXyzhbx": {
+          "fanbx": {
+            "name": "毕业要求",
+            "creditsRequired": 100,
+            "creditsTaken": 60.5,
+            "children": [
+              {
+                "name": "示例通识课组",
+                "creditsRequired": 40,
+                "creditsTaken": 30.8,
+                "children": [
+                  {
+                    "name": "示例通识必修",
+                    "creditsRequired": 30,
+                    "creditsTaken": 30.8
+                  },
+                  {
+                    "name": "示例通识限选",
+                    "creditsRequired": 10,
+                    "creditsTaken": 0
+                  }
+                ]
+              },
+              {
+                "name": "示例学科交叉课组",
+                "creditsRequired": 2,
+                "creditsTaken": 2
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "expect": true
+}

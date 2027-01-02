@@ -1,0 +1,21 @@
+{
+  "format": 1,
+  "id": "exams",
+  "capability": "exams",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 1,
+      "items": [
+        { "kcmc": "示例课甲", "ksmc": "26-27学年第一学期期末考试（北区）", "kssj": "2027-01-11(09:00-11:00)", "cdmc": "A104（多）", "cdxqmc": "示例校区" }
+      ]
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      { "title": "示例课甲", "fields": { "examName": "26-27学年第一学期期末考试（北区）", "time": "2027-01-11 09:00-11:00", "location": "A104（多）", "note": "示例校区" } }
+    ]
+  }
+}

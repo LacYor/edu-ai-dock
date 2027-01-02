@@ -1,0 +1,16 @@
+{
+  "format": 1,
+  "id": "electricity-rejected",
+  "package": "extension",
+  "capability": "electricity",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code_": "-1",
+      "result_": "false",
+      "message_": "系统异常",
+      "body": "{\"result\":\"-20003\",\"message\":\"参数异常：account不存在\"}"
+    }
+  },
+  "expect": false
+}

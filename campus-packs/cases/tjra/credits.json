@@ -1,0 +1,58 @@
+{
+  "format": 1,
+  "id": "credits",
+  "capability": "credits",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": [
+      {
+        "kcxzmc": "必修",
+        "fxxf": "38.5",
+        "tgxf": "85",
+        "wtgxf": "0"
+      },
+      {
+        "kcxzmc": "选修",
+        "fxxf": "4",
+        "tgxf": "9",
+        "wtgxf": "0"
+      },
+      {
+        "kcxzmc": "公共选修课",
+        "fxxf": "0",
+        "tgxf": "13",
+        "wtgxf": "0"
+      }
+    ]
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "title": "必修",
+        "fields": {
+          "group": "毕业学分要求",
+          "required": "38.5",
+          "done": "85"
+        }
+      },
+      {
+        "title": "选修",
+        "fields": {
+          "group": "毕业学分要求",
+          "required": "4",
+          "done": "9"
+        }
+      },
+      {
+        "title": "公共选修课",
+        "fields": {
+          "group": "公选课学分要求",
+          "required": "0",
+          "done": "13"
+        }
+      }
+    ]
+  }
+}

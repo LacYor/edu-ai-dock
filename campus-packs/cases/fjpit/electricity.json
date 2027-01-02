@@ -1,0 +1,49 @@
+{
+  "format": 1,
+  "id": "electricity",
+  "package": "extension",
+  "capability": "electricity",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "code_": 0,
+      "result_": "true",
+      "message_": "获取成功！",
+      "body": "{\"result\":\"0\",\"ver\":2,\"existflag\":\"2\",\"message\":\"操作成功\",\"roomlist\":[{\"roomfullname\":\"东区_1号楼_2层_201\",\"detaillist\":[{\"use\":\"100.50\",\"odd\":\"8.20\",\"businesstype\":\"0\",\"status\":\"1\"},{\"use\":\"20.00\",\"odd\":\"-12.50\",\"businesstype\":\"1\",\"status\":\"1\"}],\"roomverify\":\"10-1--2-201\"},{\"roomfullname\":\"东区_1号楼_2层_202\",\"detaillist\":[{\"use\":\"50\",\"odd\":\"0\",\"businesstype\":\"0\",\"status\":\"0\"}],\"roomverify\":\"10-1--2-202\"},{\"roomfullname\":\"东区_1号楼_2层_203\",\"detaillist\":[{\"use\":\"75.25\",\"odd\":\"-1.50\",\"businesstype\":\"0\",\"status\":\"1\"}],\"roomverify\":\"10-1--2-203\"}]}"
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "indexBody": "{\"result\":\"0\",\"roomfullname\":\"1号楼-201\",\"roomverify\":\"10-1--2-201\",\"modlist\":[{\"collecdate\":\"2026-12-30 12:00:00\",\"accode\":51101,\"odd\":8.2,\"todayuse\":1.5,\"modstatus\":\"第一路一般送电\"}]}"
+  },
+  "expect": {
+    "count": 3,
+    "items": [
+      {
+        "title": "东区 · 1号楼 2层 201",
+        "fields": {
+          "balance": "8.20 kWh",
+          "usage": "100.50 kWh",
+          "status": "一般送电",
+          "updatedAt": "2026-12-30 12:00"
+        }
+      },
+      {
+        "title": "东区 · 1号楼 2层 202",
+        "fields": {
+          "balance": "0 kWh",
+          "usage": "50 kWh",
+          "status": "异常/断供"
+        }
+      },
+      {
+        "title": "东区 · 1号楼 2层 203",
+        "fields": {
+          "balance": "-1.50 kWh",
+          "usage": "75.25 kWh",
+          "status": "正常"
+        }
+      }
+    ]
+  }
+}

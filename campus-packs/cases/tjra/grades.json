@@ -1,0 +1,64 @@
+{
+  "format": 1,
+  "id": "grades",
+  "capability": "grades",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "totalResult": 2,
+      "items": [
+        {
+          "kcmc": "示例课程甲",
+          "kch": "A001",
+          "cj": "92",
+          "bfzcj": "92",
+          "jd": "4.20",
+          "xf": "3.0",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "必修",
+          "ksxz": "正常考试",
+          "jsxm": "示例教师甲"
+        },
+        {
+          "kcmc": "示例课程乙",
+          "kch": "B002",
+          "cj": "",
+          "bfzcj": "优秀",
+          "jd": "",
+          "xfjd": "4.00",
+          "xf": "2.0",
+          "xnmmc": "2026-2027",
+          "xqmmc": "1",
+          "kcxzmc": "公共选修课",
+          "ksxz": "正常考试",
+          "jsxm": "示例教师乙"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "title": "示例课程甲",
+        "fields": {
+          "score": "92",
+          "credits": "3.0",
+          "term": "2026-2027 1",
+          "type": "必修"
+        }
+      },
+      {
+        "title": "示例课程乙",
+        "fields": {
+          "score": "优秀",
+          "credits": "2.0",
+          "term": "2026-2027 1",
+          "type": "公共选修课"
+        }
+      }
+    ]
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "format": 1,
+  "id": "rejected",
+  "capability": "timetable",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "msg": "会话已失效，请重新登录"
+    }
+  },
+  "expect": false
+}

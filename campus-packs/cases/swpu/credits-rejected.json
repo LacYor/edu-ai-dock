@@ -1,0 +1,15 @@
+{
+  "format": 1,
+  "id": "credits-rejected",
+  "capability": "credits",
+  "stage": "check",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "code": "500",
+      "msg": "示例业务失败",
+      "datas": null
+    }
+  },
+  "expect": false
+}

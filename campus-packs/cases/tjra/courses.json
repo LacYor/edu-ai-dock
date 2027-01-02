@@ -1,0 +1,74 @@
+{
+  "format": 1,
+  "id": "courses",
+  "capability": "timetable",
+  "stage": "rows",
+  "input": {
+    "httpStatus": 200,
+    "body": {
+      "kbList": [
+        {
+          "kcmc": " 示例课甲 ",
+          "kch": "A",
+          "jxbmc": "示例课甲-01",
+          "xm": "示例教师甲",
+          "cdmc": "示例楼101",
+          "xqmc": "东校区",
+          "xqj": "2",
+          "jcs": "1-2",
+          "zcd": "1-5单,8周"
+        },
+        {
+          "kcmc": "示例课乙",
+          "kch": "B",
+          "jxbmc": "示例课乙-02",
+          "xm": "示例教师乙",
+          "cdmc": "示例楼202",
+          "xqmc": "西校区",
+          "xqj": "7",
+          "jcs": "9-10",
+          "zcd": "2-6双"
+        },
+        {
+          "kcmc": "缺周次坏行",
+          "xqj": "1",
+          "jcs": "3-4",
+          "zcd": ""
+        },
+        {
+          "kcmc": "非法星期坏行",
+          "xqj": "9",
+          "jcs": "1-2",
+          "zcd": "1-16周"
+        }
+      ]
+    }
+  },
+  "expect": {
+    "count": 2,
+    "items": [
+      {
+        "name": "示例课甲",
+        "code": "A",
+        "group": "示例课甲-01",
+        "teacher": "示例教师甲",
+        "room": "示例楼101",
+        "sections": [1, 2],
+        "note": "东校区",
+        "day": 2,
+        "weeks": [1, 3, 5, 8]
+      },
+      {
+        "name": "示例课乙",
+        "code": "B",
+        "group": "示例课乙-02",
+        "teacher": "示例教师乙",
+        "room": "示例楼202",
+        "sections": [9, 10],
+        "note": "西校区",
+        "day": 7,
+        "weeks": [2, 4, 6]
+      }
+    ]
+  }
+}

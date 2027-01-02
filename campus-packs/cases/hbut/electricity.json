@@ -1,0 +1,29 @@
+{
+  "format": 1,
+  "id": "electricity",
+  "package": "extension",
+  "capability": "electricity",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "code_": "0",
+      "result_": "true",
+      "message_": "成功！",
+      "body": "{\"result\":\"0\",\"roomfullname\":\"示例公寓1栋-101房间\",\"roomnum\":\"101\",\"roomverify\":\"DEMO-ROOM-101\",\"message\":\"操作成功\",\"modlist\":[{\"accode\":51101,\"blunum\":\"DEMO-METER-01\",\"devicename\":\"电表\",\"price\":\"0.57\",\"odd\":\"12.30\",\"todayuse\":\"1.5\",\"weekuselist\":[{\"date\":\"12-30\",\"use\":1.5,\"dayuse\":1.5}],\"linestatus\":[{\"desc\":\"第一路一般送电\"}]},{\"accode\":51201,\"blunum\":\"DEMO-WATER-01\",\"devicename\":\"水表\",\"price\":\"2.00\",\"odd\":\"99.00\",\"todayuse\":\"0.1\"}]}"
+    }
+  },
+  "expect": {
+    "count": 1,
+    "items": [
+      {
+        "title": "示例公寓1栋-101房间",
+        "fields": {
+          "balance": "12.30",
+          "usage": "1.5",
+          "price": "0.57",
+          "meter": "DEMO-METER-01"
+        }
+      }
+    ]
+  }
+}

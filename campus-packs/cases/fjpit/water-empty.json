@@ -1,0 +1,23 @@
+{
+  "format": 1,
+  "id": "water-empty",
+  "package": "extension",
+  "capability": "water",
+  "stage": "rows",
+  "input": {
+    "body": {
+      "code_": 0,
+      "result_": "true",
+      "message_": "获取成功！",
+      "body": "{\"result\":\"0\",\"ver\":2,\"existflag\":\"2\",\"message\":\"操作成功\",\"roomlist\":[{\"roomfullname\":\"东区_1号楼_2层_201\",\"detaillist\":[{\"use\":\"300.00\",\"odd\":\"15.00\",\"businesstype\":\"0\",\"status\":\"1\"}],\"roomverify\":\"10-1--2-201\"}]}"
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "indexBody": ""
+  },
+  "expect": {
+    "count": 0,
+    "items": []
+  }
+}

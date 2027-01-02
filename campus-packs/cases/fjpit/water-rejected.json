@@ -1,0 +1,20 @@
+{
+  "format": 1,
+  "id": "water-rejected",
+  "package": "extension",
+  "capability": "water",
+  "stage": "check",
+  "input": {
+    "body": {
+      "code_": 8099,
+      "result_": false,
+      "exception_": "客户学校不存在",
+      "message_": "客户学校不存在"
+    },
+    "httpStatus": 200
+  },
+  "context": {
+    "indexBody": ""
+  },
+  "expect": false
+}
